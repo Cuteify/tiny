@@ -4,6 +4,7 @@ import (
 	"cuteify/compile/context"
 	cuteExp "cuteify/compile/exp"
 	"cuteify/gc"
+	"cuteify/optimize"
 	"cuteify/parser"
 	typeSys "cuteify/type"
 	"cuteify/utils"
@@ -67,6 +68,7 @@ func (c *Compiler) Compile(node *parser.Node) (code string) {
 	// not in recursive calls.
 	isTop := !c.compiling
 	if isTop {
+		optimize.Run(node)
 		gc.Analyze(node)
 		resetGenericRegistry()
 		c.compiling = true

@@ -3,6 +3,7 @@ package main
 import (
 	"cuteify/compile"
 	"cuteify/gc"
+	"cuteify/optimize"
 	packageSys "cuteify/package"
 	"cuteify/parser"
 	"flag"
@@ -38,6 +39,10 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+
+	// 中间层 AST 优化：常量折叠、布尔事实图分支裁剪、死代码消除。
+	// 在 GC 分析前运行，使 GC/代码生成看到优化后的 AST。
+	optimize.Run(tmp.AST.(*parser.Node))
 
 	// GC 摘要分析：包合并 + Check 重试完成后、代码生成之前执行。
 	// 随后的 Compile 会命中 gc.Analyze 的幂等缓存。
