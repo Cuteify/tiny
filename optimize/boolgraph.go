@@ -15,7 +15,7 @@ func atomKey(e *parser.Expression) string {
 	if e.IsConst() {
 		return constAtom(e)
 	}
-	if e.Var != nil && e.Var.Name != nil && e.Var.Name.Length() == 1 && e.Separator == "" {
+	if e.Var != nil && e.Var.Value == nil && e.Var.Name != nil && e.Var.Name.Length() == 1 && e.Separator == "" {
 		return "var:" + e.Var.Name.First()
 	}
 	// 简单比较作为原子：x == 0, x != nil 等
@@ -79,7 +79,7 @@ func evalCondByFacts(e *parser.Expression, facts *BoolGraph) (constVal, bool) {
 		}
 	}
 	// 变量作为 bool 条件
-	if e.Var != nil && e.Var.Name != nil && e.Var.Name.Length() == 1 && e.Separator == "" {
+	if e.Var != nil && e.Var.Value == nil && e.Var.Name != nil && e.Var.Name.Length() == 1 && e.Separator == "" {
 		if e.Type != nil && typeSys.CheckKind(e.Type, "bool") {
 			if v, ok := facts.lookup("var:" + e.Var.Name.First()); ok {
 				return v, true
@@ -149,7 +149,7 @@ func exprConstVal(e *parser.Expression, facts *BoolGraph) (constVal, bool) {
 			return cv, true
 		}
 	}
-	if e.Var != nil && e.Var.Name != nil && e.Var.Name.Length() == 1 && e.Separator == "" {
+	if e.Var != nil && e.Var.Value == nil && e.Var.Name != nil && e.Var.Name.Length() == 1 && e.Separator == "" {
 		if v, ok := facts.lookup("var:" + e.Var.Name.First()); ok {
 			return v, true
 		}
@@ -266,7 +266,7 @@ func applyCondFacts(e *parser.Expression, truthy bool, facts *BoolGraph) {
 	if k != "" {
 		facts.set(k, boolConst(truthy))
 	}
-	if e.Var != nil && e.Var.Name != nil && e.Var.Name.Length() == 1 && e.Separator == "" {
+	if e.Var != nil && e.Var.Value == nil && e.Var.Name != nil && e.Var.Name.Length() == 1 && e.Separator == "" {
 		if e.Type != nil && typeSys.CheckKind(e.Type, "bool") {
 			facts.set("var:"+e.Var.Name.First(), boolConst(truthy))
 		}
@@ -323,7 +323,7 @@ func addImplicationFromCond(from *parser.Expression, fromTrue bool, to *parser.E
 }
 
 func simpleVarName(e *parser.Expression) string {
-	if e == nil || e.Var == nil || e.Var.Name == nil || e.Var.Name.Length() != 1 || e.Separator != "" {
+	if e == nil || e.Var == nil || e.Var.Value != nil || e.Var.Name == nil || e.Var.Name.Length() != 1 || e.Separator != "" {
 		return ""
 	}
 	return e.Var.Name.First()
@@ -335,7 +335,7 @@ func (o *opt) constFromFacts(e *parser.Expression, facts *BoolGraph) *parser.Exp
 		return nil
 	}
 	// 只替换纯简单原子：避免替换有副作用/复杂表达式
-	if e.Separator == "" && e.Var != nil && e.Var.Name != nil && e.Var.Name.Length() == 1 {
+	if e.Separator == "" && e.Var != nil && e.Var.Value == nil && e.Var.Name != nil && e.Var.Name.Length() == 1 {
 		if cv, ok := facts.lookup("var:" + e.Var.Name.First()); ok && cv.known() {
 			return constValToExpr(cv, e.Type)
 		}

@@ -24,6 +24,9 @@ func (o *opt) walkNode(n *parser.Node, facts *BoolGraph) {
 		fnFacts := newBoolGraph(nil)
 		o.walkChildren(n, fnFacts)
 		o.pruneDeadAfterTerminator(n)
+		o.eliminateDeadDefs(n)
+		o.eliminateDeadStores(n)
+		o.eliminateDeadDefs(n)
 		return
 	case *parser.IfBlock:
 		o.optimizeIf(n, v, facts)
@@ -140,8 +143,14 @@ func (o *opt) optimizeIf(n *parser.Node, ib *parser.IfBlock, facts *BoolGraph) {
 		elseFacts := newBoolGraph(facts)
 		applyCondFacts(ib.Condition, false, elseFacts)
 		o.walkNode(ib.ElseBlock, elseFacts)
-
 	}
+
+	// 模式：if cond { ret true/false } else { ret false/true }
+	if o.simplifyIfReturnPatterns(n, ib) {
+		return
+	}
+	// 空分支简化
+	o.simplifyEmptyIf(n, ib)
 }
 
 func (o *opt) pruneIfConst(n *parser.Node, ib *parser.IfBlock, condTrue bool, facts *BoolGraph) {
@@ -315,7 +324,7 @@ func isTerminator(n *parser.Node) bool {
 
 func (o *opt) pruneDeadAfterTerminator(n *parser.Node) {
 	for i, c := range n.Children {
-		if isTerminator(c) && i < len(n.Children)-1 {
+		if nodeTerminates(c) && i < len(n.Children)-1 {
 			n.Children = n.Children[:i+1]
 			o.changed = true
 			return

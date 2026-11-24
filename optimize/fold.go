@@ -290,6 +290,41 @@ func simplifyExpr(e *parser.Expression) (*parser.Expression, bool) {
 		}
 	}
 	// !!x / double negation not safe to fold structurally without purity check in general; skip
+	// bool compare identities
+	if e.Separator == "==" || e.Separator == "!=" {
+		if isBoolConst(e.Right) && e.Left != nil && e.Left.Type != nil && typeSys.CheckKind(e.Left.Type, "bool") {
+			if isPureExpr(e.Left) {
+				// x == true => x, x == false => !x, x != true => !x, x != false => x
+				want := e.Right.Bool
+				if e.Separator == "!=" {
+					want = !want
+				}
+				if want {
+					return e.Left, true
+				}
+				neg := &parser.Expression{Separator: "!", Right: e.Left, Type: e.Type}
+				neg.SetChecked(true)
+				e.Left.Father = neg
+				return neg, true
+			}
+		}
+		if isBoolConst(e.Left) && e.Right != nil && e.Right.Type != nil && typeSys.CheckKind(e.Right.Type, "bool") {
+			if isPureExpr(e.Right) {
+				want := e.Left.Bool
+				if e.Separator == "!=" {
+					want = !want
+				}
+				if want {
+					return e.Right, true
+				}
+				neg := &parser.Expression{Separator: "!", Right: e.Right, Type: e.Type}
+				neg.SetChecked(true)
+				e.Right.Father = neg
+				return neg, true
+			}
+		}
+	}
+
 	// numeric identities
 	if isNumConst(e.Right) {
 		switch e.Separator {
@@ -340,7 +375,10 @@ func isPureExpr(e *parser.Expression) bool {
 		return false
 	}
 	if e.Var != nil {
-		// 变量读取一般纯，但 volatile/全局可见性不是问题；保守允许
+		// 变量读取一般纯；但 Var.Value!=nil 表示赋值/定义表达式，非纯
+		if e.Var.Value != nil {
+			return false
+		}
 		return true
 	}
 	if e.Separator == "++" || e.Separator == "--" || e.Separator == "=" || strings.HasSuffix(e.Separator, "=") {
