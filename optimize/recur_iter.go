@@ -1,6 +1,9 @@
 package optimize
 
 import (
+	"fmt"
+	"strings"
+
 	"cuteify/parser"
 	typeSys "cuteify/type"
 )
@@ -525,108 +528,288 @@ func matchLinearRecExpr(e *parser.Expression, fb *parser.FuncBlock) (*parser.Cal
 }
 
 
-// rewriteFibLike: 处理 fib(n-1)+fib(n-2) 形态的双自调用递归，改为 bottom-up 迭代。
-// 保守：单 int 参数、两个自调用为 f(n-c1)+f(n-c2)、c1,c2 为正整数常量、
-// 基例为 n<=k 返回 n 或返回常量。
+func isPureExprForRec(e *parser.Expression, fb *parser.FuncBlock) bool {
+	if e == nil {
+		return true
+	}
+	if e.Call != nil {
+		if !isSelfCall(e.Call, fb) {
+			return false
+		}
+		for _, a := range e.Call.Args {
+			if a != nil && !isPureExprForRec(a.Value, fb) {
+				return false
+			}
+		}
+		return true
+	}
+	if e.Var != nil {
+		if e.Var.Value != nil {
+			return false
+		}
+		return true
+	}
+	if e.Separator == "++" || e.Separator == "--" || e.Separator == "=" || strings.HasSuffix(e.Separator, "=") {
+		return false
+	}
+	if !isPureExprForRec(e.Left, fb) || !isPureExprForRec(e.Right, fb) {
+		return false
+	}
+	for _, ix := range e.Index {
+		if !isPureExprForRec(ix, fb) {
+			return false
+		}
+	}
+	for _, le := range e.ListElems {
+		if !isPureExprForRec(le, fb) {
+			return false
+		}
+	}
+	for _, me := range e.MapElems {
+		if !isPureExprForRec(me.Key, fb) || !isPureExprForRec(me.Value, fb) {
+			return false
+		}
+	}
+	return true
+}
+
+func isSelfCall(call *parser.CallBlock, fb *parser.FuncBlock) bool {
+	if call == nil || fb == nil {
+		return false
+	}
+	if call.Func == fb {
+		return true
+	}
+	return call.Func != nil && fb.Name != nil && call.Func.Name.String() == fb.Name.String() && call.Func.Class == fb.Class
+}
+
+// rewriteMultiCallRecurrence: 固定数目自调用的线性递推，改为 bottom-up 多变量/缓冲迭代。
+// 形态：单整型参数 n，ret 为纯表达式且含 k 个自调用 f(n-c_i)，c_i 为正整数常量。
+// 生成：基例 + buf[0..m-1] + for i=m..n { buf[i%m]=subst(expr,i) } + ret buf[n%m]
 func rewriteFibLike(fnNode *parser.Node, fb *parser.FuncBlock, recRet *parser.Node, baseRets []*parser.Node) bool {
-	if len(fb.Args) != 1 || len(fb.Return) != 1 {
-		return false
-	}
+	if len(fb.Args) != 1 || len(fb.Return) != 1 { return false }
 	arg := fb.Args[0]
-	if arg == nil || arg.Name == nil || arg.Name.Length() != 1 || arg.Type == nil {
-		return false
-	}
-	if arg.Type.Kind() != "int" && arg.Type.Kind() != "uint" && arg.Type.Kind() != "int64" {
-		// 允许常见整数类型
-	}
+	if arg == nil || arg.Name == nil || arg.Name.Length() != 1 || arg.Type == nil { return false }
 	retType := fb.Return[0]
 	if retType == nil { return false }
-
 	rb, ok := recRet.Value.(*parser.ReturnBlock)
 	if !ok || len(rb.Value) != 1 || rb.Value[0] == nil { return false }
-	e := rb.Value[0]
-	if e.Separator != "+" { return false }
-	calls := []*parser.CallBlock{}
-	collectSelfCallsExpr(e, fb, &calls)
-	if len(calls) != 2 { return false }
-	// 两个调用必须分别是 left/right 的直接子调用
-	c1, off1, ok1 := simpleSelfCallOffset(e.Left, fb, arg.Name.First())
-	c2, off2, ok2 := simpleSelfCallOffset(e.Right, fb, arg.Name.First())
-	if !ok1 || !ok2 { return false }
-	_ = c1; _ = c2
-	if off1 <= 0 || off2 <= 0 { return false }
-	// 规范为 off1 < off2
-	if off1 > off2 { off1, off2 = off2, off1 }
-	if off1 != 1 || off2 != 2 {
-		// 目前只处理经典 fib(n-1)+fib(n-2)
-		return false
-	}
+	expr := rb.Value[0]
+	if !isPureExprForRec(expr, fb) { return false }
 
-	// 基例：找 if n<=1 ret n / if n<2 ret n / if n==0 ret 0; if n==1 ret 1
-	base0, base1, ok := detectFibBases(fnNode, fb, arg)
+	calls := []*parser.CallBlock{}
+	collectSelfCallsExpr(expr, fb, &calls)
+	if len(calls) < 2 { return false }
+
+	// 每个自调用必须是 f(n-c)
+	maxOff := 0
+	for _, c := range calls {
+		off, ok := simpleSelfCallOffsetAny(c, fb, arg.Name.First())
+		if !ok || off <= 0 { return false }
+		if off > maxOff { maxOff = off }
+	}
+	if maxOff <= 0 || maxOff > 64 { return false }
+
+	// 基例 0..maxOff-1
+	bases, ok := detectRecBases(fnNode, fb, arg, maxOff)
 	if !ok { return false }
 
-	// 生成迭代：if n<=0 ret base0; if n==1 ret base1; a=base0; b=base1; i=2; for i<=n { c=a+b; a=b; b=c; i=i+1 } ret b
 	intT := retType
+	boolT := typeSysGetBool()
 	nRef := func() *parser.Expression { return makeParamRef(arg) }
 	mkInt := func(v int64) *parser.Expression { return &parser.Expression{Num: float64(v), Type: intT} }
 
-	// if n <= 0 { ret base0 }
-	cond0 := makeBinOp("<=", nRef(), mkInt(0), typeSysGetBool())
-	if0 := &parser.IfBlock{Condition: cond0}
-	n0 := &parser.Node{Value: if0}
-	n0.Children = []*parser.Node{{Value: &parser.ReturnBlock{Value: []*parser.Expression{cloneExpr(base0)}}, Father: n0}}
+	// if n < 0 { ret base0 }
+	nodes := []*parser.Node{}
+	condNeg := makeBinOp("<", nRef(), mkInt(0), boolT)
+	ifNeg := &parser.IfBlock{Condition: condNeg}
+	nNeg := &parser.Node{Value: ifNeg, Father: fnNode}
+	nNeg.Children = []*parser.Node{{Value: &parser.ReturnBlock{Value: []*parser.Expression{cloneExpr(bases[0])}}, Father: nNeg}}
+	nodes = append(nodes, nNeg)
 
-	// if n == 1 { ret base1 }
-	cond1 := makeBinOp("==", nRef(), mkInt(1), typeSysGetBool())
-	if1 := &parser.IfBlock{Condition: cond1}
-	n1 := &parser.Node{Value: if1}
-	n1.Children = []*parser.Node{{Value: &parser.ReturnBlock{Value: []*parser.Expression{cloneExpr(base1)}}, Father: n1}}
+	// if n < m { ret base_n } 通过 if 链
+	for k := 0; k < maxOff; k++ {
+		condK := makeBinOp("==", nRef(), mkInt(int64(k)), boolT)
+		ifK := &parser.IfBlock{Condition: condK}
+		nK := &parser.Node{Value: ifK, Father: fnNode}
+		nK.Children = []*parser.Node{{Value: &parser.ReturnBlock{Value: []*parser.Expression{cloneExpr(bases[k])}}, Father: nK}}
+		nodes = append(nodes, nK)
+	}
 
-	aVB := &parser.VarBlock{Name: parser.Name{{Name: "__a"}}, IsDefine: true, Type: intT, Value: cloneExpr(base0)}
-	aVB.Define = parser.FindResult{Value: aVB, Type: parser.FindTypeVar, Node: &parser.Node{Value: aVB}}
-	bVB := &parser.VarBlock{Name: parser.Name{{Name: "__b"}}, IsDefine: true, Type: intT, Value: cloneExpr(base1)}
-	bVB.Define = parser.FindResult{Value: bVB, Type: parser.FindTypeVar, Node: &parser.Node{Value: bVB}}
-	iVB := &parser.VarBlock{Name: parser.Name{{Name: "__i"}}, IsDefine: true, Type: intT, Value: mkInt(2)}
+	// buf = [base0,...,base_{m-1}]
+	// 标量多变量迭代：r[k] = f(k), k=0..m-1；循环中计算 f(i) 并旋转
+	rVars := make([]*parser.VarBlock, maxOff)
+	for k := 0; k < maxOff; k++ {
+		rv := &parser.VarBlock{Name: parser.Name{{Name: fmt.Sprintf("__r%d", k)}}, IsDefine: true, Type: intT, Value: cloneExpr(bases[k])}
+		rv.Define = parser.FindResult{Value: rv, Type: parser.FindTypeVar, Node: &parser.Node{Value: rv}}
+		rVars[k] = rv
+		nodes = append(nodes, &parser.Node{Value: rv, Father: fnNode})
+	}
+	iVB := &parser.VarBlock{Name: parser.Name{{Name: "__i"}}, IsDefine: true, Type: intT, Value: mkInt(int64(maxOff))}
 	iVB.Define = parser.FindResult{Value: iVB, Type: parser.FindTypeVar, Node: &parser.Node{Value: iVB}}
-	cVB := &parser.VarBlock{Name: parser.Name{{Name: "__c"}}, IsDefine: false, Type: intT}
-	cVB.Define = parser.FindResult{Value: cVB, Type: parser.FindTypeVar, Node: &parser.Node{Value: cVB}}
+	nodes = append(nodes, &parser.Node{Value: iVB, Father: fnNode})
 
-	// for i <= n { c=a+b; a=b; b=c; i=i+1 }
-	forCond := makeBinOp("<=", makeVarRef(iVB, intT), nRef(), typeSysGetBool())
+	forCond := makeBinOp("<=", makeVarRef(iVB, intT), nRef(), boolT)
 	forBlock := &parser.ForBlock{Condition: forCond}
-	forNode := &parser.Node{Value: forBlock}
+	forNode := &parser.Node{Value: forBlock, Father: fnNode}
 
-	// c = a+b  (define c each iter? simpler: define once before loop not needed; use assign after define)
-	cDef := &parser.VarBlock{Name: cVB.Name, IsDefine: true, Type: intT, Value: makeBinOp("+", makeVarRef(aVB, intT), makeVarRef(bVB, intT), intT)}
-	cDef.Define = parser.FindResult{Value: cDef, Type: parser.FindTypeVar, Node: &parser.Node{Value: cDef}}
-	// subsequent iterations need to assign; but defining in loop is fine in CUTE? easier: define before loop and assign inside
-	cVB.IsDefine = true
-	cVB.Value = mkInt(0)
-	cDefNode := &parser.Node{Value: cVB}
-	cAssign := makeAssignVar(cVB, makeBinOp("+", makeVarRef(aVB, intT), makeVarRef(bVB, intT), intT), intT)
-	aAssign := makeAssignVar(aVB, makeVarRef(bVB, intT), intT)
-	bAssign := makeAssignVar(bVB, makeVarRef(cVB, intT), intT)
-	iAssign := makeAssignVar(iVB, makeBinOp("+", makeVarRef(iVB, intT), mkInt(1), intT), intT)
-	forNode.Children = []*parser.Node{cAssign, aAssign, bAssign, iAssign}
-	for _, c := range forNode.Children { c.Father = forNode }
+	valExpr := substRecCallsVars(cloneExpr(expr), fb, arg, rVars, maxOff, intT)
+	valVB := &parser.VarBlock{Name: parser.Name{{Name: "__v"}}, IsDefine: true, Type: intT, Value: valExpr}
+	valVB.Define = parser.FindResult{Value: valVB, Type: parser.FindTypeVar, Node: &parser.Node{Value: valVB}}
+	body := []*parser.Node{{Value: valVB, Father: forNode}}
+	// 旋转: r0=r1, ..., r[m-2]=r[m-1], r[m-1]=__v
+	for k := 0; k < maxOff-1; k++ {
+		asn := makeAssignVar(rVars[k], makeVarRef(rVars[k+1], intT), intT)
+		asn.Father = forNode
+		body = append(body, asn)
+	}
+	lastAsn := makeAssignVar(rVars[maxOff-1], makeVarRef(valVB, intT), intT)
+	lastAsn.Father = forNode
+	iInc := makeAssignVar(iVB, makeBinOp("+", makeVarRef(iVB, intT), mkInt(1), intT), intT)
+	iInc.Father = forNode
+	body = append(body, lastAsn, iInc)
+	forNode.Children = body
 
-	retB := &parser.Node{Value: &parser.ReturnBlock{Value: []*parser.Expression{makeVarRef(bVB, intT)}}}
-
-	fnNode.Children = []*parser.Node{n0, n1, {Value: aVB}, {Value: bVB}, cDefNode, {Value: iVB}, forNode, retB}
-	for _, c := range fnNode.Children { c.Father = fnNode }
+	retNode := &parser.Node{Value: &parser.ReturnBlock{Value: []*parser.Expression{makeVarRef(rVars[maxOff-1], intT)}}, Father: fnNode}
+	nodes = append(nodes, forNode, retNode)
+	fnNode.Children = nodes
 	parser.RebuildBlockIndex(fnNode)
 	return true
 }
 
-func simpleSelfCallOffset(e *parser.Expression, fb *parser.FuncBlock, param string) (*parser.CallBlock, int, bool) {
-	if e == nil { return nil, 0, false }
-	if e.Separator == "" && e.Call != nil && selfTailCallExpr(e, fb) != nil {
-		if len(e.Call.Args) != 1 || e.Call.Args[0] == nil || e.Call.Args[0].Value == nil { return nil, 0, false }
-		off, ok := constSubOffset(e.Call.Args[0].Value, param)
-		return e.Call, off, ok
+func simpleSelfCallOffsetAny(call *parser.CallBlock, fb *parser.FuncBlock, param string) (int, bool) {
+	if call == nil { return 0, false }
+	if call.Func != fb && !(call.Func != nil && fb.Name != nil && call.Func.Name.String() == fb.Name.String() && call.Func.Class == fb.Class) {
+		return 0, false
 	}
-	return nil, 0, false
+	if len(call.Args) != 1 || call.Args[0] == nil || call.Args[0].Value == nil { return 0, false }
+	return constSubOffset(call.Args[0].Value, param)
+}
+
+func substRecCallsVars(e *parser.Expression, fb *parser.FuncBlock, arg *parser.ArgBlock, rVars []*parser.VarBlock, m int, intT typeSys.Type) *parser.Expression {
+	if e == nil { return nil }
+	if e.Separator == "" && e.Call != nil {
+		if off, ok := simpleSelfCallOffsetAny(e.Call, fb, arg.Name.First()); ok {
+			idx := m - off
+			if idx >= 0 && idx < len(rVars) {
+				return makeVarRef(rVars[idx], intT)
+			}
+		}
+		ne := cloneExpr(e)
+		for _, a := range ne.Call.Args {
+			if a != nil { a.Value = substRecCallsVars(a.Value, fb, arg, rVars, m, intT) }
+		}
+		return ne
+	}
+	ne := cloneExpr(e)
+	if ne.Var != nil && ne.Var.Value != nil { ne.Var.Value = substRecCallsVars(ne.Var.Value, fb, arg, rVars, m, intT) }
+	ne.Left = substRecCallsVars(ne.Left, fb, arg, rVars, m, intT)
+	ne.Right = substRecCallsVars(ne.Right, fb, arg, rVars, m, intT)
+	for i, ix := range ne.Index { ne.Index[i] = substRecCallsVars(ix, fb, arg, rVars, m, intT) }
+	for i, le := range ne.ListElems { ne.ListElems[i] = substRecCallsVars(le, fb, arg, rVars, m, intT) }
+	for i := range ne.MapElems { ne.MapElems[i].Key = substRecCallsVars(ne.MapElems[i].Key, fb, arg, rVars, m, intT); ne.MapElems[i].Value = substRecCallsVars(ne.MapElems[i].Value, fb, arg, rVars, m, intT) }
+	return ne
+}
+
+func substRecCalls(e *parser.Expression, fb *parser.FuncBlock, arg *parser.ArgBlock, iVB, bufVB *parser.VarBlock, m int, intT, bufType typeSys.Type) *parser.Expression {
+	if e == nil { return nil }
+	if e.Separator == "" && e.Call != nil {
+		if off, ok := simpleSelfCallOffsetAny(e.Call, fb, arg.Name.First()); ok {
+			// buf[(i-off) % m]
+			offExpr := &parser.Expression{Num: float64(off), Type: intT}
+			idx := makeBinOp("-", makeVarRef(iVB, intT), offExpr, intT)
+			mod := makeBinOp("%", idx, &parser.Expression{Num: float64(m), Type: intT}, intT)
+			return makeIndexExpr(bufVB, mod, intT, bufType)
+		}
+		// 非自调用：递归处理参数
+		ne := cloneExpr(e)
+		for _, a := range ne.Call.Args {
+			if a != nil { a.Value = substRecCalls(a.Value, fb, arg, iVB, bufVB, m, intT, bufType) }
+		}
+		return ne
+	}
+	ne := cloneExpr(e)
+	if ne.Var != nil && ne.Var.Value != nil { ne.Var.Value = substRecCalls(ne.Var.Value, fb, arg, iVB, bufVB, m, intT, bufType) }
+	ne.Left = substRecCalls(ne.Left, fb, arg, iVB, bufVB, m, intT, bufType)
+	ne.Right = substRecCalls(ne.Right, fb, arg, iVB, bufVB, m, intT, bufType)
+	for i, ix := range ne.Index { ne.Index[i] = substRecCalls(ix, fb, arg, iVB, bufVB, m, intT, bufType) }
+	for _, le := range ne.ListElems { _ = le }
+	for _, me := range ne.MapElems { me.Key = substRecCalls(me.Key, fb, arg, iVB, bufVB, m, intT, bufType); me.Value = substRecCalls(me.Value, fb, arg, iVB, bufVB, m, intT, bufType) }
+	return ne
+}
+
+func detectRecBases(fnNode *parser.Node, fb *parser.FuncBlock, arg *parser.ArgBlock, m int) ([]*parser.Expression, bool) {
+	bases := make([]*parser.Expression, m)
+	filled := make([]bool, m)
+	pname := arg.Name.First()
+	for _, c := range fnNode.Children {
+		ifb, ok := c.Value.(*parser.IfBlock)
+		if !ok || ifb == nil || ifb.Condition == nil { continue }
+		ret := singleReturnExpr(c.Children)
+		if ret == nil { continue }
+		cond := ifb.Condition
+		// n <= K  -> covers 0..K
+		if (cond.Separator == "<=" || cond.Separator == "<") && isSimpleVarRef(cond.Left, pname) && cond.Right != nil && cond.Right.IsConst() {
+			k := int(cond.Right.Num)
+			if cond.Separator == "<" { k = k - 1 }
+			if k >= 0 {
+				for i := 0; i <= k && i < m; i++ {
+					if filled[i] { continue }
+					if isSimpleVarRef(ret, pname) {
+						bases[i] = &parser.Expression{Num: float64(i), Type: arg.Type}
+					} else if ret.IsConst() {
+						bases[i] = cloneExpr(ret)
+					} else if isPureExpr(ret) {
+						bases[i] = substParam(cloneExpr(ret), pname, &parser.Expression{Num: float64(i), Type: arg.Type})
+					} else {
+						return nil, false
+					}
+					filled[i] = true
+				}
+				continue
+			}
+		}
+		// n == K
+		if cond.Separator == "==" && isSimpleVarRef(cond.Left, pname) && cond.Right != nil && cond.Right.IsConst() {
+			k := int(cond.Right.Num)
+			if k >= 0 && k < m && !filled[k] {
+				if ret.IsConst() {
+					bases[k] = cloneExpr(ret); filled[k] = true
+				} else if isSimpleVarRef(ret, pname) {
+					bases[k] = &parser.Expression{Num: float64(k), Type: arg.Type}; filled[k] = true
+				} else if isPureExpr(ret) {
+					bases[k] = substParam(cloneExpr(ret), pname, &parser.Expression{Num: float64(k), Type: arg.Type}); filled[k] = true
+				}
+			}
+		}
+		if cond.Separator == "==" && cond.Left != nil && cond.Left.IsConst() && isSimpleVarRef(cond.Right, pname) {
+			k := int(cond.Left.Num)
+			if k >= 0 && k < m && !filled[k] {
+				if ret.IsConst() {
+					bases[k] = cloneExpr(ret); filled[k] = true
+				} else if isSimpleVarRef(ret, pname) {
+					bases[k] = &parser.Expression{Num: float64(k), Type: arg.Type}; filled[k] = true
+				} else if isPureExpr(ret) {
+					bases[k] = substParam(cloneExpr(ret), pname, &parser.Expression{Num: float64(k), Type: arg.Type}); filled[k] = true
+				}
+			}
+		}
+	}
+	for i := 0; i < m; i++ { if !filled[i] { return nil, false } }
+	return bases, true
+}
+
+func singleReturnExpr(children []*parser.Node) *parser.Expression {
+	if len(children) != 1 { return nil }
+	rb, ok := children[0].Value.(*parser.ReturnBlock)
+	if !ok || rb == nil || len(rb.Value) != 1 { return nil }
+	return rb.Value[0]
+}
+
+func makeParamRef(arg *parser.ArgBlock) *parser.Expression {
+	ref := &parser.VarBlock{Name: arg.Name, IsDefine: false, Type: arg.Type}
+	ref.Define = parser.FindResult{Value: arg, Path: []any{arg}, Type: parser.FindTypeArg, Node: &parser.Node{Value: arg}}
+	return &parser.Expression{Var: ref, Type: arg.Type}
 }
 
 func constSubOffset(e *parser.Expression, param string) (int, bool) {
@@ -637,53 +820,4 @@ func constSubOffset(e *parser.Expression, param string) (int, bool) {
 		}
 	}
 	return 0, false
-}
-
-func makeParamRef(arg *parser.ArgBlock) *parser.Expression {
-	ref := &parser.VarBlock{Name: arg.Name, IsDefine: false, Type: arg.Type}
-	ref.Define = parser.FindResult{Value: arg, Path: []any{arg}, Type: parser.FindTypeArg, Node: &parser.Node{Value: arg}}
-	return &parser.Expression{Var: ref, Type: arg.Type}
-}
-
-func detectFibBases(fnNode *parser.Node, fb *parser.FuncBlock, arg *parser.ArgBlock) (*parser.Expression, *parser.Expression, bool) {
-	// 找 base: n<=1 ret n; 或 n==0 ret 0 / n==1 ret 1
-	var base0, base1 *parser.Expression
-	for _, c := range fnNode.Children {
-		ifb, ok := c.Value.(*parser.IfBlock)
-		if !ok || ifb == nil || ifb.Condition == nil { continue }
-		ret := singleReturnExpr(c.Children)
-		if ret == nil { continue }
-		cond := ifb.Condition
-		// n <= K
-		if (cond.Separator == "<=" || cond.Separator == "<") && isSimpleVarRef(cond.Left, arg.Name.First()) && cond.Right != nil && cond.Right.IsConst() {
-			k := int(cond.Right.Num)
-			if cond.Separator == "<" { k = k - 1 }
-			if k >= 1 && isSimpleVarRef(ret, arg.Name.First()) {
-				base0 = &parser.Expression{Num: 0, Type: arg.Type}
-				base1 = &parser.Expression{Num: 1, Type: arg.Type}
-				return base0, base1, true
-			}
-		}
-		// n == K
-		if cond.Separator == "==" && isSimpleVarRef(cond.Left, arg.Name.First()) && cond.Right != nil && cond.Right.IsConst() {
-			k := int(cond.Right.Num)
-			if k == 0 && ret.IsConst() { base0 = cloneExpr(ret) }
-			if k == 1 && ret.IsConst() { base1 = cloneExpr(ret) }
-		}
-		if cond.Separator == "==" && cond.Left != nil && cond.Left.IsConst() && isSimpleVarRef(cond.Right, arg.Name.First()) {
-			k := int(cond.Left.Num)
-			if k == 0 && ret.IsConst() { base0 = cloneExpr(ret) }
-			if k == 1 && ret.IsConst() { base1 = cloneExpr(ret) }
-		}
-	}
-	if base0 != nil && base1 != nil { return base0, base1, true }
-	// fallback: 常见 fib(n) n<=1 ret n
-	return &parser.Expression{Num: 0, Type: arg.Type}, &parser.Expression{Num: 1, Type: arg.Type}, false
-}
-
-func singleReturnExpr(children []*parser.Node) *parser.Expression {
-	if len(children) != 1 { return nil }
-	rb, ok := children[0].Value.(*parser.ReturnBlock)
-	if !ok || rb == nil || len(rb.Value) != 1 { return nil }
-	return rb.Value[0]
 }

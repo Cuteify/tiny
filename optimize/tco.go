@@ -201,7 +201,7 @@ func argsSafeForTCO(fb *parser.FuncBlock, call *parser.CallBlock) bool {
 func isSimpleVarRef(e *parser.Expression, name string) bool {
 	return e != nil && e.Separator == "" && e.Var != nil && e.Var.Value == nil &&
 		e.Var.Name != nil && e.Var.Name.Length() == 1 && e.Var.Name.First() == name &&
-		e.Left == nil && e.Right == nil && len(e.Index) == 0 && e.Call == nil
+		e.Left == nil && e.Right == nil && e.Index[0] == nil && e.Index[1] == nil && e.Index[2] == nil && e.Call == nil
 }
 
 func collectVarRefs(e *parser.Expression, refs map[string]bool) {
