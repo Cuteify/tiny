@@ -3,35 +3,34 @@ import (
     "../lexer"
 )
 
-// Expression 表示表达式 AST 节点（自举 parser）
-// 设计对齐 Go parser Expression，但仅保留自举阶段需要的字段。
+// Expression 表示表达式AST节点
 type Expression struct {
-    op: string           // 运算符（非空表示运算符节点）
-    val: string          // 叶子文本（标识符/字面量原文），运算符节点为空
+    op: string          // 运算符（运算符节点非空）
+    val: string         // 叶子文本（标识符/字面量原文）
     kind: ExpKind
 
-    right: *Expression
-    left: *Expression
-    father: *Expression
+    right: *Expression  // 右操作数 / 一元子节点
+    left: *Expression   // 左操作数
+    father: *Expression // 父节点
 
-    // 字面量
     num: f64
     boolen: bool
     strVal: string
     isNil: bool
 
-    // 变量/调用
-    // name parts for simple var/field path (a, a.b.c)
+    // 变量/字段路径：a.b.c
     name: []string
-    callArgs: []*Expression
-    callName: []string
 
-    // 索引/切片: target[index...]
+    // 调用：callName(args...) 或 left(args...)
+    callName: []string
+    callArgs: []*Expression
+
+    // 索引/切片：indexTarget[indexArgs...]
     indexTarget: *Expression
     indexArgs: []*Expression
     isSlice: bool
 
-    // 列表/映射字面量
+    // 字面量
     listElems: []*Expression
     mapKeys: []*Expression
     mapVals: []*Expression
@@ -50,7 +49,11 @@ enum ExpKind {
     ExprIndex
     ExprListLit
     ExprMapLit
-    ExprParen
+}
+
+type snap struct {
+    r: *Expression
+    t: *Expression
 }
 
 type opInfo struct {
@@ -59,7 +62,7 @@ type opInfo struct {
     unary: bool
 }
 
-fn makeOpInfo(prec: int, right: bool, unary: bool) opInfo {
+fn mkOp(prec: int, right: bool, unary: bool) opInfo {
     var o: opInfo
     o.prec = prec
     o.right = right
@@ -67,222 +70,74 @@ fn makeOpInfo(prec: int, right: bool, unary: bool) opInfo {
     ret o
 }
 
-fn opLookup(op: string) (opInfo, bool) {
-    // 返回 (info, found)
-    if (op) == ("=") { ret makeOpInfo(0, true, false), true }
-    if (op) == ("+=") { ret makeOpInfo(0, true, false), true }
-    if (op) == ("-=") { ret makeOpInfo(0, true, false), true }
-    if (op) == ("*=") { ret makeOpInfo(0, true, false), true }
-    if (op) == ("/=") { ret makeOpInfo(0, true, false), true }
-    if (op) == ("%=") { ret makeOpInfo(0, true, false), true }
-    if (op) == ("&=") { ret makeOpInfo(0, true, false), true }
-    if (op) == ("|=") { ret makeOpInfo(0, true, false), true }
-    if (op) == ("^=") { ret makeOpInfo(0, true, false), true }
-    if (op) == ("<<=") { ret makeOpInfo(0, true, false), true }
-    if (op) == (">>=") { ret makeOpInfo(0, true, false), true }
-    if (op) == ("||") { ret makeOpInfo(1, false, false), true }
-    if (op) == ("&&") { ret makeOpInfo(2, false, false), true }
-    if (op) == ("==") { ret makeOpInfo(3, false, false), true }
-    if (op) == ("!=") { ret makeOpInfo(3, false, false), true }
-    if (op) == ("<") { ret makeOpInfo(4, false, false), true }
-    if (op) == (">") { ret makeOpInfo(4, false, false), true }
-    if (op) == ("<=") { ret makeOpInfo(4, false, false), true }
-    if (op) == (">=") { ret makeOpInfo(4, false, false), true }
-    if (op) == ("|") { ret makeOpInfo(5, false, false), true }
-    if (op) == ("^") { ret makeOpInfo(6, false, false), true }
-    if (op) == ("&") { ret makeOpInfo(7, false, false), true }
-    if (op) == ("<<") { ret makeOpInfo(9, false, false), true }
-    if (op) == (">>") { ret makeOpInfo(9, false, false), true }
-    if (op) == ("+") { ret makeOpInfo(10, false, false), true }
-    if (op) == ("-") { ret makeOpInfo(10, false, false), true }
-    if (op) == ("*") { ret makeOpInfo(11, false, false), true }
-    if (op) == ("/") { ret makeOpInfo(11, false, false), true }
-    if (op) == ("%") { ret makeOpInfo(11, false, false), true }
-    if (op) == ("u!") { ret makeOpInfo(12, false, true), true }
-    if (op) == ("u-") { ret makeOpInfo(12, false, true), true }
-    if (op) == ("u+") { ret makeOpInfo(12, false, true), true }
-    if (op) == ("u*") { ret makeOpInfo(12, false, true), true }
-    if (op) == ("u&") { ret makeOpInfo(12, false, true), true }
-    if (op) == ("u~") { ret makeOpInfo(12, false, true), true }
-    var z: opInfo
-    ret z, false
+// 运算符表（按原本逻辑：map 查优先级/结合性）
+var ops: map[string]opInfo = map[string]opInfo{
+    "=": mkOp(0, true, false),
+    "+=": mkOp(0, true, false),
+    "-=": mkOp(0, true, false),
+    "*=": mkOp(0, true, false),
+    "/=": mkOp(0, true, false),
+    "%=": mkOp(0, true, false),
+    "&=": mkOp(0, true, false),
+    "|=": mkOp(0, true, false),
+    "^=": mkOp(0, true, false),
+    "<<=": mkOp(0, true, false),
+    ">>=": mkOp(0, true, false),
+    "||": mkOp(1, false, false),
+    "&&": mkOp(2, false, false),
+    "==": mkOp(3, false, false),
+    "!=": mkOp(3, false, false),
+    "<": mkOp(4, false, false),
+    ">": mkOp(4, false, false),
+    "<=": mkOp(4, false, false),
+    ">=": mkOp(4, false, false),
+    "|": mkOp(5, false, false),
+    "^": mkOp(6, false, false),
+    "&": mkOp(7, false, false),
+    "<<": mkOp(9, false, false),
+    ">>": mkOp(9, false, false),
+    "+": mkOp(10, false, false),
+    "-": mkOp(10, false, false),
+    "*": mkOp(11, false, false),
+    "/": mkOp(11, false, false),
+    "%": mkOp(11, false, false),
+    "u!": mkOp(12, false, true),
+    "u-": mkOp(12, false, true),
+    "u+": mkOp(12, false, true),
+    "u*": mkOp(12, false, true),
+    "u&": mkOp(12, false, true),
+    "u~": mkOp(12, false, true),
 }
 
-fn isOpNode(n: *Expression) bool {
+fn isOp(n: *Expression) bool {
     if unsafe.cast[uint](n) == 0 {
         ret false
     }
     ret n.kind == ExprBinOp || n.kind == ExprUnaryOp
 }
 
-fn Expression.isValue(&self) bool {
-    if unsafe.cast[uint](self) == 0 {
-        ret false
-    }
-    if self.kind == ExprNum { ret true }
-    if self.kind == ExprString { ret true }
-    if self.kind == ExprBool { ret true }
-    if self.kind == ExprNil { ret true }
-    if self.kind == ExprVar { ret true }
-    if self.kind == ExprCall { ret true }
-    if self.kind == ExprIndex { ret true }
-    if self.kind == ExprListLit { ret true }
-    if self.kind == ExprMapLit { ret true }
-    if self.kind == ExprParen { ret true }
-    ret false
+fn isUnaryDelim(v: string) bool {
+    ret (v) == ("!") || (v) == ("-") || (v) == ("+") || (v) == ("*") || (v) == ("&") || (v) == ("~")
 }
 
-fn Expression.attachRight(&self, n: *Expression) {
-    self.right = n
-    if unsafe.cast[uint](n) != 0 {
-        n.father = self
-    }
-}
-
-fn newNumExpr(v: f64, text: string) *Expression {
-    var e: *Expression = new(Expression)
-    e.kind = ExprNum
-    e.num = v
-    e.val = text
-    ret e
-}
-
-fn newStringExpr(s: string) *Expression {
-    var e: *Expression = new(Expression)
-    e.kind = ExprString
-    e.strVal = s
-    e.val = s
-    ret e
-}
-
-fn newBoolExpr(b: bool) *Expression {
-    var e: *Expression = new(Expression)
-    e.kind = ExprBool
-    e.boolen = b
-    if b {
-        e.val = "true"
-    } else {
-        e.val = "false"
-    }
-    ret e
-}
-
-fn newNilExpr() *Expression {
-    var e: *Expression = new(Expression)
-    e.kind = ExprNil
-    e.isNil = true
-    e.val = "nil"
-    ret e
-}
-
-fn newVarExpr(parts: []string) *Expression {
-    var e: *Expression = new(Expression)
-    e.kind = ExprVar
-    e.name = parts
-    if slices.len(&parts) > 0 {
-        e.val = parts[0]
-    }
-    ret e
-}
-
-fn newCallExpr(name: []string, args: []*Expression) *Expression {
-    var e: *Expression = new(Expression)
-    e.kind = ExprCall
-    e.callName = name
-    e.callArgs = args
-    ret e
-}
-
-fn newUnaryExpr(op: string, right: *Expression) *Expression {
-    var e: *Expression = new(Expression)
-    e.kind = ExprUnaryOp
-    e.op = op
-    e.attachRight(right)
-    ret e
-}
-
-fn newBinaryExpr(op: string, left: *Expression, right: *Expression) *Expression {
-    var e: *Expression = new(Expression)
-    e.kind = ExprBinOp
-    e.op = op
-    e.left = left
-    if unsafe.cast[uint](left) != 0 {
-        left.father = e
-    }
-    e.attachRight(right)
-    ret e
-}
-
-fn newIndexExpr(target: *Expression, args: []*Expression, isSlice: bool) *Expression {
-    var e: *Expression = new(Expression)
-    e.kind = ExprIndex
-    e.indexTarget = target
-    e.indexArgs = args
-    e.isSlice = isSlice
-    if unsafe.cast[uint](target) != 0 {
-        target.father = e
-    }
-    ret e
-}
-
-fn newListExpr(elems: []*Expression) *Expression {
-    var e: *Expression = new(Expression)
-    e.kind = ExprListLit
-    e.listElems = elems
-    ret e
-}
-
-fn newMapExpr(keys: []*Expression, vals: []*Expression) *Expression {
-    var e: *Expression = new(Expression)
-    e.kind = ExprMapLit
-    e.mapKeys = keys
-    e.mapVals = vals
-    ret e
-}
-
-// --- Parser helpers ---
-
-fn isExprStop(tok: *lexer.Token) bool {
-    if unsafe.cast[uint](tok) == 0 {
+fn isBinaryDelim(v: string) bool {
+    switch v {
+    case "=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=":
         ret true
-    }
-    if tok.Type == lexer.NONE {
+    case "||", "&&":
         ret true
-    }
-    if tok.isSemiOrNewline() {
+    case "==", "!=", "<", ">", "<=", ">=":
         ret true
+    case "|", "^", "&", "<<", ">>":
+        ret true
+    case "+", "-", "*", "/", "%":
+        ret true
+    default:
+        ret false
     }
-    if tok.Type == lexer.DELIMITER {
-        if (tok.Value) == (",") || (tok.Value) == (")") || (tok.Value) == ("]") || (tok.Value) == ("}") || (tok.Value) == (":") {
-            ret true
-        }
-    }
-    ret false
 }
 
-fn isBinaryOp(tok: *lexer.Token) bool {
-    if unsafe.cast[uint](tok) == 0 || tok.Type != lexer.DELIMITER {
-        ret false
-    }
-    _, found := opLookup(tok.Value)
-    if !found {
-        ret false
-    }
-    // unary-only ops not binary here
-    if (tok.Value) == ("!") || (tok.Value) == ("~") {
-        ret false
-    }
-    ret true
-}
-
-fn isUnaryOp(tok: *lexer.Token) bool {
-    if unsafe.cast[uint](tok) == 0 || tok.Type != lexer.DELIMITER {
-        ret false
-    }
-    ret (tok.Value) == ("!") || (tok.Value) == ("-") || (tok.Value) == ("+") || (tok.Value) == ("*") || (tok.Value) == ("&") || (tok.Value) == ("~")
-}
-
-fn unaryOpName(v: string) string {
+fn unaryName(v: string) string {
     if (v) == ("!") { ret "u!" }
     if (v) == ("-") { ret "u-" }
     if (v) == ("+") { ret "u+" }
@@ -292,235 +147,345 @@ fn unaryOpName(v: string) string {
     ret v
 }
 
-// --- Expression pretty print ---
-
-fn Expression.String(&self) string {
+fn Expression.attach(&self, n: *Expression) {
     if unsafe.cast[uint](self) == 0 {
-        ret "<nil>"
+        ret
     }
-    switch self.kind {
-    case ExprNum:
-        ret self.val
-    case ExprString:
-        ret "\"" + self.strVal + "\""
-    case ExprBool:
-        if self.boolen { ret "true" }
-        ret "false"
-    case ExprNil:
-        ret "nil"
-    case ExprVar:
-        var s: string = ""
-        var i: int = 0
-        for i < slices.len(&self.name) {
-            if i > 0 { s = s + "." }
-            s = s + self.name[i]
-            i = i + 1
+    if isOp(self) && unsafe.cast[uint](self.right) == 0 {
+        self.right = n
+        if unsafe.cast[uint](n) != 0 {
+            n.father = self
         }
-        ret s
-    case ExprCall:
-        var s: string = ""
-        var i: int = 0
-        for i < slices.len(&self.callName) {
-            if i > 0 { s = s + "." }
-            s = s + self.callName[i]
-            i = i + 1
-        }
-        s = s + "("
-        i = 0
-        for i < slices.len(&self.callArgs) {
-            if i > 0 { s = s + ", " }
-            var a: *Expression = self.callArgs[i]
-            if unsafe.cast[uint](a) != 0 { s = s + a.String() }
-            i = i + 1
-        }
-        s = s + ")"
-        ret s
-    case ExprUnaryOp:
-        var r: string = ""
-        if unsafe.cast[uint](self.right) != 0 { r = self.right.String() }
-        ret "(" + self.op + " " + r + ")"
-    case ExprBinOp:
-        var l: string = ""
-        var r: string = ""
-        if unsafe.cast[uint](self.left) != 0 { l = self.left.String() }
-        if unsafe.cast[uint](self.right) != 0 { r = self.right.String() }
-        ret "(" + l + " " + self.op + " " + r + ")"
-    case ExprIndex:
-        var t: string = ""
-        if unsafe.cast[uint](self.indexTarget) != 0 { t = self.indexTarget.String() }
-        t = t + "["
-        var i: int = 0
-        for i < slices.len(&self.indexArgs) {
-            if i > 0 { t = t + ":" }
-            var a: *Expression = self.indexArgs[i]
-            if unsafe.cast[uint](a) != 0 { t = t + a.String() }
-            i = i + 1
-        }
-        t = t + "]"
-        ret t
-    case ExprListLit:
-        var s: string = "["
-        var i: int = 0
-        for i < slices.len(&self.listElems) {
-            if i > 0 { s = s + ", " }
-            var a: *Expression = self.listElems[i]
-            if unsafe.cast[uint](a) != 0 { s = s + a.String() }
-            i = i + 1
-        }
-        s = s + "]"
-        ret s
-    case ExprMapLit:
-        var s: string = "{"
-        var i: int = 0
-        for i < slices.len(&self.mapKeys) {
-            if i > 0 { s = s + ", " }
-            var k: *Expression = self.mapKeys[i]
-            var v: *Expression = self.mapVals[i]
-            if unsafe.cast[uint](k) != 0 { s = s + k.String() }
-            s = s + ": "
-            if unsafe.cast[uint](v) != 0 { s = s + v.String() }
-            i = i + 1
-        }
-        s = s + "}"
-        ret s
-    case ExprParen:
-        var inner: string = ""
-        if unsafe.cast[uint](self.right) != 0 { inner = self.right.String() }
-        ret "(" + inner + ")"
-    default:
-        ret "<expr>"
     }
 }
 
-// --- Pratt parser ---
-
-fn Parser.parsePrimary(&self) *Expression {
-    var tok: *lexer.Token = self.Lexer.peek()
-    if unsafe.cast[uint](tok) == 0 || tok.Type == lexer.NONE {
-        panic("parsePrimary: unexpected EOF")
-    }
-
-    // number
-    if tok.Type == lexer.NUMBER {
-        self.Lexer.next()
-        ret newNumExpr(tok.Number, tok.Value)
-    }
-
-    // string
-    if tok.Type == lexer.STRING {
-        self.Lexer.next()
-        ret newStringExpr(tok.Value)
-    }
-
-    // keywords: true/false/nil
-    if tok.Type == lexer.KEYWORD {
-        if (tok.Value) == ("true") {
-            self.Lexer.next()
-            ret newBoolExpr(true)
+fn attachOrRootInline(root: *Expression, top: *Expression, n: *Expression) snap {
+    var out: snap
+    if unsafe.cast[uint](top) != 0 && isOp(top) && unsafe.cast[uint](top.right) == 0 {
+        top.attach(n)
+        if isOp(n) {
+            out.r = root
+            out.t = n
+            ret out
         }
-        if (tok.Value) == ("false") {
-            self.Lexer.next()
-            ret newBoolExpr(false)
-        }
-        if (tok.Value) == ("nil") {
-            self.Lexer.next()
-            ret newNilExpr()
-        }
+        out.r = root
+        out.t = top
+        ret out
     }
-
-    // paren expr
-    if tok.is(lexer.DELIMITER, "(") {
-        self.Lexer.next()
-        var inner: *Expression = self.parseExpr()
-        var close: *lexer.Token = self.Lexer.next()
-        if !close.is(lexer.DELIMITER, ")") {
-            panic("parsePrimary: expected ')', got " + close.string())
-        }
-        var e: *Expression = new(Expression)
-        e.kind = ExprParen
-        e.attachRight(inner)
-        ret e
-    }
-
-    // list literal
-    if tok.is(lexer.DELIMITER, "[") {
-        ret self.parseListLitExpr()
-    }
-
-    // map literal / block? map literal starts with { and has key:val - heuristic: parse as map if looks like map
-    // For simplicity, only parse { as map literal in expression context when followed by key:value pattern is hard.
-    // We'll try: if { } or { expr : ... } treat as map literal.
-    if tok.is(lexer.DELIMITER, "{") {
-        ret self.parseMapOrBlockExpr()
-    }
-
-    // unary
-    if isUnaryOp(tok) {
-        var op: string = unaryOpName(tok.Value)
-        self.Lexer.next()
-        var right: *Expression = self.parseUnary()
-        ret newUnaryExpr(op, right)
-    }
-
-    // identifier / name path / call
-    if tok.Type == lexer.NAME || tok.Type == lexer.KEYWORD {
-        // allow certain keywords as names? no, only NAME normally
-    }
-    if tok.Type == lexer.NAME {
-        ret self.parseNameOrCall()
-    }
-
-    panic("parsePrimary: unexpected token " + tok.string())
-    ret newNilExpr()
+    out.r = n
+    out.t = n
+    ret out
 }
 
-fn Parser.parseUnary(&self) *Expression {
-    var tok: *lexer.Token = self.Lexer.peek()
-    if isUnaryOp(tok) {
-        var op: string = unaryOpName(tok.Value)
-        self.Lexer.next()
-        var right: *Expression = self.parseUnary()
-        ret newUnaryExpr(op, right)
-    }
-    ret self.parsePostfix()
+fn newLeafNum(tok: *lexer.Token) *Expression {
+    var e: *Expression = new(Expression)
+    e.kind = ExprNum
+    e.num = tok.Number
+    e.val = tok.Value
+    ret e
 }
 
-fn Parser.parseNameOrCall(&self) *Expression {
+fn newLeafStr(tok: *lexer.Token) *Expression {
+    var e: *Expression = new(Expression)
+    e.kind = ExprString
+    e.strVal = tok.Value
+    e.val = tok.Value
+    ret e
+}
+
+fn newLeafBool(b: bool) *Expression {
+    var e: *Expression = new(Expression)
+    e.kind = ExprBool
+    e.boolen = b
+    if b { e.val = "true" } else { e.val = "false" }
+    ret e
+}
+
+fn newLeafNil() *Expression {
+    var e: *Expression = new(Expression)
+    e.kind = ExprNil
+    e.isNil = true
+    e.val = "nil"
+    ret e
+}
+
+fn newLeafVar(parts: []string) *Expression {
+    var e: *Expression = new(Expression)
+    e.kind = ExprVar
+    e.name = parts
+    if slices.len(&parts) > 0 { e.val = parts[0] }
+    ret e
+}
+
+fn isExprStop(tok: *lexer.Token) bool {
+    if unsafe.cast[uint](tok) == 0 { ret true }
+    if tok.Type == lexer.NONE { ret true }
+    if tok.isSemiOrNewline() { ret true }
+    if tok.Type == lexer.DELIMITER {
+        if (tok.Value) == (",") { ret true }
+        if (tok.Value) == (")") { ret true }
+        if (tok.Value) == ("]") { ret true }
+        if (tok.Value) == ("}") { ret true }
+        if (tok.Value) == (":") { ret true }
+    }
+    ret false
+}
+
+// --- 原本逻辑的 parseExp：root/top + attach + 右脊爬升 + 括号栈 ---
+// 适配新 token 模型：NUMBER/STRING/NAME/KEYWORD/DELIMITER/NONE。
+fn Parser.parseExp(&self) *Expression {
+    var root: *Expression = nil
+    var top: *Expression = nil
+    var stack: []snap = []snap{}
+    var expectOperand: bool = true
+    var done: bool = false
+
+    for !done {
+        var tok: *lexer.Token = self.Lexer.peek()
+        if isExprStop(tok) {
+            done = true
+        }
+        if done { break }
+
+        switch tok.Type {
+        case lexer.NUMBER:
+            self.Lexer.next()
+            var n: *Expression = newLeafNum(tok)
+            if expectOperand {
+                var __ar: snap = attachOrRootInline(root, top, n)
+                root = __ar.r
+                top = __ar.t
+                expectOperand = false
+            } else {
+                // 不应出现，保守作为 root
+                var __ar: snap = attachOrRootInline(root, top, n)
+                root = __ar.r
+                top = __ar.t
+            }
+
+        case lexer.STRING:
+            self.Lexer.next()
+            var s: *Expression = newLeafStr(tok)
+            var __ar: snap = attachOrRootInline(root, top, s)
+                root = __ar.r
+                top = __ar.t
+            expectOperand = false
+
+        case lexer.KEYWORD:
+            if (tok.Value) == ("true") {
+                self.Lexer.next()
+                var __ar: snap = attachOrRootInline(root, top, newLeafBool(true))
+                root = __ar.r
+                top = __ar.t
+                expectOperand = false
+            } else if (tok.Value) == ("false") {
+                self.Lexer.next()
+                var __ar: snap = attachOrRootInline(root, top, newLeafBool(false))
+                root = __ar.r
+                top = __ar.t
+                expectOperand = false
+            } else if (tok.Value) == ("nil") {
+                self.Lexer.next()
+                var __ar: snap = attachOrRootInline(root, top, newLeafNil())
+                root = __ar.r
+                top = __ar.t
+                expectOperand = false
+            } else {
+                // 其他关键字不属于表达式起始
+                // 结束表达式
+                done = true
+            }
+
+        case lexer.NAME:
+            var node: *Expression = self.parseNameOrCallExpr()
+            var __ar: snap = attachOrRootInline(root, top, node)
+                root = __ar.r
+                top = __ar.t
+            expectOperand = false
+
+        case lexer.DELIMITER:
+            var v: string = tok.Value
+            if (v) == ("(") {
+                if !expectOperand {
+                    // 函数调用后缀：root/top 当前是被调表达式
+                    var args: []*Expression = self.parseCallArgs()
+                    var call: *Expression = new(Expression)
+                    call.kind = ExprCall
+                    call.callArgs = args
+                    call.left = root
+                    if unsafe.cast[uint](root) != 0 { root.father = call }
+                    root = call
+                    top = call
+                    expectOperand = false
+                    break
+                }
+                self.Lexer.next()
+                var s: snap
+                s.r = root
+                s.t = top
+                slices.push(&stack, s)
+                root = nil
+                top = nil
+                expectOperand = true
+            } else if (v) == (")") {
+                if slices.len(&stack) == 0 {
+                    done = true
+                }
+                self.Lexer.next()
+                var sub: *Expression = root
+                var p: snap = slices.pop(&stack)
+                root = p.r
+                top = p.t
+                var __ar: snap = attachOrRootInline(root, top, sub)
+                root = __ar.r
+                top = __ar.t
+                expectOperand = false
+            } else if (v) == ("[") {
+                if !expectOperand {
+                    root = self.parseIndexSuffixExpr(root)
+                    top = root
+                    expectOperand = false
+                    break
+                }
+                // 列表字面量
+                var listNode: *Expression = self.parseListLitExpr()
+                var __ar: snap = attachOrRootInline(root, top, listNode)
+                root = __ar.r
+                top = __ar.t
+                expectOperand = false
+            } else if (v) == ("{") {
+                if expectOperand {
+                    var mapNode: *Expression = self.parseMapLitExpr()
+                    var __ar: snap = attachOrRootInline(root, top, mapNode)
+                root = __ar.r
+                top = __ar.t
+                    expectOperand = false
+                } else {
+                    done = true
+                }
+            } else if (v) == (".") {
+                // 字段访问
+                self.Lexer.next()
+                var nxt: *lexer.Token = self.Lexer.peek()
+                if nxt.Type != lexer.NAME {
+                    panic("parseExp: expected NAME after '.'")
+                }
+                self.Lexer.next()
+                if unsafe.cast[uint](root) != 0 && root.kind == ExprVar {
+                    slices.push(&root.name, nxt.Value)
+                } else {
+                    var field: *Expression = new(Expression)
+                    field.kind = ExprVar
+                    field.name = []string{nxt.Value}
+                    var dot: *Expression = new(Expression)
+                    dot.kind = ExprBinOp
+                    dot.op = "."
+                    dot.left = root
+                    if unsafe.cast[uint](root) != 0 { root.father = dot }
+                    dot.right = field
+                    field.father = dot
+                    root = dot
+                    top = dot
+                }
+                expectOperand = false
+            } else if isUnaryDelim(v) && expectOperand {
+                var op: string = unaryName(v)
+                self.Lexer.next()
+                var info: opInfo = ops[op]
+                var node: *Expression = new(Expression)
+                node.kind = ExprUnaryOp
+                node.op = op
+                // 一元算子直接作为当前 top/right 位置的子树
+                if unsafe.cast[uint](top) != 0 && isOp(top) && unsafe.cast[uint](top.right) == 0 {
+                    top.right = node
+                    node.father = top
+                    top = node
+                } else {
+                    root = node
+                    top = node
+                }
+                expectOperand = true
+            } else {
+                // 二元运算符
+                if !isBinaryDelim(v) || expectOperand {
+                    done = true
+                } else {
+                    var info2: opInfo = ops[v]
+                    self.Lexer.next()
+
+                    // 沿右脊向上弹掉“优先级更高 / 同级左结合”的节点
+                    for unsafe.cast[uint](top) != 0 && isOp(top) {
+                        var ti: opInfo = ops[top.op]
+                        var pop: bool = false
+                        if ti.prec > info2.prec {
+                            pop = true
+                        }
+                        if ti.prec == info2.prec && !info2.right {
+                            pop = true
+                        }
+                        if !pop { break }
+                        top = top.father
+                    }
+
+                    var node2: *Expression = new(Expression)
+                    node2.kind = ExprBinOp
+                    node2.op = v
+                    if unsafe.cast[uint](top) != 0 && isOp(top) && unsafe.cast[uint](top.right) == 0 {
+                        top.right = node2
+                        node2.father = top
+                    } else {
+                        node2.left = root
+                        if unsafe.cast[uint](root) != 0 { root.father = node2 }
+                        root = node2
+                    }
+                    top = node2
+                    expectOperand = true
+                }
+            }
+
+        default:
+            done = true
+        }
+    }
+
+    ret root
+}
+
+fn Parser.parseNameOrCallExpr(&self) *Expression {
     var parts: []string = []string{}
     var tok: *lexer.Token = self.Lexer.next()
     if tok.Type != lexer.NAME {
-        panic("parseNameOrCall: expected NAME")
+        panic("parseNameOrCallExpr: expected NAME")
     }
     slices.push(&parts, tok.Value)
 
-    // consume dotted path: a.b.c
     for {
         var dot: *lexer.Token = self.Lexer.peek()
         if unsafe.cast[uint](dot) == 0 || !dot.is(lexer.DELIMITER, ".") {
             break
         }
-        // lookahead: if . followed by NAME, consume; but avoid "..." range? no, "..." is delimiter
         var save: *lexer.Coord = self.Lexer.savePos()
-        self.Lexer.next() // consume .
+        self.Lexer.next()
         var nxt: *lexer.Token = self.Lexer.peek()
         if nxt.Type == lexer.NAME {
             self.Lexer.next()
             slices.push(&parts, nxt.Value)
             continue
         }
-        // not a field access, rollback
         self.Lexer.setPos(save)
         break
     }
 
-    // function call?
     var lp: *lexer.Token = self.Lexer.peek()
     if unsafe.cast[uint](lp) != 0 && lp.is(lexer.DELIMITER, "(") {
         var args: []*Expression = self.parseCallArgs()
-        ret newCallExpr(parts, args)
+        var c: *Expression = new(Expression)
+        c.kind = ExprCall
+        c.callName = parts
+        c.callArgs = args
+        ret c
     }
-
-    ret newVarExpr(parts)
+    ret newLeafVar(parts)
 }
 
 fn Parser.parseCallArgs(&self) []*Expression {
@@ -537,7 +502,7 @@ fn Parser.parseCallArgs(&self) []*Expression {
     }
     for {
         self.Lexer.skipLineEnds()
-        var e: *Expression = self.parseExpr()
+        var e: *Expression = self.parseExp()
         slices.push(&args, e)
         self.Lexer.skipLineEnds()
         var sep: *lexer.Token = self.Lexer.peek()
@@ -555,84 +520,36 @@ fn Parser.parseCallArgs(&self) []*Expression {
             self.Lexer.next()
             break
         }
-        panic("parseCallArgs: expected ',' or ')', got " + sep.string())
+        panic("parseCallArgs: expected ',' or ')'")
     }
     ret args
 }
 
-fn Parser.parsePostfix(&self) *Expression {
-    var e: *Expression = self.parsePrimary()
-    for {
-        var tok: *lexer.Token = self.Lexer.peek()
-        if unsafe.cast[uint](tok) == 0 {
-            break
-        }
-        // call on expression result (e.g. f()() or expr())
-        if tok.is(lexer.DELIMITER, "(") {
-            var args: []*Expression = self.parseCallArgs()
-            var c: *Expression = new(Expression)
-            c.kind = ExprCall
-            c.callArgs = args
-            // represent callee as indexTarget/left? keep simple: store target in left
-            c.left = e
-            if unsafe.cast[uint](e) != 0 { e.father = c }
-            e = c
-            continue
-        }
-        // index / slice
-        if tok.is(lexer.DELIMITER, "[") {
-            e = self.parseIndexSuffix(e)
-            continue
-        }
-        // field access
-        if tok.is(lexer.DELIMITER, ".") {
-            var save: *lexer.Coord = self.Lexer.savePos()
-            self.Lexer.next() // .
-            var nxt: *lexer.Token = self.Lexer.peek()
-            if nxt.Type == lexer.NAME {
-                self.Lexer.next()
-                // convert e to field access: if e is Var, append; if e is field chain result, append
-                if e.kind == ExprVar {
-                    slices.push(&e.name, nxt.Value)
-                    continue
-                }
-                // general: a[i].b => represent as Var-like? make a binary-ish node
-                var field: *Expression = new(Expression)
-                field.kind = ExprVar
-                field.name = []string{nxt.Value}
-                var dot: *Expression = newBinaryExpr(".", e, field)
-                e = dot
-                continue
-            }
-            self.Lexer.setPos(save)
-            break
-        }
-        break
-    }
-    ret e
-}
-
-fn Parser.parseIndexSuffix(&self, target: *Expression) *Expression {
+fn Parser.parseIndexSuffixExpr(&self, target: *Expression) *Expression {
     self.Lexer.next() // [
     self.Lexer.skipLineEnds()
     var args: []*Expression = []*Expression{}
     var isSlice: bool = false
 
-    // empty? shouldn't happen normally
     var tok: *lexer.Token = self.Lexer.peek()
     if unsafe.cast[uint](tok) != 0 && tok.is(lexer.DELIMITER, "]") {
         self.Lexer.next()
-        ret newIndexExpr(target, args, false)
+        var e0: *Expression = new(Expression)
+        e0.kind = ExprIndex
+        e0.indexTarget = target
+        e0.indexArgs = args
+        e0.isSlice = false
+        if unsafe.cast[uint](target) != 0 { target.father = e0 }
+        ret e0
     }
 
-    // first element (may be empty for [:x])
     if unsafe.cast[uint](tok) != 0 && tok.is(lexer.DELIMITER, ":") {
         isSlice = true
-        slices.push(&args, newNilExpr()) // placeholder for empty
+        slices.push(&args, newLeafNil())
         self.Lexer.next()
     } else {
-        var e: *Expression = self.parseExpr()
-        slices.push(&args, e)
+        var e1: *Expression = self.parseExp()
+        slices.push(&args, e1)
         self.Lexer.skipLineEnds()
         tok = self.Lexer.peek()
         if unsafe.cast[uint](tok) != 0 && tok.is(lexer.DELIMITER, ":") {
@@ -642,14 +559,12 @@ fn Parser.parseIndexSuffix(&self, target: *Expression) *Expression {
     }
 
     if isSlice {
-        // parse remaining slice parts
         self.Lexer.skipLineEnds()
         tok = self.Lexer.peek()
         if unsafe.cast[uint](tok) != 0 && !tok.is(lexer.DELIMITER, "]") && !tok.is(lexer.DELIMITER, ":") {
-            var e2: *Expression = self.parseExpr()
-            slices.push(&args, e2)
+            slices.push(&args, self.parseExp())
         } else if unsafe.cast[uint](tok) != 0 && (tok.is(lexer.DELIMITER, "]") || tok.is(lexer.DELIMITER, ":")) {
-            slices.push(&args, newNilExpr())
+            slices.push(&args, newLeafNil())
         }
         self.Lexer.skipLineEnds()
         tok = self.Lexer.peek()
@@ -658,8 +573,7 @@ fn Parser.parseIndexSuffix(&self, target: *Expression) *Expression {
             self.Lexer.skipLineEnds()
             tok = self.Lexer.peek()
             if unsafe.cast[uint](tok) != 0 && !tok.is(lexer.DELIMITER, "]") {
-                var e3: *Expression = self.parseExpr()
-                slices.push(&args, e3)
+                slices.push(&args, self.parseExp())
             }
         }
     }
@@ -667,9 +581,15 @@ fn Parser.parseIndexSuffix(&self, target: *Expression) *Expression {
     self.Lexer.skipLineEnds()
     var close: *lexer.Token = self.Lexer.next()
     if !close.is(lexer.DELIMITER, "]") {
-        panic("parseIndexSuffix: expected ']', got " + close.string())
+        panic("parseIndexSuffixExpr: expected ']'")
     }
-    ret newIndexExpr(target, args, isSlice)
+    var out: *Expression = new(Expression)
+    out.kind = ExprIndex
+    out.indexTarget = target
+    out.indexArgs = args
+    out.isSlice = isSlice
+    if unsafe.cast[uint](target) != 0 { target.father = out }
+    ret out
 }
 
 fn Parser.parseListLitExpr(&self) *Expression {
@@ -679,12 +599,14 @@ fn Parser.parseListLitExpr(&self) *Expression {
     var tok: *lexer.Token = self.Lexer.peek()
     if unsafe.cast[uint](tok) != 0 && tok.is(lexer.DELIMITER, "]") {
         self.Lexer.next()
-        ret newListExpr(elems)
+        var e: *Expression = new(Expression)
+        e.kind = ExprListLit
+        e.listElems = elems
+        ret e
     }
     for {
         self.Lexer.skipLineEnds()
-        var e: *Expression = self.parseExpr()
-        slices.push(&elems, e)
+        slices.push(&elems, self.parseExp())
         self.Lexer.skipLineEnds()
         tok = self.Lexer.peek()
         if unsafe.cast[uint](tok) != 0 && tok.is(lexer.DELIMITER, ",") {
@@ -701,42 +623,40 @@ fn Parser.parseListLitExpr(&self) *Expression {
             self.Lexer.next()
             break
         }
-        panic("parseListLit: expected ',' or ']'")
+        panic("parseListLitExpr: expected ',' or ']'")
     }
-    ret newListExpr(elems)
+    var out: *Expression = new(Expression)
+    out.kind = ExprListLit
+    out.listElems = elems
+    ret out
 }
 
-fn Parser.parseMapOrBlockExpr(&self) *Expression {
-    // Heuristic: empty {} => map; { expr: expr ... } => map literal.
-    // We try parse as map literal. Save position for potential rollback.
-    var save: *lexer.Coord = self.Lexer.savePos()
+fn Parser.parseMapLitExpr(&self) *Expression {
     self.Lexer.next() // {
     self.Lexer.skipLineEnds()
+    var keys: []*Expression = []*Expression{}
+    var vals: []*Expression = []*Expression{}
     var tok: *lexer.Token = self.Lexer.peek()
     if unsafe.cast[uint](tok) != 0 && tok.is(lexer.DELIMITER, "}") {
         self.Lexer.next()
-        ret newMapExpr([]*Expression{}, []*Expression{})
+        var e: *Expression = new(Expression)
+        e.kind = ExprMapLit
+        e.mapKeys = keys
+        e.mapVals = vals
+        ret e
     }
-
-    // Try parse first key:val
-    var first: *Expression = self.parseExpr()
-    self.Lexer.skipLineEnds()
-    tok = self.Lexer.peek()
-    if unsafe.cast[uint](tok) == 0 || !tok.is(lexer.DELIMITER, ":") {
-        // not a map literal; rollback. Caller may handle block differently.
-        self.Lexer.setPos(save)
-        panic("parseMapOrBlockExpr: block literal not supported in expression context")
-    }
-    self.Lexer.next() // :
-    self.Lexer.skipLineEnds()
-    var firstVal: *Expression = self.parseExpr()
-
-    var keys: []*Expression = []*Expression{}
-    var vals: []*Expression = []*Expression{}
-    slices.push(&keys, first)
-    slices.push(&vals, firstVal)
-
     for {
+        self.Lexer.skipLineEnds()
+        var k: *Expression = self.parseExp()
+        self.Lexer.skipLineEnds()
+        var colon: *lexer.Token = self.Lexer.next()
+        if !colon.is(lexer.DELIMITER, ":") {
+            panic("parseMapLitExpr: expected ':'")
+        }
+        self.Lexer.skipLineEnds()
+        var v: *Expression = self.parseExp()
+        slices.push(&keys, k)
+        slices.push(&vals, v)
         self.Lexer.skipLineEnds()
         tok = self.Lexer.peek()
         if unsafe.cast[uint](tok) != 0 && tok.is(lexer.DELIMITER, ",") {
@@ -747,54 +667,97 @@ fn Parser.parseMapOrBlockExpr(&self) *Expression {
                 self.Lexer.next()
                 break
             }
-            var k: *Expression = self.parseExpr()
-            self.Lexer.skipLineEnds()
-            var colon: *lexer.Token = self.Lexer.next()
-            if !colon.is(lexer.DELIMITER, ":") {
-                panic("parseMapLit: expected ':'")
-            }
-            self.Lexer.skipLineEnds()
-            var v: *Expression = self.parseExpr()
-            slices.push(&keys, k)
-            slices.push(&vals, v)
             continue
         }
         if unsafe.cast[uint](tok) != 0 && tok.is(lexer.DELIMITER, "}") {
             self.Lexer.next()
             break
         }
-        panic("parseMapLit: expected ',' or '}'")
+        panic("parseMapLitExpr: expected ',' or '}'")
     }
-    ret newMapExpr(keys, vals)
+    var out: *Expression = new(Expression)
+    out.kind = ExprMapLit
+    out.mapKeys = keys
+    out.mapVals = vals
+    ret out
 }
 
-// parseExpr 解析一个表达式（Pratt/precedence climbing）。
-fn Parser.parseExpr(&self) *Expression {
-    ret self.parseExprPrec(0)
-}
-
-fn Parser.parseExprPrec(&self, minPrec: int) *Expression {
-    var left: *Expression = self.parseUnary()
-
-    for {
-        var tok: *lexer.Token = self.Lexer.peek()
-        if !isBinaryOp(tok) {
-            break
-        }
-        info, found := opLookup(tok.Value)
-        if !found || info.prec < minPrec {
-            break
-        }
-        var op: string = tok.Value
-        self.Lexer.next()
-
-        var nextMin: int = info.prec
-        if !info.right {
-            nextMin = info.prec + 1
-        }
-        self.Lexer.skipLineEnds()
-        var right: *Expression = self.parseExprPrec(nextMin)
-        left = newBinaryExpr(op, left, right)
+fn infix(n: *Expression) string {
+    if unsafe.cast[uint](n) == 0 { ret "" }
+    if n.kind == ExprUnaryOp {
+        ret n.op + "(" + infix(n.right) + ")"
     }
-    ret left
+    if n.kind == ExprBinOp {
+        ret "(" + infix(n.left) + " " + n.op + " " + infix(n.right) + ")"
+    }
+    if n.kind == ExprNum { ret n.val }
+    if n.kind == ExprString { ret "\"" + n.strVal + "\"" }
+    if n.kind == ExprBool { if n.boolen { ret "true" } ret "false" }
+    if n.kind == ExprNil { ret "nil" }
+    if n.kind == ExprVar {
+        var s: string = ""
+        var i: int = 0
+        for i < slices.len(&n.name) {
+            if i > 0 { s = s + "." }
+            s = s + n.name[i]
+            i = i + 1
+        }
+        ret s
+    }
+    if n.kind == ExprCall {
+        var s: string = ""
+        if slices.len(&n.callName) > 0 {
+            var i: int = 0
+            for i < slices.len(&n.callName) {
+                if i > 0 { s = s + "." }
+                s = s + n.callName[i]
+                i = i + 1
+            }
+        } else {
+            s = infix(n.left)
+        }
+        s = s + "("
+        var j: int = 0
+        for j < slices.len(&n.callArgs) {
+            if j > 0 { s = s + "," }
+            s = s + infix(n.callArgs[j])
+            j = j + 1
+        }
+        s = s + ")"
+        ret s
+    }
+    if n.kind == ExprIndex {
+        var s: string = infix(n.indexTarget) + "["
+        var i: int = 0
+        for i < slices.len(&n.indexArgs) {
+            if i > 0 { s = s + ":" }
+            s = s + infix(n.indexArgs[i])
+            i = i + 1
+        }
+        s = s + "]"
+        ret s
+    }
+    if n.kind == ExprListLit {
+        var s: string = "["
+        var i: int = 0
+        for i < slices.len(&n.listElems) {
+            if i > 0 { s = s + "," }
+            s = s + infix(n.listElems[i])
+            i = i + 1
+        }
+        s = s + "]"
+        ret s
+    }
+    if n.kind == ExprMapLit {
+        var s: string = "{"
+        var i: int = 0
+        for i < slices.len(&n.mapKeys) {
+            if i > 0 { s = s + "," }
+            s = s + infix(n.mapKeys[i]) + ":" + infix(n.mapVals[i])
+            i = i + 1
+        }
+        s = s + "}"
+        ret s
+    }
+    ret n.val
 }
