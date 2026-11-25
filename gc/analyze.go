@@ -34,6 +34,16 @@ type analyzer struct {
 func analyzeBackend(root *parser.Node) {
 	Table = map[string]*FnSummary{}
 	LLRResults = map[string]*LLRResult{}
+	a := newAnalyzer(root)
+	a.computeSummaries()
+	a.computeLLR()
+	lastAnalyzer = a
+}
+
+// lastAnalyzer 最近一次分析器（用于增量/LLR 重算）。
+var lastAnalyzer *analyzer
+
+func newAnalyzer(root *parser.Node) *analyzer {
 	a := &analyzer{
 		fns:        map[string]*parser.FuncBlock{},
 		nodes:      map[string]*parser.Node{},
@@ -44,7 +54,10 @@ func analyzeBackend(root *parser.Node) {
 		localBusy:  map[*parser.Node]map[string]bool{},
 	}
 	a.collectFuncs(root)
+	return a
+}
 
+func (a *analyzer) computeSummaries() {
 	// 初始化每函数摘要骨架
 	for key, fb := range a.fns {
 		fs := &FnSummary{Name: key}
@@ -59,8 +72,6 @@ func analyzeBackend(root *parser.Node) {
 		if len(fb.Return) > 0 && owningType(fb.Return[0]) {
 			fs.RetOwned = true
 			fs.RetEscape = EscCaller
-			// 拥有型返回值先按 Unknown 处理；analyzeBody 在不动点迭代中
-			// 根据实际 return 表达式收紧为 Fresh/Alias/Borrow。
 			fs.RetKind = RetUnknown
 		}
 		Table[key] = fs
@@ -81,12 +92,26 @@ func analyzeBackend(root *parser.Node) {
 			break
 		}
 	}
-	// 上面的迭代只做单调提升；函数返回值摘要从 Unknown 收紧为 Fresh 后，
-	// 早期按 Unknown 误提升的参数不会自动回落。这里用“快照 + 重置重算”
-	// 的 Jacobi 迭代把参数摘要收紧到真正的不动点。
 	a.tightenParams()
+	a.finalizeSummaries()
+}
 
-	// LLR 分析：基于对象绑定的精确生命周期
+func (a *analyzer) finalizeSummaries() {
+	keys := make([]string, 0, len(Table))
+	for k := range Table {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		fs := Table[k]
+		if esc, ok := a.retEsc[k]; ok {
+			fs.RetEscape = esc
+		}
+		sort.Slice(fs.Params, func(i, j int) bool { return fs.Params[i].Index < fs.Params[j].Index })
+	}
+}
+
+func (a *analyzer) computeLLR() {
 	markFieldAliasStructs(a.fns, a.nodes)
 	LLRResults = map[string]*LLRResult{}
 	for fnKey, fb := range a.fns {
@@ -98,17 +123,30 @@ func analyzeBackend(root *parser.Node) {
 		res := ComputeLLR(fnKey, fb, fs, body)
 		LLRResults[fnKey] = res
 	}
-	// 落盘
-	keys := make([]string, 0, len(Table))
-	for k := range Table {
-		keys = append(keys, k)
+}
+
+// AnalyzeSummaries 仅计算跨函数摘要（不计算 LLR）。用于优化器与 GC 共享重分析。
+func AnalyzeSummaries(root *parser.Node) {
+	if root == nil {
+		return
 	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		fs := Table[k]
-		fs.RetEscape = a.retEsc[k]
-		sort.Slice(fs.Params, func(i, j int) bool { return fs.Params[i].Index < fs.Params[j].Index })
+	Table = map[string]*FnSummary{}
+	LLRResults = map[string]*LLRResult{}
+	a := newAnalyzer(root)
+	a.computeSummaries()
+	lastAnalyzer = a
+	analyzedRoot = root
+	llrDone = false
+}
+
+// AnalyzeLLR 在已有摘要基础上计算 LLR。需先 AnalyzeSummaries/Analyze。
+func AnalyzeLLR(root *parser.Node) {
+	if root == nil || lastAnalyzer == nil {
+		return
 	}
+	lastAnalyzer.computeLLR()
+	analyzedRoot = root
+	llrDone = true
 }
 
 // calleeSummary 返回被调函数摘要。收紧阶段优先使用快照，避免“重置当前

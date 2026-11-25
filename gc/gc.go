@@ -13,6 +13,7 @@ import "cuteify/parser"
 
 // analyzedRoot 最近一次完整分析的根 AST；nil 表示尚未分析。
 var analyzedRoot *parser.Node
+var llrDone bool
 
 // Analyze 执行完整 GC 流水线：后置事实收集 → 五态计划 → 全程序摘要 → LLR。
 // 必须在 Check 收敛之后调用；同一 root 重复调用是幂等的。
@@ -20,13 +21,33 @@ func Analyze(root *parser.Node) {
 	if root == nil {
 		return
 	}
-	if analyzedRoot == root {
+	if analyzedRoot == root && llrDone {
+		return
+	}
+	if analyzedRoot == root && !llrDone {
+		CollectFront(root)
+		AnalyzeLLR(root)
 		return
 	}
 	analyzedRoot = nil
+	llrDone = false
 
 	CollectFront(root)
 	analyzeBackend(root)
 
 	analyzedRoot = root
+	llrDone = true
+}
+
+// AnalyzedRoot 返回最近一次分析的根 AST。
+func AnalyzedRoot() *parser.Node { return analyzedRoot }
+
+// Invalidate 清除 GC 分析缓存，使下次 Analyze 重新计算。
+func Invalidate() {
+	analyzedRoot = nil
+	llrDone = false
+	Table = map[string]*FnSummary{}
+	LLRResults = map[string]*LLRResult{}
+	front = nil
+	lastAnalyzer = nil
 }
