@@ -68,8 +68,14 @@ func (c *Compiler) Compile(node *parser.Node) (code string) {
 	// not in recursive calls.
 	isTop := !c.compiling
 	if isTop {
-		optimize.Run(node)
-		gc.Analyze(node)
+		if optimize.Release {
+			gc.AnalyzeSummaries(node)
+			optimize.Run(node)
+			gc.Invalidate()
+			gc.Analyze(node)
+		} else {
+			gc.Analyze(node)
+		}
 		resetGenericRegistry()
 		c.compiling = true
 		defer func() { c.compiling = false }()

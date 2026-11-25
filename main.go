@@ -27,6 +27,8 @@ func main() {
 	gcReport := flag.Bool("gcreport", false, "打印 GC 分析报告（函数摘要 + LLR）")
 	nilCheck := flag.Bool("nilcheck", true, "在编译产物中插入 nil 指针检查（默认开启；可用 -nilcheck=false 关闭）")
 	hang := flag.Bool("hang", false, "主程序执行完后进入阻塞循环，不退出（用于泄漏/内存检查）")
+	release := flag.Bool("release", false, "启用 Release 模式（高级优化/跨函数传播/编译期求值）")
+	releaseLong := flag.Bool("O", false, "启用 Release 模式（同 -release）")
 	flag.Parse()
 
 	// 获取路径参数
@@ -40,13 +42,17 @@ func main() {
 		panic(err)
 	}
 
-	// 中间层 AST 优化：常量折叠、布尔事实图分支裁剪、死代码消除。
-	// 在 GC 分析前运行，使 GC/代码生成看到优化后的 AST。
-	optimize.Run(tmp.AST.(*parser.Node))
-
-	// GC 摘要分析：包合并 + Check 重试完成后、代码生成之前执行。
-	// 随后的 Compile 会命中 gc.Analyze 的幂等缓存。
-	gc.Analyze(tmp.AST.(*parser.Node))
+	// Release 模式：共享跨函数摘要 -> 优化 -> 完整 GC（LLR/释放计划）。
+	optimize.Release = *release || *releaseLong
+	rootNode := tmp.AST.(*parser.Node)
+	if optimize.Release {
+		gc.AnalyzeSummaries(rootNode)
+		optimize.Run(rootNode)
+		gc.Invalidate()
+		gc.Analyze(rootNode)
+	} else {
+		gc.Analyze(rootNode)
+	}
 	if *gcReport {
 		fmt.Println("\n=== GC 函数摘要 ===")
 		if err := gc.DumpAll(os.Stdout); err != nil {
