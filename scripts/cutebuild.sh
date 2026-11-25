@@ -3,7 +3,7 @@
 # 可在任意目录下调用：脚本位置按 BASH_SOURCE 定位项目根目录。
 #
 # 用法：
-#   bash scripts/cutebuild.sh [-r|--run] [-c|--coredump] <pkg-dir> [output-bin] [arch]
+#   bash scripts/cutebuild.sh [-r|--run] [-c|--coredump] [-O|--release] <pkg-dir> [output-bin] [arch]
 #   BIN=/path/to/cuteify2 bash scripts/cutebuild.sh -r selfhost/cmd/parsedump
 #   COREDUMP=1 bash scripts/cutebuild.sh -r selfhost/cmd/parsedump
 #
@@ -16,6 +16,7 @@
 #   - -c|--coredump 或 COREDUMP=1：运行时允许 core dump，异常退出后尽量
 #     收集 core 到 <pkg-dir>/<name>.core；
 #   - --hang 或 CUTE_HANG=1：编译时传 -hang，使 _start 在 main 返回后 pause 循环（泄漏检查用）；
+#   - -O|--release 或 RELEASE=1：启用 Release 模式（高级优化/CTFE/跨函数摘要）；
 #   - 错误直接打印到终端；编译/汇编/链接任一步失败即非零退出（不运行）。
 set -euo pipefail
 
@@ -25,14 +26,16 @@ BIN="${BIN:-$ROOT/cuteify2}"
 wantRun=0
 wantCore="${COREDUMP:-0}"
 wantHang="${CUTE_HANG:-0}"
+wantRelease="${RELEASE:-0}"
 positional=()
 for arg in "$@"; do
     case "$arg" in
         -r|--run) wantRun=1 ;;
         -c|--coredump) wantCore=1 ;;
         --hang) wantHang=1 ;;
+        -O|--release) wantRelease=1 ;;
         -h|--help)
-            sed -n '2,16p' "$0"
+            sed -n '2,17p' "$0"
             exit 0
             ;;
         --) shift; break ;;
@@ -42,7 +45,7 @@ done
 set -- "${positional[@]}"
 
 if [ $# -lt 1 ]; then
-    echo "用法: bash $0 [-r|--run] <pkg-dir> [output-bin] [arch]" >&2
+    echo "用法: bash $0 [-r|--run] [-O|--release] <pkg-dir> [output-bin] [arch]" >&2
     exit 2
 fi
 pkg="$1"
@@ -71,9 +74,10 @@ if [ ! -x "$BIN" ]; then
 fi
 
 cd "$pkg"
-hangFlag=()
-if [ "$wantHang" = "1" ] || [ "$wantHang" = "true" ]; then hangFlag=(-hang); fi
-CUTE_ROOT="$ROOT" CUTE_ARCH="$arch" "$BIN" ${hangFlag[@]+"${hangFlag[@]}"} "$PWD"
+extraFlags=()
+if [ "$wantHang" = "1" ] || [ "$wantHang" = "true" ]; then extraFlags+=(-hang); fi
+if [ "$wantRelease" = "1" ] || [ "$wantRelease" = "true" ]; then extraFlags+=(-release); fi
+CUTE_ROOT="$ROOT" CUTE_ARCH="$arch" "$BIN" ${extraFlags[@]+"${extraFlags[@]}"} "$PWD"
 nasm -f "$fmt" -w-label-redef-late -o "_main.o" _main.asm
 gcc "${gccargs[@]}" -nostartfiles -s -Wl,--build-id=none,--gc-sections -no-pie -e _start -o "$out" "_main.o" -nostdlib
 echo "BUILD_OK|$out"
