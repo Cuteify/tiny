@@ -5852,6 +5852,10 @@ func (c *ECompiler) emitListAlloc(lt *typeSys.ListType, lenExp, capExp *parser.E
 	if callee == "" {
 		callee = c.arch.CalleeSaveReg()
 	}
+	calleeReg := c.getRegByName(callee)
+	if calleeReg != nil {
+		calleeReg.Free = false
+	}
 	label := "make_" + strconv.Itoa(c.idx)
 
 	// 从池里挑一个独立的 callee-save/通用临时寄存器（不与 buf=callee 和 RAX 冲突）
@@ -5951,6 +5955,9 @@ func (c *ECompiler) emitListAlloc(lt *typeSys.ListType, lenExp, capExp *parser.E
 
 	// 装载结果三字段（len 装载：常量 lenVal 或寄存器）
 	// S0-2（P11）：三字段写查表化
+	if calleeReg != nil {
+		calleeReg.Free = true
+	}
 	if strings.Contains(result, "[") {
 		base := stripOuterBrackets(result)
 		_, lenOff, capOff := c.listFields()
@@ -5986,6 +5993,10 @@ func (c *ECompiler) emitStringAlloc(lenExp *parser.Expression, result string) st
 	callee := c.pickCalleeSave()
 	if callee == "" {
 		callee = c.arch.CalleeSaveReg()
+	}
+	calleeReg := c.getRegByName(callee)
+	if calleeReg != nil {
+		calleeReg.Free = false
 	}
 
 	pickTmp := func(avoid ...string) *regmgr.Reg {
@@ -6057,6 +6068,9 @@ func (c *ECompiler) emitStringAlloc(lenExp *parser.Expression, result string) st
 	code += utils.Format("rep stosb")
 
 	// 装载结果三字段 {ptr, len, cap}
+	if calleeReg != nil {
+		calleeReg.Free = true
+	}
 	if strings.Contains(result, "[") {
 		base := stripOuterBrackets(result)
 		code += utils.Format("mov " + ln + " " + result + ", " + matchMemWidth(result, callee))
