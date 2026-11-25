@@ -12,10 +12,15 @@ func (o *opt) constCopyPropagate(root *parser.Node) {
 		if n == nil {
 			return
 		}
-		if _, ok := n.Value.(*parser.FuncBlock); ok {
+		if fb, ok := n.Value.(*parser.FuncBlock); ok {
+			prev := o.curFunc
+			if fb.Name != nil {
+				o.curFunc = fb.Name.String()
+			}
 			info := collectUseDef(n)
 			env := newPropEnv(nil, info)
 			o.propBlock(n, env, info)
+			o.curFunc = prev
 			return
 		}
 		for _, c := range n.Children {
@@ -181,6 +186,11 @@ func (o *opt) propNode(n *parser.Node, env *propEnv, info *UseDefInfo) {
 			elseEnv := newPropEnv(env, info)
 			o.propNode(v.ElseBlock, elseEnv, info)
 		}
+		mod := map[string]bool{}
+		collectAllDefsNode(n, mod)
+		for m := range mod {
+			env.invalidate(m)
+		}
 	case *parser.ForBlock:
 		if v.Init != nil {
 			v.Init = o.propExpr(v.Init, env)
@@ -275,14 +285,14 @@ func (o *opt) propExpr(e *parser.Expression, env *propEnv) *parser.Expression {
 		name := e.Var.Name.First()
 		if cv, ok := env.getConst(name); ok {
 			if repl := constValToExpr(cv, e.Type); repl != nil {
-				o.changed = true
+				o.mark()
 				return repl
 			}
 		}
 		if src, ok := env.getCopy(name); ok {
 			if cv, ok2 := env.getConst(src); ok2 {
 				if repl := constValToExpr(cv, e.Type); repl != nil {
-					o.changed = true
+					o.mark()
 					return repl
 				}
 			}

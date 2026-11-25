@@ -36,6 +36,17 @@ func (o *opt) inlineSmallFuncs(root *parser.Node) {
 		if n == nil {
 			return
 		}
+		if fb, ok := n.Value.(*parser.FuncBlock); ok {
+			prev := o.curFunc
+			if fb.Name != nil {
+				o.curFunc = fb.Name.String()
+			}
+			for _, c := range n.Children {
+				walk(c)
+			}
+			o.curFunc = prev
+			return
+		}
 		switch v := n.Value.(type) {
 		case *parser.Expression:
 			o.inlineInExpr(v, candidates)
@@ -204,7 +215,7 @@ func (o *opt) inlineInExpr(e *parser.Expression, candidates map[*parser.FuncBloc
 			father := e.Father
 			*e = *repl
 			e.Father = father
-			o.changed = true
+			o.mark()
 		}
 	}
 }

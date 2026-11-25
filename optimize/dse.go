@@ -54,7 +54,7 @@ func (o *opt) dseBlock(n *parser.Node) {
 			if prev, ok := cands[d]; ok {
 				// 前一个写死
 				remove[prev.idx] = true
-				o.changed = true
+				o.mark()
 			}
 			delete(cands, d)
 			if pureDef && name == d && canDSEName(d, c) {

@@ -49,19 +49,19 @@ func (o *opt) foldExpr(e *parser.Expression, facts *BoolGraph) *parser.Expressio
 	// 布尔事实图查询：已知变量/原子常量直接替换
 	if facts != nil {
 		if repl := o.constFromFacts(e, facts); repl != nil {
-			o.changed = true
+			o.mark()
 			return repl
 		}
 	}
 
 	// 常量折叠
 	if folded, ok := foldConstExpr(e); ok {
-		o.changed = true
+		o.mark()
 		return folded
 	}
 	// 布尔/代数简化
 	if simp, ok := simplifyExpr(e); ok {
-		o.changed = true
+		o.mark()
 		return simp
 	}
 	return e

@@ -30,7 +30,7 @@ func (o *opt) removeDeadDefsInNode(n *parser.Node, info *UseDefInfo) bool {
 	kept := n.Children[:0]
 	for _, c := range n.Children {
 		if o.canRemoveDeadDef(c, info) {
-			o.changed = true
+			o.mark()
 			changed = true
 			continue
 		}

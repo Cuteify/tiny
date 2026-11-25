@@ -5,10 +5,20 @@ import (
 )
 
 type opt struct {
-	changed bool
+	changed    bool
+	analysis   *Analysis
+	curFunc    string
+	dirtyFuncs map[string]bool
 }
 
-func newOpt() *opt { return &opt{} }
+func newOpt() *opt { return &opt{dirtyFuncs: map[string]bool{}} }
+
+func (o *opt) mark() {
+	o.changed = true
+	if o.curFunc != "" {
+		o.dirtyFuncs[o.curFunc] = true
+	}
+}
 
 func (o *opt) walkNode(n *parser.Node, facts *BoolGraph) {
 	if n == nil || n.BuildIgnored {
@@ -21,12 +31,17 @@ func (o *opt) walkNode(n *parser.Node, facts *BoolGraph) {
 	switch v := n.Value.(type) {
 	case *parser.FuncBlock:
 		// 函数体是独立作用域
+		prev := o.curFunc
+		if v.Name != nil {
+			o.curFunc = v.Name.String()
+		}
 		fnFacts := newBoolGraph(nil)
 		o.walkChildren(n, fnFacts)
 		o.pruneDeadAfterTerminator(n)
 		o.eliminateDeadDefs(n)
 		o.eliminateDeadStores(n)
 		o.eliminateDeadDefs(n)
+		o.curFunc = prev
 		return
 	case *parser.IfBlock:
 		o.optimizeIf(n, v, facts)
@@ -123,7 +138,7 @@ func (o *opt) optimizeIf(n *parser.Node, ib *parser.IfBlock, facts *BoolGraph) {
 	// 也查 facts
 	if ib.Condition != nil {
 		if cv, ok := evalCondByFacts(ib.Condition, facts); ok && cv.kind == cvBool {
-			o.changed = true
+			o.mark()
 			ib.Condition = mkBool(cv.b, ib.Condition.Type)
 			o.pruneIfConst(n, ib, cv.b, facts)
 			return
@@ -154,7 +169,7 @@ func (o *opt) optimizeIf(n *parser.Node, ib *parser.IfBlock, facts *BoolGraph) {
 }
 
 func (o *opt) pruneIfConst(n *parser.Node, ib *parser.IfBlock, condTrue bool, facts *BoolGraph) {
-	o.changed = true
+	o.mark()
 	if condTrue {
 		// 条件为真：用 then 子节点替换 if 节点
 		children := append([]*parser.Node(nil), n.Children...)
@@ -205,7 +220,7 @@ func (o *opt) optimizeFor(n *parser.Node, fb *parser.ForBlock, facts *BoolGraph)
 	// const false condition 且无 init 副作用 -> 可删除整个 for
 	if fb.Range == nil && fb.Condition != nil && isBoolConst(fb.Condition) && !fb.Condition.Bool {
 		if fb.Init == nil || isPureExpr(fb.Init) {
-			o.changed = true
+			o.mark()
 			replaceNodeWithChildren(n, nil)
 			return
 		}
@@ -326,7 +341,7 @@ func (o *opt) pruneDeadAfterTerminator(n *parser.Node) {
 	for i, c := range n.Children {
 		if nodeTerminates(c) && i < len(n.Children)-1 {
 			n.Children = n.Children[:i+1]
-			o.changed = true
+			o.mark()
 			return
 		}
 	}

@@ -33,7 +33,7 @@ func (o *opt) simplifyIfReturnPatterns(n *parser.Node, ib *parser.IfBlock) bool 
 	}
 	retNode := &parser.Node{Value: &parser.ReturnBlock{Value: []*parser.Expression{expr}}}
 	replaceNodeWithNode(n, retNode)
-	o.changed = true
+	o.mark()
 	return true
 }
 
@@ -135,7 +135,7 @@ func (o *opt) simplifyEmptyIf(n *parser.Node, ib *parser.IfBlock) {
 	if thenEmpty && elseEmpty {
 		if isPureExpr(ib.Condition) {
 			replaceNodeWithChildren(n, nil)
-			o.changed = true
+			o.mark()
 		}
 		return
 	}
@@ -144,7 +144,7 @@ func (o *opt) simplifyEmptyIf(n *parser.Node, ib *parser.IfBlock) {
 		// if cond {X} else {} => if cond {X}
 		ib.Else = false
 		ib.ElseBlock = nil
-		o.changed = true
+		o.mark()
 		return
 	}
 
@@ -170,7 +170,7 @@ func (o *opt) simplifyEmptyIf(n *parser.Node, ib *parser.IfBlock) {
 			c.Father = n
 		}
 		ib.ElseBlock = nil
-		o.changed = true
+		o.mark()
 		return
 	}
 }
@@ -190,7 +190,7 @@ func (o *opt) eliminateDeadPureExprStmts(n *parser.Node) {
 	for _, c := range n.Children {
 		if e, ok := c.Value.(*parser.Expression); ok {
 			if isPureExpr(e) && !hasMeaningfulExpr(e) {
-				o.changed = true
+				o.mark()
 				continue
 			}
 		}
@@ -220,7 +220,7 @@ func (o *opt) removeNoopAssigns(n *parser.Node) {
 	kept := n.Children[:0]
 	for _, c := range n.Children {
 		if isNoopAssign(c) {
-			o.changed = true
+			o.mark()
 			continue
 		}
 		kept = append(kept, c)
@@ -287,7 +287,7 @@ func (o *opt) simplifyBoolAssignIf(n *parser.Node) {
 		assign.Left.Father = assign
 		assign.Right.Father = assign
 		n.Children[i] = &parser.Node{Value: assign, Father: n}
-		o.changed = true
+		o.mark()
 	}
 }
 
