@@ -839,6 +839,18 @@ func (a *x86_64Ops) emitCondCompare(cond *parser.Expression) string {
 	scratchReg2 := "RCX"
 	var code string
 
+	// 右侧为小整数常量：左值可直落 RAX，无需 callee-save/push 保护
+	if cond.Right != nil && cond.Right.IsConst() && cond.Right.Type != nil && cond.Right.Type.Kind() != "float" && cond.Right.Type.Kind() != "string" {
+		imm := int64(cond.Right.Num)
+		if imm >= -2147483648 && imm <= 2147483647 {
+			if cond.Left != nil {
+				code += a.exp(cond.Left, scratchReg1, "left operand")
+			}
+			code += utils.Format("cmp " + scratchReg1 + ", " + strconv.FormatInt(imm, 10))
+			return code
+		}
+	}
+
 	leftSavedReg := ""
 	if cond.Left != nil {
 		code += a.exp(cond.Left, scratchReg1, "left operand")
@@ -858,11 +870,11 @@ func (a *x86_64Ops) emitCondCompare(cond *parser.Expression) string {
 	}
 	if cond.Left != nil {
 		if leftSavedReg != "" {
-			code += utils.Format("mov " + scratchReg1 + ", " + leftSavedReg + "; 恢复左操作数")
+			code += utils.Format("cmp " + leftSavedReg + ", " + scratchReg2)
 			a.ctx.Reg.Free(cond.Left)
-		} else {
-			code += utils.Format("pop RAX; 恢复左操作数\n")
+			return code
 		}
+		code += utils.Format("pop RAX; 恢复左操作数\n")
 	}
 
 	code += utils.Format("cmp " + scratchReg1 + ", " + scratchReg2)

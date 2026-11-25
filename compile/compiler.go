@@ -584,6 +584,18 @@ func (c *Compiler) emitCompareOps(cond *parser.Expression) string {
 	}
 	var code string
 
+	// 右侧为小整数常量：避免保存/恢复左值与右值寄存器物化
+	if cond.Right != nil && cond.Right.IsConst() && cond.Right.Type != nil && cond.Right.Type.Kind() != "float" && cond.Right.Type.Kind() != "string" {
+		imm := int64(cond.Right.Num)
+		if imm >= -2147483648 && imm <= 2147483647 {
+			if cond.Left != nil {
+				code += c.Ctx.Arch.Exp(cond.Left, scratchReg1, "left operand")
+			}
+			code += utils.Format("cmp " + scratchReg1 + ", " + strconv.FormatInt(imm, 10))
+			return code
+		}
+	}
+
 	// 编译左右操作数到寄存器
 	leftSavedReg := ""
 	if cond.Left != nil {
@@ -604,11 +616,11 @@ func (c *Compiler) emitCompareOps(cond *parser.Expression) string {
 	}
 	if cond.Left != nil {
 		if leftSavedReg != "" {
-			code += utils.Format("mov " + scratchReg1 + ", " + leftSavedReg + "; 恢复左操作数")
+			code += utils.Format("cmp " + leftSavedReg + ", " + scratchReg2)
 			c.Ctx.Reg.Free(cond.Left)
-		} else {
-			code += utils.Format("pop " + scratchReg1 + "; 恢复左操作数\n")
+			return code
 		}
+		code += utils.Format("pop " + scratchReg1 + "; 恢复左操作数\n")
 	}
 
 	// 生成比较指令
