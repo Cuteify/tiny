@@ -231,13 +231,8 @@ func (o *opt) tryInlineCall(cb *parser.CallBlock, candidates map[*parser.FuncBlo
 	if len(cb.Args) != len(fb.Args) {
 		return nil
 	}
-	// 取返回表达式
-	// 找到 fb 对应 node? candidates key is fb; we need body. fb.Node? FuncBlock has Node? maybe
 	bodyNode := fb.Node
-	if bodyNode == nil {
-		return nil
-	}
-	if len(bodyNode.Children) != 1 {
+	if bodyNode == nil || len(bodyNode.Children) != 1 {
 		return nil
 	}
 	rb, ok := bodyNode.Children[0].Value.(*parser.ReturnBlock)
@@ -246,52 +241,47 @@ func (o *opt) tryInlineCall(cb *parser.CallBlock, candidates map[*parser.FuncBlo
 	}
 	retExpr := rb.Value[0]
 
-	// 参数使用次数检查
+	// 参数使用检查：拒绝不安全替换形态（字段访问/索引/复合名/非纯多次使用）
 	uses := map[string]int{}
-	countParamUses(retExpr, uses)
+	unsafe := map[string]bool{}
 	for _, a := range fb.Args {
+		if a != nil && a.Name != nil && a.Name.Length() == 1 {
+			uses[a.Name.First()] = 0
+		}
+	}
+	countParamUses(retExpr, uses, unsafe)
+	for _, a := range fb.Args {
+		if a == nil || a.Name == nil || a.Name.Length() != 1 {
+			return nil
+		}
 		name := a.Name.First()
+		if unsafe[name] {
+			return nil
+		}
 		cnt := uses[name]
 		if cnt == 0 {
 			continue
 		}
-		// 找实参
-		var argExpr *parser.Expression
-		for _, ca := range cb.Args {
-			if ca != nil && ca.Name != nil && ca.Name.First() == name {
-				argExpr = ca.Value
-				break
-			}
-		}
-		if argExpr == nil {
-			// 按位置匹配
-			for i, fa := range fb.Args {
-				if fa == a && i < len(cb.Args) && cb.Args[i] != nil {
-					argExpr = cb.Args[i].Value
-				}
-			}
-		}
+		argExpr := argExprForParam(cb, fb, a, name)
 		if argExpr == nil {
 			return nil
 		}
 		if cnt > 1 && !isPureExpr(argExpr) {
 			return nil
 		}
+		// 参数若以字段路径访问（t.sec），实参必须是简单变量，才能安全改写 Name
+		if paramHasFieldAccess(retExpr, name) && !isSimpleVarExpr(argExpr) {
+			return nil
+		}
 	}
 
-	// 替换
 	repl := cloneExpr(retExpr)
 	for i, fa := range fb.Args {
 		name := fa.Name.First()
-		var argExpr *parser.Expression
-		if i < len(cb.Args) && cb.Args[i] != nil {
-			argExpr = cb.Args[i].Value
-		}
-		// 也尝试按名匹配
-		for _, ca := range cb.Args {
-			if ca != nil && ca.Name != nil && ca.Name.First() == name && ca.Value != nil {
-				argExpr = ca.Value
-				break
+		argExpr := argExprForParam(cb, fb, fa, name)
+		if argExpr == nil {
+			if i < len(cb.Args) && cb.Args[i] != nil {
+				argExpr = cb.Args[i].Value
 			}
 		}
 		if argExpr != nil {
@@ -302,43 +292,118 @@ func (o *opt) tryInlineCall(cb *parser.CallBlock, candidates map[*parser.FuncBlo
 	return repl
 }
 
-func countParamUses(e *parser.Expression, uses map[string]int) {
+func argExprForParam(cb *parser.CallBlock, fb *parser.FuncBlock, fa *parser.ArgBlock, name string) *parser.Expression {
+	for _, ca := range cb.Args {
+		if ca != nil && ca.Name != nil && ca.Name.First() == name && ca.Value != nil {
+			return ca.Value
+		}
+	}
+	for i, a := range fb.Args {
+		if a == fa && i < len(cb.Args) && cb.Args[i] != nil {
+			return cb.Args[i].Value
+		}
+	}
+	return nil
+}
+
+func countParamUses(e *parser.Expression, uses map[string]int, unsafe map[string]bool) {
 	if e == nil {
 		return
 	}
-	if e.Var != nil && e.Var.Name != nil && e.Var.Name.Length() == 1 && e.Separator == "" {
-		uses[e.Var.Name.First()]++
+	if e.Var != nil && e.Var.Name != nil && e.Var.Name.Length() >= 1 && e.Var.Value == nil {
+		name := e.Var.Name.First()
+		if _, ok := uses[name]; ok {
+			uses[name]++
+			// 安全形态：简单变量 t，或字段访问 t.f（实参为简单变量时可改写 Name）
+			// 不安全：索引、调用、Separator 非空、或其它复杂形态
+			if e.Separator != "" || len(e.Index) > 0 || e.Call != nil {
+				unsafe[name] = true
+			}
+			// t.f.g 形式 Name 长度>2 也允许? 先保守允许 Length>=2；实参必须简单变量已在调用点检查
+		}
 	}
 	if e.Var != nil && e.Var.Value != nil {
-		countParamUses(e.Var.Value, uses)
+		countParamUses(e.Var.Value, uses, unsafe)
 	}
-	countParamUses(e.Left, uses)
-	countParamUses(e.Right, uses)
+	countParamUses(e.Left, uses, unsafe)
+	countParamUses(e.Right, uses, unsafe)
 	for _, ix := range e.Index {
-		countParamUses(ix, uses)
+		countParamUses(ix, uses, unsafe)
 	}
 	for _, le := range e.ListElems {
-		countParamUses(le, uses)
+		countParamUses(le, uses, unsafe)
 	}
 	for _, me := range e.MapElems {
-		countParamUses(me.Key, uses)
-		countParamUses(me.Value, uses)
+		countParamUses(me.Key, uses, unsafe)
+		countParamUses(me.Value, uses, unsafe)
 	}
 	if e.Call != nil {
 		for _, a := range e.Call.Args {
 			if a != nil {
-				countParamUses(a.Value, uses)
+				countParamUses(a.Value, uses, unsafe)
 			}
 		}
 	}
 }
 
+func paramHasFieldAccess(e *parser.Expression, name string) bool {
+	if e == nil {
+		return false
+	}
+	if e.Var != nil && e.Var.Value == nil && e.Var.Name != nil && e.Var.Name.Length() > 1 && e.Var.Name.First() == name {
+		return true
+	}
+	if e.Var != nil && e.Var.Value != nil && paramHasFieldAccess(e.Var.Value, name) {
+		return true
+	}
+	for _, ix := range e.Index {
+		if paramHasFieldAccess(ix, name) { return true }
+	}
+	for _, le := range e.ListElems {
+		if paramHasFieldAccess(le, name) { return true }
+	}
+	for _, me := range e.MapElems {
+		if paramHasFieldAccess(me.Key, name) || paramHasFieldAccess(me.Value, name) { return true }
+	}
+	if e.Call != nil {
+		for _, a := range e.Call.Args {
+			if a != nil && paramHasFieldAccess(a.Value, name) { return true }
+		}
+	}
+	return paramHasFieldAccess(e.Left, name) || paramHasFieldAccess(e.Right, name)
+}
+
+
 func substParam(e *parser.Expression, name string, arg *parser.Expression) *parser.Expression {
 	if e == nil {
 		return nil
 	}
-	if e.Var != nil && e.Var.Value == nil && e.Var.Name != nil && e.Var.Name.Length() == 1 && e.Separator == "" && e.Var.Name.First() == name {
-		return cloneExpr(arg)
+	if e.Var != nil && e.Var.Value == nil && e.Var.Name != nil && e.Var.Name.Length() >= 1 && e.Separator == "" && e.Var.Name.First() == name {
+		if e.Var.Name.Length() == 1 && len(e.Index) == 0 && e.Call == nil {
+			return cloneExpr(arg)
+		}
+		// 字段访问：t.sec，实参是简单变量 v => v.sec
+		if e.Var.Name.Length() > 1 && len(e.Index) == 0 && e.Call == nil && isSimpleVarExpr(arg) {
+			ne := cloneExpr(e)
+			// 用实参变量名替换首段，保留后续字段路径
+			newName := make(parser.Name, 0, ne.Var.Name.Length())
+			argName := arg.Var.Name[0]
+			newName = append(newName, argName)
+			for i := 1; i < len(ne.Var.Name); i++ {
+				newName = append(newName, ne.Var.Name[i])
+			}
+			ne.Var.Name = newName
+			// 继承实参基变量解析信息，保留字段路径由 codegen 按 Name[1:] 解析
+			ne.Var.Define = arg.Var.Define
+			ne.Var.Offset = arg.Var.Offset
+			ne.Var.IsGlobal = arg.Var.IsGlobal
+			ne.Var.IsConst = arg.Var.IsConst
+			ne.Var.Type = arg.Var.Type
+			ne.Var.IsInitialized = arg.Var.IsInitialized
+			ne.Var.Used = true
+			ne.SetChecked(false)
+			return ne
+		}
 	}
 	if e.Var != nil && e.Var.Value != nil {
 		e.Var.Value = substParam(e.Var.Value, name, arg)
