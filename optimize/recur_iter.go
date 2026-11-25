@@ -619,21 +619,35 @@ func rewriteFibLike(fnNode *parser.Node, fb *parser.FuncBlock, recRet *parser.No
 	nRef := func() *parser.Expression { return makeParamRef(arg) }
 	mkInt := func(v int64) *parser.Expression { return &parser.Expression{Num: float64(v), Type: intT} }
 
-	// if n < 0 { ret base0 }
 	nodes := []*parser.Node{}
-	condNeg := makeBinOp("<", nRef(), mkInt(0), boolT)
-	ifNeg := &parser.IfBlock{Condition: condNeg}
-	nNeg := &parser.Node{Value: ifNeg, Father: fnNode}
-	nNeg.Children = []*parser.Node{{Value: &parser.ReturnBlock{Value: []*parser.Expression{cloneExpr(bases[0])}}, Father: nNeg}}
-	nodes = append(nodes, nNeg)
-
-	// if n < m { ret base_n } 通过 if 链
+	// 基例：若 base[k]==k，则可合并为 if n <= m-1 { ret n }
+	identity := true
 	for k := 0; k < maxOff; k++ {
-		condK := makeBinOp("==", nRef(), mkInt(int64(k)), boolT)
-		ifK := &parser.IfBlock{Condition: condK}
-		nK := &parser.Node{Value: ifK, Father: fnNode}
-		nK.Children = []*parser.Node{{Value: &parser.ReturnBlock{Value: []*parser.Expression{cloneExpr(bases[k])}}, Father: nK}}
-		nodes = append(nodes, nK)
+		b := bases[k]
+		if b == nil || !b.IsConst() || int64(b.Num) != int64(k) {
+			identity = false
+			break
+		}
+	}
+	if identity {
+		condBase := makeBinOp("<=", nRef(), mkInt(int64(maxOff-1)), boolT)
+		ifB := &parser.IfBlock{Condition: condBase}
+		nB := &parser.Node{Value: ifB, Father: fnNode}
+		nB.Children = []*parser.Node{{Value: &parser.ReturnBlock{Value: []*parser.Expression{nRef()}}, Father: nB}}
+		nodes = append(nodes, nB)
+	} else {
+		condNeg := makeBinOp("<", nRef(), mkInt(0), boolT)
+		ifNeg := &parser.IfBlock{Condition: condNeg}
+		nNeg := &parser.Node{Value: ifNeg, Father: fnNode}
+		nNeg.Children = []*parser.Node{{Value: &parser.ReturnBlock{Value: []*parser.Expression{cloneExpr(bases[0])}}, Father: nNeg}}
+		nodes = append(nodes, nNeg)
+		for k := 0; k < maxOff; k++ {
+			condK := makeBinOp("==", nRef(), mkInt(int64(k)), boolT)
+			ifK := &parser.IfBlock{Condition: condK}
+			nK := &parser.Node{Value: ifK, Father: fnNode}
+			nK.Children = []*parser.Node{{Value: &parser.ReturnBlock{Value: []*parser.Expression{cloneExpr(bases[k])}}, Father: nK}}
+			nodes = append(nodes, nK)
+		}
 	}
 
 	// buf = [base0,...,base_{m-1}]
@@ -653,10 +667,14 @@ func rewriteFibLike(fnNode *parser.Node, fb *parser.FuncBlock, recRet *parser.No
 	forBlock := &parser.ForBlock{Condition: forCond}
 	forNode := &parser.Node{Value: forBlock, Father: fnNode}
 
-	valExpr := substRecCallsVars(cloneExpr(expr), fb, arg, rVars, maxOff, intT)
-	valVB := &parser.VarBlock{Name: parser.Name{{Name: "__v"}}, IsDefine: true, Type: intT, Value: valExpr}
+	valVB := &parser.VarBlock{Name: parser.Name{{Name: "__v"}}, IsDefine: true, Type: intT, Value: mkInt(0)}
 	valVB.Define = parser.FindResult{Value: valVB, Type: parser.FindTypeVar, Node: &parser.Node{Value: valVB}}
-	body := []*parser.Node{{Value: valVB, Father: forNode}}
+	nodes = append(nodes, &parser.Node{Value: valVB, Father: fnNode})
+
+	valExpr := substRecCallsVars(cloneExpr(expr), fb, arg, rVars, maxOff, intT)
+	valAsn := makeAssignVar(valVB, valExpr, intT)
+	valAsn.Father = forNode
+	body := []*parser.Node{valAsn}
 	// 旋转: r0=r1, ..., r[m-2]=r[m-1], r[m-1]=__v
 	for k := 0; k < maxOff-1; k++ {
 		asn := makeAssignVar(rVars[k], makeVarRef(rVars[k+1], intT), intT)
