@@ -4985,6 +4985,14 @@ func (c *ECompiler) builtinCall(exp *parser.Expression, result string) string {
 				return c.mapLenValue(call.Args[0].Value, result)
 			}
 			if isListLike(argType) {
+				// 编译期常量字符串：len/cap 直接折叠为立即数，避免读取原始字节标签。
+				if argType.Kind() == "string" && call.Args[0].Value.IsConst() && call.Args[0].Value.StringVal != "" {
+					n := len(call.Args[0].Value.StringVal)
+					if result == "push" {
+						return utils.Format("push " + strconv.Itoa(n) + "; const string " + name)
+					}
+					return utils.Format("mov " + result + ", " + strconv.Itoa(n) + "; const string " + name)
+				}
 				off := lenOff
 				if name == "cap" {
 					off = capOff

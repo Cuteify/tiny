@@ -215,6 +215,15 @@ func (c *ExpCom) builtinHandle(exp *parser.Expression, result, desc string) (cod
 	switch callName {
 	case "len", "lists_len":
 		if typeSys.CheckKind(argType, "string") || argType.Kind() == "list" || (argType.IsPointer() && argType.Elem() != nil && argType.Elem().Kind() == "list") {
+			if typeSys.CheckKind(argType, "string") && arg.Value.IsConst() && arg.Value.StringVal != "" {
+				n := len(arg.Value.StringVal)
+				if result == "push" {
+					code += utils.Format("push " + strconv.Itoa(n) + "; " + desc)
+				} else {
+					code += utils.Format("mov " + result + ", " + strconv.Itoa(n) + "; " + desc)
+				}
+				return
+			}
 			var argCode, argResult string
 			if arg.Value.IsConst() {
 				argCode, argResult = c.CompileExprVal(arg.Value)
@@ -247,6 +256,15 @@ func (c *ExpCom) builtinHandle(exp *parser.Expression, result, desc string) (cod
 		}
 	case "cap", "lists_cap":
 		if typeSys.CheckKind(argType, "string") || argType.Kind() == "list" || (argType.IsPointer() && argType.Elem() != nil && argType.Elem().Kind() == "list") {
+			if typeSys.CheckKind(argType, "string") && arg.Value.IsConst() && arg.Value.StringVal != "" {
+				n := len(arg.Value.StringVal)
+				if result == "push" {
+					code += utils.Format("push " + strconv.Itoa(n) + "; " + desc)
+				} else {
+					code += utils.Format("mov " + result + ", " + strconv.Itoa(n) + "; " + desc)
+				}
+				return
+			}
 			var argCode, argResult string
 			if arg.Value.IsConst() {
 				argCode, argResult = c.CompileExprVal(arg.Value)
