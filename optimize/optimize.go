@@ -16,8 +16,8 @@ func Run(root *parser.Node) {
 	// 构建跨函数摘要（复用 GC 已有摘要 + 优化器求值摘要）
 	o.analysis = BuildAnalysis(root)
 	eng := newCTFE(o.analysis)
-	// 多轮：CTFE/传播/折叠/内联/裁剪可能暴露新机会
-	for i := 0; i < 8; i++ {
+	// 不动点：CTFE/传播/折叠/内联/裁剪可能暴露新机会，直到无变化或达到安全上限
+	for i := 0; i < 64; i++ {
 		o.changed = false
 		o.ctfeReplace(root, eng)
 		o.tailRecursionElim(root)
@@ -29,11 +29,10 @@ func Run(root *parser.Node) {
 		o.removeNoopAssigns(root)
 		o.eliminateDeadPureExprStmts(root)
 		parser.RebuildBlockIndex(root)
-		if o.changed {
-			// AST 发生变化，增量刷新跨函数摘要
-			o.refreshAnalysis(root, eng)
-		} else {
+		if !o.changed {
 			break
 		}
+		// AST 发生变化，增量刷新跨函数摘要
+		o.refreshAnalysis(root, eng)
 	}
 }
