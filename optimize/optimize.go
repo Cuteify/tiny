@@ -20,6 +20,8 @@ func Run(root *parser.Node) {
 	for i := 0; i < 8; i++ {
 		o.changed = false
 		o.ctfeReplace(root, eng)
+		o.tailRecursionElim(root)
+		o.recursionToIteration(root)
 		o.inlineSmallFuncs(root)
 		o.constCopyPropagate(root)
 		o.walkNode(root, nil)
