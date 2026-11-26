@@ -43,7 +43,12 @@ func (a *x86_64Ops) CalleeSaveReg() string {
 	return "RBX"
 }
 
-func (a *x86_64Ops) CalleeSaveRegs() []string { return a.calleeSaveList }
+func (a *x86_64Ops) CalleeSaveRegs() []string {
+	if a.ctx.ActiveCalleeSaves != nil {
+		return a.ctx.ActiveCalleeSaves
+	}
+	return a.calleeSaveList
+}
 
 func (a *x86_64Ops) IsCalleeSave(name string) bool {
 	for _, n := range a.calleeSaveList {
@@ -658,13 +663,12 @@ func (a *x86_64Ops) exp(e *parser.Expression, result, desc string) string {
 // （string 当参数时 len/cap 两个字段踩进前两个参数槽，甚至踩入 callee-save 区
 // [rbp-40/-32]）——string 转值参数的函数系统性读写错位（console.println 的
 // len 错误即源于此）。
-func setArgsOffset(fn *parser.FuncBlock) {
-	// callee-saved regs 占 [rbp-8]..[rbp-40]，参数从 [rbp-48] 开始往下排。
-	// 隐藏 env（fn.EnvParam）走 [rbp-48] 固定槽，不参与 Args 计数，
-	// 普通参数从 [rbp-56] 起。
-	argOffset := -48
+func setArgsOffset(fn *parser.FuncBlock, csRegCount int) {
+	// callee-saved regs 占 [rbp-8]..[rbp-8*csRegCount]，参数从下一槽开始往下排。
+	base := -8*csRegCount - 8
+	argOffset := base
 	if fn.EnvParam {
-		argOffset = -56
+		argOffset = base - 8
 	}
 	for i := 0; i < len(fn.Args); i++ {
 		arg := fn.Args[i]

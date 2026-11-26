@@ -21,6 +21,7 @@ type Reg struct {
 	User       MemAddr // 溢出回写地址
 	ExpID      int     // 绑定的表达式 ID（用于复用）
 	Free       bool    // 是否空闲
+	EverUsed   bool    // 本函数编译期间是否曾被分配
 	StoreCode  string  // 溢出存储代码
 }
 
@@ -74,6 +75,7 @@ func (rm *RegMgr) Force(reg *Reg, exp *parser.Expression) {
 	// 绑定新表达式
 	rm.Record[exp] = reg
 	reg.Free = false
+	reg.EverUsed = true
 }
 
 // FindByName 按名称查找寄存器（返回 regmgr.Regs 中的真实对象）
@@ -147,6 +149,7 @@ func (rm *RegMgr) AllocPref(
 	for _, reg := range rm.Regs {
 		if reg.ClassMask&mask != 0 && reg.Free && reg.ExpID == expID && expID != 0 && reg.Name != avoidName {
 			reg.Free = false
+			reg.EverUsed = true
 			reg.User = user
 			rm.Record[exp] = reg
 			return reg
@@ -170,6 +173,7 @@ func (rm *RegMgr) AllocPref(
 	}
 	if bestReg != nil {
 		bestReg.Free = false
+		bestReg.EverUsed = true
 		bestReg.User = user
 		bestReg.ExpID = expID
 		rm.Record[exp] = bestReg
@@ -208,6 +212,7 @@ func (rm *RegMgr) AllocPref(
 	if worstReg != nil {
 		rm.Spill(worstReg)
 		worstReg.Free = false
+		worstReg.EverUsed = true
 		worstReg.User = user
 		worstReg.ExpID = expID
 		rm.Record[exp] = worstReg
@@ -249,6 +254,7 @@ func (rm *RegMgr) UpdateUser(reg *Reg, user MemAddr) {
 func (rm *RegMgr) Reset() {
 	for _, reg := range rm.Regs {
 		reg.Free = true
+		reg.EverUsed = false
 		reg.User = nil
 		reg.ExpID = 0
 	}

@@ -40,7 +40,7 @@ func NewWin64(ctx *context.Context) *Win64 {
 func (a *Win64) Info() string { return "x86_64 Microsoft x64 ABI" }
 
 // SetArgsOffset 将参数偏移从调用者帧位置刷新为 callee-local 位置
-func (a *Win64) SetArgsOffset(fn *parser.FuncBlock) { setArgsOffset(fn) }
+func (a *Win64) SetArgsOffset(fn *parser.FuncBlock) { setArgsOffset(fn, len(win64CalleeSaved)) }
 
 // Prologue 函数前序代码
 func (a *Win64) Prologue(fn *parser.FuncBlock) (code string) {
@@ -48,14 +48,17 @@ func (a *Win64) Prologue(fn *parser.FuncBlock) (code string) {
 		panic("内部错误")
 	}
 
-	// 设置参数偏移量（rbp+16 起）
-	setArgsOffset(fn)
+	// 设置参数偏移量（保持旧布局，Win64 参数实际使用 shadow space）
+	setArgsOffset(fn, len(win64CalleeSaved))
 
 	code += utils.Format("push rbp")
 	code += utils.Format("mov rbp, rsp")
 
-	// 固定保存所有 callee-save 寄存器（不依赖分配器记录，保证确定性和栈布局一致性）
+	// 保存 callee-save 寄存器：ActiveCalleeSaves 非 nil 时仅保存用到的子集，否则保存全部。
 	csRegs := a.CalleeSaveRegs()
+	if a.ctx.ActiveCalleeSaves != nil {
+		csRegs = a.ctx.ActiveCalleeSaves
+	}
 	for _, regName := range csRegs {
 		code += utils.Format("push " + regName + "; 保存" + regName)
 	}
@@ -116,6 +119,9 @@ func (a *Win64) Epilogue(fn *parser.FuncBlock, cleanup string) string {
 
 	// 恢复 callee-save 寄存器(逆序)
 	csRegs := a.CalleeSaveRegs()
+	if a.ctx.ActiveCalleeSaves != nil {
+		csRegs = a.ctx.ActiveCalleeSaves
+	}
 	for i := len(csRegs) - 1; i >= 0; i-- {
 		code += utils.Format("pop " + csRegs[i] + "; 恢复" + csRegs[i])
 	}

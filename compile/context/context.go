@@ -106,6 +106,10 @@ type Context struct {
 	// 访问器按旧约定兜底，保证未知路径与修复前行为一致）。
 	ThisHomeRbp int
 
+	// ActiveCalleeSaves 为当前函数实际需要保存的 callee-save 寄存器子集；
+	// nil 表示使用完整列表。由两遍编译优化设置。
+	ActiveCalleeSaves []string
+
 	// NilCheck 控制是否在代码生成中插入 nil 指针检查（默认关闭）。
 	// 开启后：ptrMem 路径里每个指针解引前都会插入 test/je stub，调用
 	// _panic_nil_deref（写 "nil pointer dereference\n" 到 stderr 后 exit(1)）。

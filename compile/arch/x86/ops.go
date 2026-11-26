@@ -32,7 +32,12 @@ func (a *x86Ops) HiReg() string     { return "EDX" }
 
 func (a *x86Ops) CalleeSaveReg() string { return "EBX" }
 
-func (a *x86Ops) CalleeSaveRegs() []string { return []string{"EBX"} }
+func (a *x86Ops) CalleeSaveRegs() []string {
+	if a.ctx.ActiveCalleeSaves != nil {
+		return a.ctx.ActiveCalleeSaves
+	}
+	return []string{"EBX"}
+}
 
 func (a *x86Ops) IsCalleeSave(name string) bool { return name == "EBX" }
 
@@ -761,8 +766,11 @@ func (a *x86Ops) prologue(fn *parser.FuncBlock) (code string) {
 	code += utils.Format("push ebp; 保存调用者的栈帧基址")
 	code += utils.Format("mov ebp, esp; 设置当前栈帧基址")
 
-	// 固定保存所有 callee-save 寄存器（不依赖分配器记录，保证确定性和栈布局一致性）
+	// 保存 callee-save 寄存器：ActiveCalleeSaves 非 nil 时仅保存用到的子集，否则保存全部。
 	csRegs := a.CalleeSaveRegs()
+	if a.ctx.ActiveCalleeSaves != nil {
+		csRegs = a.ctx.ActiveCalleeSaves
+	}
 	for _, regName := range csRegs {
 		code += utils.Format("push " + regName + "; 保存" + regName)
 	}
@@ -845,6 +853,9 @@ func (a *x86Ops) epilogue(fn *parser.FuncBlock, cleanup string, stdcallCleanup b
 
 	// 恢复 callee-save 寄存器(逆序)
 	csRegs := a.CalleeSaveRegs()
+	if a.ctx.ActiveCalleeSaves != nil {
+		csRegs = a.ctx.ActiveCalleeSaves
+	}
 	for i := len(csRegs) - 1; i >= 0; i-- {
 		code += utils.Format("pop " + csRegs[i] + "; 恢复" + csRegs[i])
 	}

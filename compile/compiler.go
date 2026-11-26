@@ -89,13 +89,15 @@ func (c *Compiler) Compile(node *parser.Node) (code string) {
 	// This must happen at compile-time because Check() can't re-evaluate
 	// nodes that were already Checked=true when LinkProviders was empty.
 	c.markLinkProviders(node)
-	// Pre-pass: mark memory.rcDec/rcInc as useful (called from GC emit)
-	c.markRCFuncs(node)
 	// Pre-pass: collect build export aliases for global declarations
 	c.collectExports(node)
 	// 引用计数 DCE：死函数计数归零后沿调用边传播减一（仅顶层执行）
 	if isTop {
 		c.runDCE(node)
+	}
+	// GC/alloc 合成函数：在 DCE 后按可达性判断，避免纯计算程序打包内存管理。
+	if isTop {
+		c.markRCFuncs(node)
 	}
 	code = c.compileRoot(node, code)
 	code += c.compileChildren(node, "")
@@ -204,12 +206,59 @@ func (c *Compiler) markLinkProviders(node *parser.Node) {
 	}
 }
 
-// markRCFuncs pre-pass: mark memory.rcDec/rcInc/rcGet as useful.
-// These are called from GC emit codegen but never appear in user source,
-// so they aren't marked Useful during Check.
+// markRCFuncs pre-pass: mark memory rc/alloc funcs as useful only when codegen may synthesize them.
 func (c *Compiler) markRCFuncs(node *parser.Node) {
-	// 仅标记 codegen 直接合成调用的运行时函数，避免过度保守导致 DCE 失效。
-	rcNames := map[string]bool{"rcDec": true, "rcInc": true, "mallocRC": true, "malloc": true, "realloc": true, "free": true, "freeSlot": true}
+	needAlloc, needFree := false, false
+	usefulNames := map[string]bool{}
+	var scanUseful func(*parser.Node)
+	scanUseful = func(n *parser.Node) {
+		if n == nil {
+			return
+		}
+		if fb, ok := n.Value.(*parser.FuncBlock); ok {
+			if fb.Useful > 0 || fb.Name.String() == "main" {
+				usefulNames[fb.Name.String()] = true
+			}
+		}
+		for _, ch := range n.Children {
+			scanUseful(ch)
+		}
+	}
+	scanUseful(node)
+	for name := range usefulNames {
+		if fs := gc.Table[name]; fs != nil && fs.HasHeapAllocs {
+			needAlloc = true
+		}
+		llr := gc.LLRResults[name]
+		if llr == nil {
+			continue
+		}
+		if len(llr.Frees) > 0 || len(llr.FieldFrees) > 0 || len(llr.RetFrees) > 0 || len(llr.BlockFreesMap) > 0 || len(llr.AssignFrees) > 0 || len(llr.AssignTempFreesMap) > 0 || len(llr.ExprTempFreesMap) > 0 || len(llr.FieldAssignFrees) > 0 || len(llr.LoopExitFrees) > 0 || len(llr.RetFreesMap) > 0 || len(llr.CondFreesMap) > 0 || len(llr.IncrFreesMap) > 0 || llr.RetScratchSlots > 0 {
+			needFree = true
+		}
+		if needAlloc && needFree {
+			break
+		}
+	}
+	if !needAlloc && !needFree {
+		return
+	}
+	rcNames := map[string]bool{}
+	if needAlloc {
+		rcNames["mallocRC"] = true
+		rcNames["malloc"] = true
+		rcNames["realloc"] = true
+	}
+	if needFree {
+		rcNames["rcDec"] = true
+		rcNames["rcInc"] = true
+		rcNames["dropInc"] = true
+		rcNames["free"] = true
+		rcNames["freeSlot"] = true
+	}
+	funcNodes := map[*parser.FuncBlock]*parser.Node{}
+	collectFuncNodes(node, funcNodes)
+	var queue []*parser.FuncBlock
 	var walk func(n *parser.Node)
 	walk = func(n *parser.Node) {
 		if n == nil {
@@ -217,7 +266,12 @@ func (c *Compiler) markRCFuncs(node *parser.Node) {
 		}
 		if fb, ok := n.Value.(*parser.FuncBlock); ok && fb.Name != nil {
 			if rcNames[fb.Name.Last()] && len(fb.Name) >= 2 && fb.Name[0].IsPkgPath {
-				fb.Useful++
+				if fb.Useful <= 0 {
+					fb.Useful = 1
+					queue = append(queue, fb)
+				} else {
+					fb.Useful++
+				}
 			}
 		}
 		for _, ch := range n.Children {
@@ -225,6 +279,20 @@ func (c *Compiler) markRCFuncs(node *parser.Node) {
 		}
 	}
 	walk(node)
+	for i := 0; i < len(queue); i++ {
+		fb := queue[i]
+		body := funcNodes[fb]
+		if body == nil {
+			body = fb.Node
+		}
+		for _, callee := range collectCallees(body) {
+			if callee == nil || callee.Useful > 0 {
+				continue
+			}
+			callee.Useful = 1
+			queue = append(queue, callee)
+		}
+	}
 }
 
 func (c *Compiler) initializeContext() {
@@ -1699,37 +1767,48 @@ func (c *Compiler) funcHandle(funcBlock *parser.FuncBlock, node *parser.Node) (c
 
 	// GC ret 临时对象 scratch 槽：Prologue 之前按本函数 LLR 结果预留。
 	// 每个 return 节点最多同时持有 len(RetFrees) 个临时对象。
-	c.Ctx.RetScratchBase = 0
-	c.Ctx.RetScratchUsed = 0
-	c.Ctx.RetScratchCap = 0
+	retCap := 0
 	if llr := gc.LLRResults[c.currentFuncKey]; llr != nil {
-		c.Ctx.RetScratchCap = llr.RetScratchSlots
+		retCap = llr.RetScratchSlots
 	}
 
-	// 生成 prologue（push rbp, mov rbp rsp, 保存 callee-save, 分配栈空间）
-	// callee-save 固定全部保存，栈布局可在函数体编译前确定，避免依赖分配器运行结果
-	code += c.Ctx.Arch.Prologue(funcBlock)
-
-	// GC 出口释放计划涉及局部槽：与 cleanup 用同一套跳过条件，入口先清零。
-	// 早退 ret 可能在变量初始化之前就跳到 func_end，必须先让出口释放看到 0。
 	hasExitCleanup := funcBlock.Name.String() != "main" && alias == ""
-	if hasExitCleanup {
-		code += c.emitGCZeroExitSlots(funcBlock, node)
+	c.Ctx.ActiveCalleeSaves = nil
+	fullCS := c.Ctx.Arch.CalleeSaveRegs()
+	header := code
+
+	compileOnce := func() string {
+		c.Ctx.Reg.Reset()
+		c.Ctx.RetScratchBase = 0
+		c.Ctx.RetScratchUsed = 0
+		c.Ctx.RetScratchCap = retCap
+		c.Ctx.Now = node
+		body := c.Ctx.Arch.Prologue(funcBlock)
+		if hasExitCleanup {
+			body += c.emitGCZeroExitSlots(funcBlock, node)
+		}
+		body += c.Compile(c.Ctx.Now)
+		cleanup := ""
+		if hasExitCleanup {
+			cleanup = c.emitGCFrees(funcBlock, node)
+		}
+		body += c.Ctx.Arch.Epilogue(funcBlock, cleanup)
+		return body
 	}
 
-	// 编译函数体（此时参数/变量偏移已正确设置）
-	code += c.Compile(c.Ctx.Now)
-
-	// GC 出口释放（Phase 3）：序列交给 Epilogue，由它在 func_end_<name>:
-	// 标签之后、清栈之前插入——显式 ret 的 jmp 会跳到标签，提前放置会被
-	// 跳过。main 无需 GC；build link 别名是链接符号包装器，跳过。
-	cleanup := ""
-	if hasExitCleanup {
-		cleanup = c.emitGCFrees(funcBlock, node)
+	body := compileOnce()
+	usedCS := make([]string, 0, len(fullCS))
+	for _, r := range fullCS {
+		if reg := c.Ctx.Reg.FindByName(r); reg != nil && reg.EverUsed {
+			usedCS = append(usedCS, r)
+		}
 	}
-
-	// 生成 epilogue（清理栈、恢复寄存器、返回）
-	code += c.Ctx.Arch.Epilogue(funcBlock, cleanup)
+	if len(usedCS) != len(fullCS) {
+		c.Ctx.ActiveCalleeSaves = usedCS
+		body = compileOnce()
+	}
+	c.Ctx.ActiveCalleeSaves = nil
+	code = header + body
 
 	// 恢复 Ctx.Now
 	c.Ctx.Now = savedNow

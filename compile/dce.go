@@ -16,22 +16,8 @@ func (c *Compiler) isDCERoot(fb *parser.FuncBlock) bool {
 			return true
 		}
 	}
-	// runtime helpers that codegen emits directly (not present in AST call graph)
-	if len(fb.Name) >= 2 && fb.Name[0].IsPkgPath {
-		last := fb.Name.Last()
-		rcNames := map[string]bool{"rcDec": true, "rcInc": true, "mallocRC": true, "malloc": true, "realloc": true, "free": true, "freeSlot": true, "dropInc": true}
-		if rcNames[last] {
-			return true
-		}
-	}
-	// build link providers needed by string/len/cap/builtin
-	for _, bf := range fb.BuildFlags {
-		if bf.Type == "link" && bf.Link != "" && !bf.Ignore {
-			if c.stringSyms != nil && c.stringSyms[bf.Link] {
-				return true
-			}
-		}
-	}
+	// runtime helpers emitted directly by codegen: only keep truly unconditional ones.
+	// rc/alloc/free helpers are marked after DCE based on reachability/LLR needs.
 	return false
 }
 

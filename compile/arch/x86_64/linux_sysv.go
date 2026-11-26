@@ -74,7 +74,7 @@ func rbpOffset(offset int) string {
 }
 
 // SetArgsOffset 将参数偏移从调用者帧位置刷新为 callee-local 位置
-func (a *SysV) SetArgsOffset(fn *parser.FuncBlock) { setArgsOffset(fn) }
+func (a *SysV) SetArgsOffset(fn *parser.FuncBlock) { setArgsOffset(fn, len(a.CalleeSaveRegs())) }
 
 // Prologue 函数前序代码
 func (a *SysV) Prologue(fn *parser.FuncBlock) (code string) {
@@ -82,14 +82,14 @@ func (a *SysV) Prologue(fn *parser.FuncBlock) (code string) {
 		panic("内部错误")
 	}
 
-	// 设置参数偏移量（callee 局部变量区 rbp-48 起，如 C/Rust）
-	setArgsOffset(fn)
+	csRegs := a.CalleeSaveRegs()
+	// 设置参数偏移量（callee 局部变量区，起点紧随 callee-save 槽带）
+	setArgsOffset(fn, len(csRegs))
 
 	code += utils.Format("push rbp")
 	code += utils.Format("mov rbp, rsp")
 
-	// 固定保存所有 callee-save 寄存器（不依赖分配器记录，保证确定性和栈布局一致性）
-	csRegs := a.CalleeSaveRegs()
+	// 保存 callee-save 寄存器：ActiveCalleeSaves 非 nil 时仅保存用到的子集，否则保存全部。
 	for _, regName := range csRegs {
 		code += utils.Format("push " + regName + "; 保存" + regName)
 	}
@@ -247,6 +247,9 @@ func (a *SysV) Epilogue(fn *parser.FuncBlock, cleanup string) string {
 
 	// 恢复 callee-save 寄存器(逆序)
 	csRegs := a.CalleeSaveRegs()
+	if a.ctx.ActiveCalleeSaves != nil {
+		csRegs = a.ctx.ActiveCalleeSaves
+	}
 	for i := len(csRegs) - 1; i >= 0; i-- {
 		code += utils.Format("pop " + csRegs[i] + "; 恢复" + csRegs[i])
 	}
