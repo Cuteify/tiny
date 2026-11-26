@@ -86,6 +86,7 @@ func main() {
 	compile.HangAfterExit = *hang
 	co := &compile.Compiler{}
 	code := co.Compile(tmp.AST.(*parser.Node))
+	code = peepholeAsm(code)
 
 	// 获取当前工作目录
 	workDir, err := os.Getwd()
@@ -139,6 +140,144 @@ func main() {
 	os.WriteFile(asmPath, []byte(code), 0644)
 	fmt.Println("\033[32mOK\033[0m: Compile completed in", time.Since(startTime))
 	fmt.Println("\033[32mOK\033[0m: Generated", asmPath)
+}
+
+func peepholeAsm(code string) string {
+	lines := strings.Split(code, "\n")
+	isBarrier := func(s string) bool {
+		t := strings.TrimSpace(s)
+		if t == "" || strings.HasPrefix(t, ";") { return false }
+		if strings.HasSuffix(t, ":") { return true }
+		up := strings.ToUpper(t)
+		for _, p := range []string{"JMP ","JE ","JNE ","JZ ","JNZ ","JG ","JGE ","JL ","JLE ","JA ","JAE ","JB ","JBE ","JS ","JNS ","JO ","JNO ","JC ","JNC ","CALL ","RET","SYSCALL","LEAVE","INT ","LOOP","REP ","REPE ","REPNE "} {
+			if up == p || strings.HasPrefix(up, p) { return true }
+		}
+		return false
+	}
+	parseMov := func(s string) (dst, src string, ok bool) {
+		t := strings.TrimSpace(s)
+		if i := strings.Index(t, ";"); i >= 0 { t = strings.TrimSpace(t[:i]) }
+		up := strings.ToUpper(t)
+		if !strings.HasPrefix(up, "MOV ") { return "", "", false }
+		body := strings.TrimSpace(t[4:])
+		parts := strings.SplitN(body, ",", 2)
+		if len(parts) != 2 { return "", "", false }
+		return strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1]), true
+	}
+	isMem := func(op string) bool { return strings.Contains(op, "[") || strings.Contains(op, "]") }
+	regFamily := func(r string) string {
+		u := strings.ToUpper(strings.TrimSpace(r))
+		switch u {
+		case "RAX","EAX","AX","AL","AH": return "RAX"
+		case "RBX","EBX","BX","BL","BH": return "RBX"
+		case "RCX","ECX","CX","CL","CH": return "RCX"
+		case "RDX","EDX","DX","DL","DH": return "RDX"
+		case "RSI","ESI","SI","SIL": return "RSI"
+		case "RDI","EDI","DI","DIL": return "RDI"
+		case "RSP","ESP","SP","SPL": return "RSP"
+		case "RBP","EBP","BP","BPL": return "RBP"
+		case "R8","R8D","R8W","R8B": return "R8"
+		case "R9","R9D","R9W","R9B": return "R9"
+		case "R10","R10D","R10W","R10B": return "R10"
+		case "R11","R11D","R11W","R11B": return "R11"
+		case "R12","R12D","R12W","R12B": return "R12"
+		case "R13","R13D","R13W","R13B": return "R13"
+		case "R14","R14D","R14W","R14B": return "R14"
+		case "R15","R15D","R15W","R15B": return "R15"
+		}
+		return ""
+	}
+	usesReg := func(line, fam string) bool {
+		up := strings.ToUpper(line)
+		aliases := map[string][]string{
+			"RAX":{"RAX","EAX","AX","AL","AH"},"RBX":{"RBX","EBX","BX","BL","BH"},
+			"RCX":{"RCX","ECX","CX","CL","CH"},"RDX":{"RDX","EDX","DX","DL","DH"},
+			"RSI":{"RSI","ESI","SI","SIL"},"RDI":{"RDI","EDI","DI","DIL"},
+			"RSP":{"RSP","ESP","SP","SPL"},"RBP":{"RBP","EBP","BP","BPL"},
+			"R8":{"R8","R8D","R8W","R8B"},"R9":{"R9","R9D","R9W","R9B"},
+			"R10":{"R10","R10D","R10W","R10B"},"R11":{"R11","R11D","R11W","R11B"},
+			"R12":{"R12","R12D","R12W","R12B"},"R13":{"R13","R13D","R13W","R13B"},
+			"R14":{"R14","R14D","R14W","R14B"},"R15":{"R15","R15D","R15W","R15B"},
+		}
+		for _, a := range aliases[fam] {
+			// word boundary rough check
+			for i := 0; i <= len(up)-len(a); i++ {
+				if up[i:i+len(a)] == a {
+					before := byte(' ')
+					after := byte(' ')
+					if i > 0 { before = up[i-1] }
+					if i+len(a) < len(up) { after = up[i+len(a)] }
+					isWord := func(b byte) bool { return (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '_' }
+					if !isWord(before) && !isWord(after) { return true }
+				}
+			}
+		}
+		return false
+	}
+	writesReg := func(line, fam string) (bool, bool) { // writes, definitelyOverwrites
+		d, _, ok := parseMov(line)
+		if !ok {
+			t := strings.TrimSpace(line)
+			if i := strings.Index(t, ";"); i >= 0 { t = strings.TrimSpace(t[:i]) }
+			up := strings.ToUpper(t)
+			// rough: instructions like XOR RAX,RAX, ADD RAX,...
+			fields := strings.Fields(strings.ReplaceAll(up, ",", " "))
+			if len(fields) > 0 {
+				for _, f := range fields[1:] {
+					if regFamily(f) == fam { return true, false }
+				}
+			}
+			return false, false
+		}
+		df := regFamily(d)
+		if df == fam { return true, true }
+		return false, false
+	}
+	out := make([]string, 0, len(lines))
+	for i := 0; i < len(lines); i++ {
+		line := lines[i]
+		if isBarrier(line) { out = append(out, line); continue }
+		d1, s1, ok1 := parseMov(line)
+		if ok1 {
+			if i+1 < len(lines) {
+				d2, s2, ok2 := parseMov(lines[i+1])
+				if ok2 && strings.EqualFold(d1, d2) && strings.EqualFold(s1, s2) { continue }
+				if ok2 && strings.EqualFold(d1, s2) && strings.EqualFold(s1, d2) { out = append(out, line); i++; continue }
+				// mov R, X; mov Y, R  => mov Y, X if R dead and no mem-mem
+				if ok2 && regFamily(d1) != "" && strings.EqualFold(regFamily(d1), regFamily(s2)) && strings.EqualFold(d1, s2) {
+					if !(isMem(s1) && isMem(d2)) {
+						fam := regFamily(d1)
+						dead := true
+						for j := i+2; j < len(lines); j++ {
+							if isBarrier(lines[j]) { break }
+							if usesReg(lines[j], fam) {
+								w, over := writesReg(lines[j], fam)
+								if w && over { dead = true } else { dead = false }
+								// if it's used as source in a mov that overwrites, writesReg handled above
+								if !over { dead = false }
+								break
+							}
+						}
+						if dead {
+							out = append(out, strings.Replace(line, d1+","+s1, d1+","+s1, 1)) // keep shape? better rebuild
+							// rebuild first line not needed; second becomes mov d2,s1
+							// But we need to preserve comment/indent of second line
+							indent := ""
+							for _, c := range lines[i+1] { if c==' '||c=='\t' { indent += string(c) } else { break } }
+							comment := ""
+							if ci := strings.Index(lines[i+1], ";"); ci >= 0 { comment = " " + strings.TrimSpace(lines[i+1][ci:]) }
+							out[len(out)-1] = line
+							out = append(out, indent+"mov "+d2+", "+s1+comment)
+							i++
+							continue
+						}
+					}
+				}
+			}
+		}
+		out = append(out, line)
+	}
+	return strings.Join(out, "\n")
 }
 
 func pr(block *parser.Node, tabnum int) {
