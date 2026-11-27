@@ -45,9 +45,30 @@ func (o *opt) inlineSmallFuncs(root *parser.Node) {
 			return
 		}
 		if fb, ok := n.Value.(*parser.FuncBlock); ok {
+			if fb.Name != nil && !fb.Anon && fb.Useful <= 0 {
+				return
+			}
 			prev := o.curFunc
 			if fb.Name != nil {
 				o.curFunc = fb.Name.String()
+			}
+			// block inline in function body
+			changed := true
+			for changed {
+				changed = false
+				for i, c := range n.Children {
+					repls := o.tryBlockInline(c, candidates)
+					if len(repls) > 0 {
+						newChildren := make([]*parser.Node, 0, len(n.Children)-1+len(repls))
+						newChildren = append(newChildren, n.Children[:i]...)
+						newChildren = append(newChildren, repls...)
+						newChildren = append(newChildren, n.Children[i+1:]...)
+						n.Children = newChildren
+						changed = true
+						o.mark()
+						break
+					}
+				}
 			}
 			for _, c := range n.Children {
 				walk(c)
@@ -102,6 +123,28 @@ func (o *opt) inlineSmallFuncs(root *parser.Node) {
 				o.inlineInExpr(e, candidates)
 			}
 		}
+		// block inline: replace single child with multiple nodes
+		changed := true
+		for changed {
+			changed = false
+			for i, c := range n.Children {
+				if vb,ok:=c.Value.(*parser.VarBlock); ok && vb.Value!=nil && vb.Value.Call!=nil && vb.Value.Call.Func!=nil && vb.Value.Call.Func.Name!=nil {
+					ln:=vb.Value.Call.Func.Name.Last()
+					if ln=="fromI64"||ln=="toCstring"||ln=="len" { println("[WALK]",ln,"direct=",isDirectCallExpr(vb.Value)) }
+				}
+				repls := o.tryBlockInline(c, candidates)
+				if len(repls) > 0 {
+					newChildren := make([]*parser.Node, 0, len(n.Children)-1+len(repls))
+					newChildren = append(newChildren, n.Children[:i]...)
+					newChildren = append(newChildren, repls...)
+					newChildren = append(newChildren, n.Children[i+1:]...)
+					n.Children = newChildren
+					changed = true
+					o.mark()
+					break
+				}
+			}
+		}
 		for _, c := range n.Children {
 			walk(c)
 		}
@@ -134,6 +177,9 @@ func countRefs(root *parser.Node, callCount, refCount map[*parser.FuncBlock]int)
 	var walk func(*parser.Node)
 	walk = func(n *parser.Node) {
 		if n == nil { return }
+		if fb, ok := n.Value.(*parser.FuncBlock); ok && fb.Name != nil && !fb.Anon && fb.Useful <= 0 {
+			return // DCE dead function, ignore its calls
+		}
 		switch v := n.Value.(type) {
 		case *parser.CallBlock:
 			if v.Func != nil { callCount[v.Func]++ }
@@ -164,21 +210,56 @@ func countRefs(root *parser.Node, callCount, refCount map[*parser.FuncBlock]int)
 	walk(root)
 }
 
+
+func hasBlockingBuildFlags(fb *parser.FuncBlock) bool {
+	for _, b := range fb.BuildFlags {
+		if b == nil { continue }
+		if b.Export != "" || b.Ignore || len(b.OS) > 0 || len(b.Archs) > 0 || len(b.Bits) > 0 { return true }
+		if b.Type != "" && b.Type != "link" && b.Type != "export" { return true }
+	}
+	return false
+}
 func isSingleCallInlineCandidate(fb *parser.FuncBlock, n *parser.Node) bool {
 	if fb == nil || n == nil { return false }
 	if fb.Name == nil || fb.Name.String() == "main" { return false }
 	if fb.Class != nil || fb.Anon || fb.EnvParam { return false }
-	if len(fb.TypeParams) > 0 || len(fb.BuildFlags) > 0 { return false }
+	if len(fb.TypeParams) > 0 || hasBlockingBuildFlags(fb) { return false }
 	if len(fb.Return) != 1 { return false }
 	if len(n.Children) != 1 { return false }
 	rb, ok := n.Children[0].Value.(*parser.ReturnBlock)
 	if !ok || len(rb.Value) != 1 || rb.Value[0] == nil { return false }
-	ret := rb.Value[0]
-	if containsUnsafeForInline(ret) { return false }
+	if containsUnsafeForInline(rb.Value[0]) { return false }
 	for _, a := range fb.Args {
 		if a == nil || a.Name == nil || a.Name.Length() != 1 { return false }
 	}
 	return true
+}
+
+func containsUnsafeForBlockInline(e *parser.Expression) bool {
+	if e == nil { return false }
+	if e.Anon != nil { return true }
+	// 允许赋值/复合赋值/++/--，block inline 可以安全拼接
+	return containsUnsafeForBlockInline(e.Left) || containsUnsafeForBlockInline(e.Right) ||
+		anyExpr(e.Index[:], containsUnsafeForBlockInline) ||
+		anyExpr(e.ListElems, containsUnsafeForBlockInline) ||
+		anyMapExpr(e.MapElems, containsUnsafeForBlockInline)
+}
+
+func isSimpleInlineStmt(n *parser.Node) bool {
+	if n == nil { return false }
+	switch v := n.Value.(type) {
+	case *parser.VarBlock:
+		if v.Value != nil && containsUnsafeForBlockInline(v.Value) { return false }
+		return true
+	case *parser.Expression:
+		if containsUnsafeForBlockInline(v) { return false }
+		return true
+	case *parser.Build:
+		return true // build link/arch 等在内联后无意义但无害
+	default:
+		_ = v
+		return false
+	}
 }
 
 func isInlineCandidate(fb *parser.FuncBlock, n *parser.Node) bool {
@@ -200,7 +281,7 @@ func isInlineCandidate(fb *parser.FuncBlock, n *parser.Node) bool {
 	if len(fb.TypeParams) > 0 {
 		return false
 	}
-	if len(fb.BuildFlags) > 0 {
+	if hasBlockingBuildFlags(fb) {
 		return false
 	}
 	// 体内必须只有一个 ReturnBlock，无其他语句/控制流
@@ -524,4 +605,249 @@ func substParam(e *parser.Expression, name string, arg *parser.Expression) *pars
 		}
 	}
 	return e
+}
+func isDirectCallExpr(e *parser.Expression) bool {
+	return e != nil && e.Call != nil && e.Separator == "" && e.Left == nil && e.Right == nil && e.Var == nil
+}
+
+func (o *opt) tryBlockInline(n *parser.Node, candidates map[*parser.FuncBlock]*parser.FuncBlock) []*parser.Node {
+	if n == nil { return nil }
+	vb, ok := n.Value.(*parser.VarBlock)
+	if !ok { return nil }
+	if !isDirectCallExpr(vb.Value) { return nil }
+	call := vb.Value.Call
+	if call.Func == nil { return nil }
+	fb, ok2 := candidates[call.Func]
+	if !ok2 {
+		if call.Func.Name!=nil { ln:=call.Func.Name.Last(); if ln=="fromI64"||ln=="toCstring"||ln=="len" { println("[MISS]",ln) } }
+		return nil
+	}
+	dbg := fb.Name!=nil && (fb.Name.Last()=="fromI64"||fb.Name.Last()=="toCstring"||fb.Name.Last()=="len")
+	if len(fb.Node.Children) <= 1 { if dbg { println("[BI] single") }; return nil }
+	if len(call.Args) != len(fb.Args) { if dbg { println("[BI] nargs") }; return nil }
+	// build param->arg map, require pure args for multi-use
+	uses := map[string]int{}
+	unsafeP := map[string]bool{}
+	for _, a := range fb.Args {
+		if a != nil && a.Name != nil && a.Name.Length() == 1 { uses[a.Name.First()] = 0 }
+	}
+	for _, c := range fb.Node.Children { countParamUsesInNode(c, uses, unsafeP) }
+	argMap := map[string]*parser.Expression{}
+	for _, fa := range fb.Args {
+		name := fa.Name.First()
+		if unsafeP[name] { return nil }
+		cnt := uses[name]
+		argExpr := argExprForParam(call, fb, fa, name)
+		if argExpr == nil { return nil }
+		if cnt > 1 && !isPureExpr(argExpr) { return nil }
+		if cnt > 0 { argMap[name] = argExpr }
+	}
+	// clone body
+	var repls []*parser.Node
+	remap := map[*parser.VarBlock]*parser.VarBlock{}
+	for _, c := range fb.Node.Children {
+		nc := cloneNodeDeep(c)
+		collectVarRemap(c, nc, remap)
+		repls = append(repls, nc)
+	}
+	for _, nc := range repls { fixupVarRemap(nc, remap) }
+	for _, nc := range repls { substParamsInNode(nc, argMap) }
+	// replace final ret with assignment to vb
+	last := repls[len(repls)-1]
+	rb, ok := last.Value.(*parser.ReturnBlock)
+	if !ok || len(rb.Value) != 1 { return nil }
+	retExpr := rb.Value[0]
+	if vb.IsDefine {
+		// keep define, assign ret
+		defNode := &parser.Node{Value: &parser.VarBlock{Name: vb.Name, IsDefine: true, Type: vb.Type, Define: vb.Define, StartCursor: vb.StartCursor}, Father: n.Father}
+		defVB := defNode.Value.(*parser.VarBlock)
+		defVB.Define = parser.FindResult{Value: defVB, Type: parser.FindTypeVar, Node: defNode}
+		asn := makeAssignVar(defVB, retExpr, vb.Type)
+		asn.Father = n.Father
+		newNodes := []*parser.Node{defNode}
+		for _, r := range repls[:len(repls)-1] { r.Father = n.Father; newNodes = append(newNodes, r) }
+		asn.Value.(*parser.VarBlock).Define = parser.FindResult{Value: defVB, Type: parser.FindTypeVar, Node: defNode}
+		newNodes = append(newNodes, asn)
+		repls = newNodes
+	} else {
+		// assign to existing var
+		asn := &parser.Node{Value: &parser.VarBlock{Name: vb.Name, IsDefine: false, Type: vb.Type, Value: retExpr, Define: vb.Define}, Father: n.Father}
+		newNodes := make([]*parser.Node, 0, len(repls))
+		for _, r := range repls[:len(repls)-1] { r.Father = n.Father; newNodes = append(newNodes, r) }
+		newNodes = append(newNodes, asn)
+		repls = newNodes
+	}
+	for _, r := range repls { r.Father = n.Father; setFatherRec(r) }
+	delete(candidates, fb)
+	return repls
+}
+
+func setFatherRec(n *parser.Node) {
+	if n == nil { return }
+	for _, c := range n.Children { c.Father = n; setFatherRec(c) }
+	if ib, ok := n.Value.(*parser.IfBlock); ok && ib.ElseBlock != nil { ib.ElseBlock.Father = n; setFatherRec(ib.ElseBlock) }
+}
+
+func countParamUsesInNode(n *parser.Node, uses map[string]int, unsafe map[string]bool) {
+	if n == nil { return }
+	switch v := n.Value.(type) {
+	case *parser.VarBlock:
+		if v.Value != nil { countParamUses(v.Value, uses, unsafe) }
+	case *parser.ReturnBlock:
+		for _, e := range v.Value { countParamUses(e, uses, unsafe) }
+	case *parser.Expression:
+		countParamUses(v, uses, unsafe)
+	case *parser.CallBlock:
+		for _, a := range v.Args { if a != nil { countParamUses(a.Value, uses, unsafe) } }
+	case *parser.IfBlock:
+		countParamUses(v.Condition, uses, unsafe)
+	case *parser.ForBlock:
+		if v.Init != nil { countParamUses(v.Init, uses, unsafe) }
+		countParamUses(v.Condition, uses, unsafe); countParamUses(v.Increment, uses, unsafe); countParamUses(v.Range, uses, unsafe)
+	}
+	for _, c := range n.Children { countParamUsesInNode(c, uses, unsafe) }
+	if ib, ok := n.Value.(*parser.IfBlock); ok && ib.ElseBlock != nil { countParamUsesInNode(ib.ElseBlock, uses, unsafe) }
+}
+
+func substParamsInNode(n *parser.Node, argMap map[string]*parser.Expression) {
+	if n == nil { return }
+	switch v := n.Value.(type) {
+	case *parser.VarBlock:
+		if v.Value != nil {
+			for name, arg := range argMap { v.Value = substParam(v.Value, name, arg) }
+		}
+	case *parser.ReturnBlock:
+		for i, e := range v.Value {
+			for name, arg := range argMap { e = substParam(e, name, arg) }
+			v.Value[i] = e
+		}
+	case *parser.Expression:
+		for name, arg := range argMap { nv := substParam(v, name, arg); if nv != v { *v = *nv } }
+	case *parser.CallBlock:
+		for _, a := range v.Args { if a != nil && a.Value != nil { for name, arg := range argMap { a.Value = substParam(a.Value, name, arg) } } }
+	case *parser.IfBlock:
+		for name, arg := range argMap { v.Condition = substParam(v.Condition, name, arg) }
+	case *parser.ForBlock:
+		for name, arg := range argMap {
+			if v.Init != nil { v.Init = substParam(v.Init, name, arg) }
+			v.Condition = substParam(v.Condition, name, arg)
+			v.Increment = substParam(v.Increment, name, arg)
+			v.Range = substParam(v.Range, name, arg)
+		}
+	}
+	for _, c := range n.Children { substParamsInNode(c, argMap) }
+	if ib, ok := n.Value.(*parser.IfBlock); ok && ib.ElseBlock != nil { substParamsInNode(ib.ElseBlock, argMap) }
+}
+
+func cloneNodeDeep(n *parser.Node) *parser.Node {
+	if n == nil { return nil }
+	nc := *n
+	nc.Children = nil
+	nc.Father = nil
+	// shallow clone value; expressions inside will be cloned by substParam/cloneExpr on use
+	switch v := n.Value.(type) {
+	case *parser.VarBlock:
+		vb := *v
+		if v.Value != nil { vb.Value = cloneExpr(v.Value) }
+		vb.Offset = 0
+		vb.MultiOffsets = nil
+		nc.Value = &vb
+		if vb.IsDefine {
+			vb.Define = parser.FindResult{Value: &vb, Type: parser.FindTypeVar, Node: &nc}
+		}
+	case *parser.ReturnBlock:
+		rb := *v
+		rb.Value = make([]*parser.Expression, len(v.Value))
+		for i, e := range v.Value { rb.Value[i] = cloneExpr(e) }
+		nc.Value = &rb
+	case *parser.Expression:
+		nc.Value = cloneExpr(v)
+	case *parser.CallBlock:
+		cb := *v
+		if len(v.Args) > 0 {
+			cb.Args = make([]*parser.ArgBlock, len(v.Args))
+			for i, a := range v.Args {
+				if a == nil { continue }
+				ac := *a
+				if a.Value != nil { ac.Value = cloneExpr(a.Value) }
+				cb.Args[i] = &ac
+			}
+		}
+		nc.Value = &cb
+	case *parser.IfBlock:
+		ib := *v
+		if v.Condition != nil { ib.Condition = cloneExpr(v.Condition) }
+		nc.Value = &ib
+	default:
+		// conservative: keep as-is
+		nc.Value = n.Value
+	}
+	for _, c := range n.Children {
+		cc := cloneNodeDeep(c)
+		cc.Father = &nc
+		nc.Children = append(nc.Children, cc)
+	}
+	if ib, ok := n.Value.(*parser.IfBlock); ok && ib.ElseBlock != nil {
+		ec := cloneNodeDeep(ib.ElseBlock)
+		ec.Father = &nc
+		if ib2, ok2 := nc.Value.(*parser.IfBlock); ok2 { ib2.ElseBlock = ec }
+	}
+	return &nc
+}
+func collectVarRemap(oldN, newN *parser.Node, remap map[*parser.VarBlock]*parser.VarBlock) {
+	if oldN == nil || newN == nil { return }
+	if ov, ok := oldN.Value.(*parser.VarBlock); ok {
+		if nv, ok2 := newN.Value.(*parser.VarBlock); ok2 && ov.IsDefine {
+			remap[ov] = nv
+		}
+	}
+	for i := range oldN.Children {
+		if i < len(newN.Children) { collectVarRemap(oldN.Children[i], newN.Children[i], remap) }
+	}
+	if oib, ok := oldN.Value.(*parser.IfBlock); ok {
+		if nib, ok2 := newN.Value.(*parser.IfBlock); ok2 && oib.ElseBlock != nil && nib.ElseBlock != nil {
+			collectVarRemap(oib.ElseBlock, nib.ElseBlock, remap)
+		}
+	}
+}
+
+func fixupVarRemap(n *parser.Node, remap map[*parser.VarBlock]*parser.VarBlock) {
+	if n == nil || len(remap) == 0 { return }
+	fixupExpr := func(e *parser.Expression) {}
+	fixupExpr = func(e *parser.Expression) {
+		if e == nil { return }
+		if e.Var != nil {
+			if dv, ok := e.Var.Define.Value.(*parser.VarBlock); ok {
+				if nv, ok2 := remap[dv]; ok2 {
+					e.Var.Define.Value = nv
+					e.Var.Define.Node = nv.Define.Node
+				}
+			}
+			if e.Var.Value != nil { fixupExpr(e.Var.Value) }
+		}
+		if e.Call != nil {
+			for _, a := range e.Call.Args { if a != nil { fixupExpr(a.Value) } }
+		}
+		fixupExpr(e.Left); fixupExpr(e.Right)
+		for _, ix := range e.Index { fixupExpr(ix) }
+		for _, le := range e.ListElems { fixupExpr(le) }
+		for _, me := range e.MapElems { fixupExpr(me.Key); fixupExpr(me.Value) }
+	}
+	switch v := n.Value.(type) {
+	case *parser.VarBlock:
+		if v.Value != nil { fixupExpr(v.Value) }
+	case *parser.ReturnBlock:
+		for _, e := range v.Value { fixupExpr(e) }
+	case *parser.Expression:
+		fixupExpr(v)
+	case *parser.CallBlock:
+		for _, a := range v.Args { if a != nil { fixupExpr(a.Value) } }
+	case *parser.IfBlock:
+		fixupExpr(v.Condition)
+	case *parser.ForBlock:
+		if v.Init != nil { fixupExpr(v.Init) }
+		fixupExpr(v.Condition); fixupExpr(v.Increment); fixupExpr(v.Range)
+	}
+	for _, c := range n.Children { fixupVarRemap(c, remap) }
+	if ib, ok := n.Value.(*parser.IfBlock); ok && ib.ElseBlock != nil { fixupVarRemap(ib.ElseBlock, remap) }
 }
