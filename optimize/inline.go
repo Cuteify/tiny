@@ -618,13 +618,9 @@ func (o *opt) tryBlockInline(n *parser.Node, candidates map[*parser.FuncBlock]*p
 	call := vb.Value.Call
 	if call.Func == nil { return nil }
 	fb, ok2 := candidates[call.Func]
-	if !ok2 {
-		if call.Func.Name!=nil { ln:=call.Func.Name.Last(); if ln=="fromI64"||ln=="toCstring"||ln=="len" { println("[MISS]",ln) } }
-		return nil
-	}
-	dbg := fb.Name!=nil && (fb.Name.Last()=="fromI64"||fb.Name.Last()=="toCstring"||fb.Name.Last()=="len")
-	if len(fb.Node.Children) <= 1 { if dbg { println("[BI] single") }; return nil }
-	if len(call.Args) != len(fb.Args) { if dbg { println("[BI] nargs") }; return nil }
+	if !ok2 { return nil }
+	if len(fb.Node.Children) <= 1 { return nil }
+	if len(call.Args) != len(fb.Args) { return nil }
 	// build param->arg map, require pure args for multi-use
 	uses := map[string]int{}
 	unsafeP := map[string]bool{}
