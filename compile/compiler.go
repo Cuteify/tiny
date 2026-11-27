@@ -356,6 +356,41 @@ func (c *Compiler) compileRoot(node *parser.Node, code string) string {
 }
 
 // generateGlobalSection 输出全局变量的 .bss/.data 声明
+func (c *Compiler) globalReferenced(root *parser.Node, target *parser.VarBlock) bool {
+	found := false
+	var walk func(*parser.Node)
+	walk = func(n *parser.Node) {
+		if n == nil || found { return }
+		if v, ok := n.Value.(*parser.VarBlock); ok {
+			if v == target { return } // define itself
+			if dv, ok2 := v.Define.Value.(*parser.VarBlock); ok2 && dv == target { found = true; return }
+			if v.Value != nil { walkExprForGlobalRef(v.Value, target, &found) }
+		}
+		if e, ok := n.Value.(*parser.Expression); ok { walkExprForGlobalRef(e, target, &found) }
+		if c2, ok := n.Value.(*parser.CallBlock); ok { for _, a := range c2.Args { if a != nil { walkExprForGlobalRef(a.Value, target, &found) } } }
+		if r, ok := n.Value.(*parser.ReturnBlock); ok { for _, e := range r.Value { walkExprForGlobalRef(e, target, &found) } }
+		if ib, ok := n.Value.(*parser.IfBlock); ok { walkExprForGlobalRef(ib.Condition, target, &found) }
+		if fb, ok := n.Value.(*parser.ForBlock); ok { if fb.Init!=nil { walkExprForGlobalRef(fb.Init,target,&found) }; walkExprForGlobalRef(fb.Condition,target,&found); walkExprForGlobalRef(fb.Increment,target,&found); walkExprForGlobalRef(fb.Range,target,&found) }
+		for _, ch := range n.Children { if found { return }; walk(ch) }
+		if ib, ok := n.Value.(*parser.IfBlock); ok && ib.ElseBlock != nil { walk(ib.ElseBlock) }
+	}
+	walk(root)
+	return found
+}
+
+func walkExprForGlobalRef(e *parser.Expression, target *parser.VarBlock, found *bool) {
+	if e == nil || *found { return }
+	if e.Var != nil {
+		if dv, ok := e.Var.Define.Value.(*parser.VarBlock); ok && dv == target { *found = true; return }
+		if e.Var.Value != nil { walkExprForGlobalRef(e.Var.Value, target, found) }
+	}
+	if e.Call != nil { for _, a := range e.Call.Args { if a != nil { walkExprForGlobalRef(a.Value, target, found) } } }
+	walkExprForGlobalRef(e.Left, target, found); walkExprForGlobalRef(e.Right, target, found)
+	for _, ix := range e.Index { walkExprForGlobalRef(ix, target, found) }
+	for _, le := range e.ListElems { walkExprForGlobalRef(le, target, found) }
+	for _, me := range e.MapElems { walkExprForGlobalRef(me.Key, target, found); walkExprForGlobalRef(me.Value, target, found) }
+}
+
 func (c *Compiler) generateGlobalSection(node *parser.Node) string {
 	var bssCode, dataCode string
 	for _, ch := range node.Children {
@@ -364,6 +399,10 @@ func (c *Compiler) generateGlobalSection(node *parser.Node) string {
 		}
 		vb, ok := ch.Value.(*parser.VarBlock)
 		if !ok || !vb.IsGlobal || !vb.IsDefine {
+			continue
+		}
+		// 未使用的只读标量全局可省略（已被优化器内联）
+		if vb.Value != nil && vb.Value.IsConst() && !c.globalReferenced(node, vb) {
 			continue
 		}
 		name := "__global_" + utils.ToNASMName(vb.Name.String())
