@@ -10,8 +10,13 @@ import (
 // - 参数在返回表达式中每个至多使用一次，或实参纯
 // - 非递归调用站点
 func (o *opt) inlineSmallFuncs(root *parser.Node) {
+	callCount := map[*parser.FuncBlock]int{}
+	refCount := map[*parser.FuncBlock]int{}
+	countRefs(root, callCount, refCount)
+
 	candidates := map[*parser.FuncBlock]*parser.FuncBlock{}
-	// 收集候选
+	singleCall := map[*parser.FuncBlock]bool{}
+	// 收集候选：原有简单内联候选 + 单调用站点候选
 	var collect func(*parser.Node)
 	collect = func(n *parser.Node) {
 		if n == nil {
@@ -20,6 +25,9 @@ func (o *opt) inlineSmallFuncs(root *parser.Node) {
 		if fb, ok := n.Value.(*parser.FuncBlock); ok {
 			if isInlineCandidate(fb, n) {
 				candidates[fb] = fb
+			} else if callCount[fb] == 1 && refCount[fb] == 0 && isSingleCallInlineCandidate(fb, n) {
+				candidates[fb] = fb
+				singleCall[fb] = true
 			}
 		}
 		for _, c := range n.Children {
@@ -102,6 +110,75 @@ func (o *opt) inlineSmallFuncs(root *parser.Node) {
 		}
 	}
 	walk(root)
+}
+
+func countRefs(root *parser.Node, callCount, refCount map[*parser.FuncBlock]int) {
+	var walkExpr func(*parser.Expression)
+	walkExpr = func(e *parser.Expression) {
+		if e == nil { return }
+		if e.Call != nil {
+			if e.Call.Func != nil { callCount[e.Call.Func]++ }
+			for _, a := range e.Call.Args { if a != nil { walkExpr(a.Value) } }
+		}
+		if e.Var != nil {
+			if e.Var.Value != nil { walkExpr(e.Var.Value) } else if e.Var.Define.Value != nil {
+				if fb, ok := e.Var.Define.Value.(*parser.FuncBlock); ok { refCount[fb]++ }
+			}
+		}
+		if e.Anon != nil { refCount[e.Anon]++ }
+		walkExpr(e.Left); walkExpr(e.Right)
+		for _, ix := range e.Index { walkExpr(ix) }
+		for _, le := range e.ListElems { walkExpr(le) }
+		for _, me := range e.MapElems { walkExpr(me.Key); walkExpr(me.Value) }
+	}
+	var walk func(*parser.Node)
+	walk = func(n *parser.Node) {
+		if n == nil { return }
+		switch v := n.Value.(type) {
+		case *parser.CallBlock:
+			if v.Func != nil { callCount[v.Func]++ }
+			for _, a := range v.Args { if a != nil { walkExpr(a.Value) } }
+		case *parser.Expression:
+			walkExpr(v)
+		case *parser.VarBlock:
+			if v.Value != nil { walkExpr(v.Value) }
+		case *parser.ReturnBlock:
+			for _, e := range v.Value { walkExpr(e) }
+		case *parser.IfBlock:
+			walkExpr(v.Condition)
+		case *parser.ForBlock:
+			if v.Init != nil { walkExpr(v.Init) }
+			walkExpr(v.Condition); walkExpr(v.Increment); walkExpr(v.Range)
+		case *parser.SwitchBlock:
+			walkExpr(v.Target)
+		case *parser.CaseBlock:
+			for _, e := range v.Values { walkExpr(e) }
+		case *parser.FuncBlock:
+			if v != nil {
+				// method value references? keep conservative
+			}
+		}
+		for _, c := range n.Children { walk(c) }
+		if ib, ok := n.Value.(*parser.IfBlock); ok && ib.ElseBlock != nil { walk(ib.ElseBlock) }
+	}
+	walk(root)
+}
+
+func isSingleCallInlineCandidate(fb *parser.FuncBlock, n *parser.Node) bool {
+	if fb == nil || n == nil { return false }
+	if fb.Name == nil || fb.Name.String() == "main" { return false }
+	if fb.Class != nil || fb.Anon || fb.EnvParam { return false }
+	if len(fb.TypeParams) > 0 || len(fb.BuildFlags) > 0 { return false }
+	if len(fb.Return) != 1 { return false }
+	if len(n.Children) != 1 { return false }
+	rb, ok := n.Children[0].Value.(*parser.ReturnBlock)
+	if !ok || len(rb.Value) != 1 || rb.Value[0] == nil { return false }
+	ret := rb.Value[0]
+	if containsUnsafeForInline(ret) { return false }
+	for _, a := range fb.Args {
+		if a == nil || a.Name == nil || a.Name.Length() != 1 { return false }
+	}
+	return true
 }
 
 func isInlineCandidate(fb *parser.FuncBlock, n *parser.Node) bool {
