@@ -94,6 +94,10 @@ func (c *Compiler) Compile(node *parser.Node) (code string) {
 	// 引用计数 DCE：死函数计数归零后沿调用边传播减一（仅顶层执行）
 	if isTop {
 		c.runDCE(node)
+		// DCE 后再跑一次内联/优化：死调用者已剔除，单调用函数可被内联
+		optimize.Run(node)
+		// 内联后重新 DCE 清理被内联掉的函数
+		c.runDCE(node)
 	}
 	// GC/alloc 合成函数：在 DCE 后按可达性判断，避免纯计算程序打包内存管理。
 	if isTop {
