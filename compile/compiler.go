@@ -258,6 +258,17 @@ func (c *Compiler) markRCFuncs(node *parser.Node) {
 	}
 	funcNodes := map[*parser.FuncBlock]*parser.Node{}
 	collectFuncNodes(node, funcNodes)
+	// 只强制保留确实会被 codegen 合成或已可达的 helper；避免把未使用的 realloc 等拉入。
+	astCalled := map[string]bool{}
+	for _, fn := range funcNodes {
+		body := fn
+		if body == nil { continue }
+		for _, callee := range collectCallees(body) {
+			if callee != nil && callee.Name != nil && len(callee.Name) >= 2 && callee.Name[0].IsPkgPath {
+				astCalled[callee.Name.Last()] = true
+			}
+		}
+	}
 	var queue []*parser.FuncBlock
 	var walk func(n *parser.Node)
 	walk = func(n *parser.Node) {
@@ -265,8 +276,13 @@ func (c *Compiler) markRCFuncs(node *parser.Node) {
 			return
 		}
 		if fb, ok := n.Value.(*parser.FuncBlock); ok && fb.Name != nil {
-			if rcNames[fb.Name.Last()] && len(fb.Name) >= 2 && fb.Name[0].IsPkgPath {
-				if fb.Useful <= 0 {
+			last := fb.Name.Last()
+			if rcNames[last] && len(fb.Name) >= 2 && fb.Name[0].IsPkgPath {
+				// realloc/rcInc/dropInc/mallocRC: 仅当 AST 可达调用或已 useful 时保留
+				optional := last == "realloc" || last == "rcInc" || last == "dropInc" || last == "mallocRC"
+				if optional && !astCalled[last] && fb.Useful <= 0 {
+					// skip
+				} else if fb.Useful <= 0 {
 					fb.Useful = 1
 					queue = append(queue, fb)
 				} else {
