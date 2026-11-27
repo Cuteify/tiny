@@ -71,6 +71,10 @@ case "$arch" in
     *) echo "arch 只支持 x86_64|x86: $arch" >&2; exit 2 ;;
 esac
 
+if [ "$wantBuildCompiler" = "1" ] || [ "$wantBuildCompiler" = "true" ]; then
+    echo "BUILD_COMPILER|$BIN"
+    (cd "$ROOT" && GOCACHE="${GOCACHE:-/tmp/opencode/gocache}" TMPDIR="${TMPDIR:-/tmp/opencode}" go build -o "$BIN" .)
+fi
 if [ ! -x "$BIN" ]; then
     echo "编译器不存在或不可执行: $BIN（先 go build -o \"$ROOT/cuteify2\" . 或设置 BIN=）" >&2
     exit 2
@@ -82,7 +86,7 @@ if [ "$wantHang" = "1" ] || [ "$wantHang" = "true" ]; then extraFlags+=(-hang); 
 if [ "$wantRelease" = "1" ] || [ "$wantRelease" = "true" ]; then extraFlags+=(-release); fi
 CUTE_ROOT="$ROOT" CUTE_ARCH="$arch" "$BIN" ${extraFlags[@]+"${extraFlags[@]}"} "$PWD"
 nasm -f "$fmt" -w-label-redef-late -o "_main.o" _main.asm
-gcc "${gccargs[@]}" -nostartfiles -s -Wl,--build-id=none,--gc-sections -no-pie -e _start -o "$out" "_main.o" -nostdlib
+gcc "${gccargs[@]}" -nostartfiles -Wl,--build-id=none,--gc-sections -no-pie -e _start -o "$out" "_main.o" -nostdlib
 echo "BUILD_OK|$out"
 
 if [ "$wantRun" -eq 1 ]; then
