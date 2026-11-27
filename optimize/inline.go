@@ -346,7 +346,6 @@ func (o *opt) tryInlineCall(cb *parser.CallBlock, candidates map[*parser.FuncBlo
 		if cnt > 1 && !isPureExpr(argExpr) {
 			return nil
 		}
-		// 参数若以字段路径访问（t.sec），实参必须是简单变量，才能安全改写 Name
 		if paramHasFieldAccess(retExpr, name) && !isSimpleVarExpr(argExpr) {
 			return nil
 		}
@@ -393,7 +392,14 @@ func countParamUses(e *parser.Expression, uses map[string]int, unsafe map[string
 			uses[name]++
 			// 安全形态：简单变量 t，或字段访问 t.f（实参为简单变量时可改写 Name）
 			// 不安全：索引、调用、Separator 非空、或其它复杂形态
-			if e.Separator != "" || len(e.Index) > 0 || e.Call != nil {
+			hasIdx := false
+			for _, ix := range e.Index {
+				if ix != nil {
+					hasIdx = true
+					break
+				}
+			}
+			if e.Separator != "" || hasIdx || e.Call != nil {
 				unsafe[name] = true
 			}
 			// t.f.g 形式 Name 长度>2 也允许? 先保守允许 Length>=2；实参必须简单变量已在调用点检查
@@ -456,13 +462,18 @@ func substParam(e *parser.Expression, name string, arg *parser.Expression) *pars
 		return nil
 	}
 	if e.Var != nil && e.Var.Value == nil && e.Var.Name != nil && e.Var.Name.Length() >= 1 && e.Separator == "" && e.Var.Name.First() == name {
-		if e.Var.Name.Length() == 1 && len(e.Index) == 0 && e.Call == nil {
+		hasIdx0 := false
+		for _, ix := range e.Index { if ix != nil { hasIdx0 = true; break } }
+		if e.Var.Name.Length() == 1 && !hasIdx0 && e.Call == nil {
 			return cloneExpr(arg)
 		}
 		// 字段访问：t.sec，实参是简单变量 v => v.sec
-		if e.Var.Name.Length() > 1 && len(e.Index) == 0 && e.Call == nil && isSimpleVarExpr(arg) {
+		hasIdx := false
+		for _, ix := range e.Index {
+			if ix != nil { hasIdx = true; break }
+		}
+		if e.Var.Name.Length() > 1 && !hasIdx && e.Call == nil && isSimpleVarExpr(arg) {
 			ne := cloneExpr(e)
-			// 用实参变量名替换首段，保留后续字段路径
 			newName := make(parser.Name, 0, ne.Var.Name.Length())
 			argName := arg.Var.Name[0]
 			newName = append(newName, argName)
@@ -470,7 +481,6 @@ func substParam(e *parser.Expression, name string, arg *parser.Expression) *pars
 				newName = append(newName, ne.Var.Name[i])
 			}
 			ne.Var.Name = newName
-			// 继承实参基变量解析信息，保留字段路径由 codegen 按 Name[1:] 解析
 			ne.Var.Define = arg.Var.Define
 			ne.Var.Offset = arg.Var.Offset
 			ne.Var.IsGlobal = arg.Var.IsGlobal
