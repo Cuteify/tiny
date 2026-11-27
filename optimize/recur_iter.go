@@ -87,8 +87,8 @@ func (o *opt) linearRecToIter(fnNode *parser.Node, fb *parser.FuncBlock) bool {
 		}
 		return false
 	}
-	if len(recRets) == 1 && len(rec2Rets) == 0 && len(baseRets) >= 1 {
-		if !rewriteLinearRecReturn(fnNode, fb, recRets[0], baseRets) {
+	if len(recRets) >= 1 && len(rec2Rets) == 0 && len(baseRets) >= 1 {
+		if !rewriteMultiLinearRecReturns(fnNode, fb, recRets, baseRets) {
 			return false
 		}
 		return true
@@ -156,7 +156,7 @@ func collectSelfCallsExpr(e *parser.Expression, fb *parser.FuncBlock, out *[]*pa
 func rewriteLinearRecReturn(fnNode *parser.Node, fb *parser.FuncBlock, recRet *parser.Node, baseRets []*parser.Node) bool {
 	rb := recRet.Value.(*parser.ReturnBlock)
 	e := rb.Value[0]
-	call, op, other, selfOnLeft, ok := matchLinearRecExpr(e, fb)
+	call, op, other, _, ok := matchLinearRecExpr(e, fb)
 	if !ok {
 		return false
 	}
@@ -170,11 +170,81 @@ func rewriteLinearRecReturn(fnNode *parser.Node, fb *parser.FuncBlock, recRet *p
 	if retType == nil {
 		return false
 	}
-	// +/*: O(1) 累积；其他二元运算: 显式栈展开
+	// +/*: O(1) 累积，无堆分配。其他二元运算的显式栈展开需要堆分配 make([]T,n)，
+	// 按用户优先级：堆栈分配慢于调用栈时保留原生调用栈，不做堆栈模拟。
 	if op == "+" || op == "*" {
 		return rewriteLinearRecAcc(fnNode, fb, recRet, baseRets, call, op, other, retType)
 	}
-	return rewriteLinearRecStack(fnNode, fb, recRet, baseRets, call, op, other, selfOnLeft, retType)
+	return false
+}
+
+func rewriteMultiLinearRecReturns(fnNode *parser.Node, fb *parser.FuncBlock, recRets []*parser.Node, baseRets []*parser.Node) bool {
+	type recInfo struct {
+		ret   *parser.Node
+		call  *parser.CallBlock
+		op    string
+		other *parser.Expression
+	}
+	infos := make([]recInfo, 0, len(recRets))
+	var op0 string
+	for _, rn := range recRets {
+		rb, ok := rn.Value.(*parser.ReturnBlock)
+		if !ok || len(rb.Value) != 1 || rb.Value[0] == nil {
+			return false
+		}
+		call, op, other, selfOnLeft, ok := matchLinearRecExpr(rb.Value[0], fb)
+		if !ok || !argsSafeForTCO(fb, call) || other == nil || !isPureExpr(other) {
+			return false
+		}
+		if op == "-" && selfOnLeft {
+			// f(n-1)-k => f(n-1)+(-k)，无堆分配
+			negK := makeBinOp("-", &parser.Expression{Num: 0, Type: other.Type}, cloneExpr(other), other.Type)
+			op, other = "+", negK
+		}
+		if op != "+" && op != "*" {
+			// 非 +/*（含右侧减法等）需要堆栈展开；按优先级不做堆分配
+			return false
+		}
+		if op0 == "" {
+			op0 = op
+		} else if op0 != op {
+			return false
+		}
+		infos = append(infos, recInfo{ret: rn, call: call, op: op, other: other})
+	}
+	retType := fb.Return[0]
+	if retType == nil || op0 == "" {
+		return false
+	}
+	accName := parser.Name{{Name: "__acc"}}
+	accVB := &parser.VarBlock{Name: accName, IsDefine: true, Type: retType}
+	accVB.Value = makeIdentityExpr(op0, retType)
+	accVB.Define = parser.FindResult{Value: accVB, Type: parser.FindTypeVar, Node: &parser.Node{Value: accVB}}
+
+	forBlock := &parser.ForBlock{Condition: &parser.Expression{Bool: true, Type: typeSysGetBool()}}
+	forNode := &parser.Node{Value: forBlock, Father: fnNode}
+	accNode := &parser.Node{Value: accVB, Father: fnNode}
+
+	for _, c := range fnNode.Children {
+		c.Father = forNode
+		forNode.Children = append(forNode.Children, c)
+	}
+	fnNode.Children = []*parser.Node{accNode, forNode}
+
+	for _, bn := range baseRets {
+		brb, ok := bn.Value.(*parser.ReturnBlock)
+		if !ok || len(brb.Value) != 1 || brb.Value[0] == nil {
+			return false
+		}
+		baseVal := cloneExpr(brb.Value[0])
+		accRef := makeAccRef(accVB, retType)
+		brb.Value[0] = makeBinOp(op0, accRef, baseVal, retType)
+	}
+	for _, info := range infos {
+		replaceRecReturnWithIter(forNode, info.ret, fb, info.op, info.other, info.call, accVB, retType)
+	}
+	parser.RebuildBlockIndex(fnNode)
+	return true
 }
 
 func rewriteLinearRecAcc(fnNode *parser.Node, fb *parser.FuncBlock, recRet *parser.Node, baseRets []*parser.Node, call *parser.CallBlock, op string, other *parser.Expression, retType typeSys.Type) bool {
