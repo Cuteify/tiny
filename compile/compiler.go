@@ -289,8 +289,9 @@ func (c *Compiler) markRCFuncs(node *parser.Node) {
 		if fb, ok := n.Value.(*parser.FuncBlock); ok && fb.Name != nil {
 			last := fb.Name.Last()
 			if rcNames[last] && len(fb.Name) >= 2 && fb.Name[0].IsPkgPath {
-				// realloc/rcInc/dropInc/mallocRC: 仅当 AST 可达调用或已 useful 时保留
-				optional := last == "realloc" || last == "rcInc" || last == "dropInc" || last == "mallocRC"
+				// realloc/rcInc/mallocRC: 仅当 AST 可达调用或已 useful 时保留
+				// dropInc 由 GC drop 函数 codegen 作为 raw asm 调用，需保留
+				optional := last == "realloc" || last == "rcInc" || last == "mallocRC"
 				if optional && !astCalled[last] && fb.Useful <= 0 {
 					// skip
 				} else if fb.Useful <= 0 {
