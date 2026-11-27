@@ -18,10 +18,10 @@ func (c *Compiler) isDCERoot(fb *parser.FuncBlock) bool {
 	}
 	// runtime helpers emitted directly by codegen: only keep truly unconditional ones.
 	// rc/alloc/free helpers are marked after DCE based on reachability/LLR needs.
-	// build link providers: codegen may emit raw call to alias (e.g. __string_len).
+	// build link providers: codegen may emit raw call to alias (e.g. __string_len/cap).
 	for _, bf := range fb.BuildFlags {
 		if bf.Type == "link" && bf.Link != "" && !bf.Ignore {
-			if c.stringSyms != nil && c.stringSyms[bf.Link] {
+			if (bf.Link == "__string_len" || bf.Link == "__string_cap") && c.stringSyms != nil && c.stringSyms[bf.Link] {
 				return true
 			}
 		}
