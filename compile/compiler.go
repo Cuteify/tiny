@@ -44,6 +44,7 @@ type Compiler struct {
 	condSeq        int                                // 条件表达式内部标签序号（&& mid / || andFail，保证唯一）
 	dropFuncs      map[string]bool                    // 已生成/已排队的 GC drop 函数
 	dropDefs       strings.Builder                    // 生成的 GC drop 函数 asm
+	trackerStubsActive bool                           // release: tracker report/query 不可达时 stub
 }
 
 // nextCondLabel 生成条件表达式内部唯一标签（前缀 + 单调序号）
@@ -102,6 +103,12 @@ func (c *Compiler) Compile(node *parser.Node) (code string) {
 	// GC/alloc 合成函数：在 DCE 后按可达性判断，避免纯计算程序打包内存管理。
 	if isTop {
 		c.markRCFuncs(node)
+		c.computeTrackerStubs(node)
+		if c.trackerStubsActive {
+			c.applyTrackerStubs(node)
+			c.runDCE(node)
+			c.markRCFuncs(node)
+		}
 	}
 	code = c.compileRoot(node, code)
 	code += c.compileChildren(node, "")
@@ -315,6 +322,187 @@ func (c *Compiler) markRCFuncs(node *parser.Node) {
 	}
 }
 
+func (c *Compiler) computeTrackerStubs(node *parser.Node) {
+	c.trackerStubsActive = false
+	if !optimize.Release {
+		return
+	}
+	reportNames := map[string]bool{
+		"reportLeaks": true, "reportAllocCount": true, "reportFreeCount": true,
+		"reportLeakPtr": true, "reportLeakSize": true,
+		"reportAllLeaks": true, "reportAllAllocCount": true, "reportAllFreeCount": true,
+		"reportAllLeakPtr": true, "reportAllLeakSize": true,
+		"reportDropCount": true,
+		"resetLeakTracker": true, "releaseLeakTracker": true, "releaseAllLeakTracker": true,
+		"untrackAll": true,
+	}
+	needReal := false
+	funcNodes := map[*parser.FuncBlock]*parser.Node{}
+	collectFuncNodes(node, funcNodes)
+	for fb := range funcNodes {
+		if fb == nil || fb.Name == nil || fb.Useful <= 0 { continue }
+		last := fb.Name.Last()
+		isMemory := false
+		for _, part := range fb.Name { if part.IsPkgPath && (part.Name == "memory" || strings.HasSuffix(part.Name, "/memory")) { isMemory = true; break } }
+		if !isMemory { continue }
+		if reportNames[last] {
+			needReal = true
+			break
+		}
+		// isTrackedAll: internal in free/freeRC only
+		if last == "isTrackedAll" {
+			// check callers outside free/freeRC
+			for caller, cnode := range funcNodes {
+				if caller == nil || caller.Name == nil || caller.Useful <= 0 { continue }
+				cl := caller.Name.Last()
+				if cl == "free" || cl == "freeRC" { continue }
+				for _, callee := range collectCallees(cnode) {
+					if callee == fb { needReal = true; break }
+				}
+				if needReal { break }
+			}
+			if needReal { break }
+		}
+	}
+	c.trackerStubsActive = !needReal
+}
+
+func (c *Compiler) applyTrackerStubs(node *parser.Node) {
+	stubCall := func(n *parser.Node) bool {
+		cb, ok := n.Value.(*parser.CallBlock)
+		return ok && cb.Func != nil && c.isTrackerStubFunc(cb.Func)
+	}
+	var walkExpr func(*parser.Expression)
+	walkExpr = func(e *parser.Expression) {
+		if e == nil { return }
+		if e.Call != nil && e.Call.Func != nil && c.isTrackerStubFunc(e.Call.Func) {
+			// replace with zero/false
+			retType := e.Type
+			e.Call = nil
+			e.Var = nil
+			e.Left = nil
+			e.Right = nil
+			e.Index = [3]*parser.Expression{}
+			e.ListElems = nil
+			e.MapElems = nil
+			e.Separator = ""
+			e.StringVal = ""
+			e.Num = 0
+			e.Bool = false
+			e.Type = retType
+			e.SetChecked(true)
+			return
+		}
+		if e.Call != nil {
+			for _, a := range e.Call.Args { if a != nil { walkExpr(a.Value) } }
+		}
+		walkExpr(e.Left); walkExpr(e.Right)
+		for i := range e.Index { walkExpr(e.Index[i]) }
+		for _, le := range e.ListElems { walkExpr(le) }
+		for _, me := range e.MapElems { walkExpr(me.Key); walkExpr(me.Value) }
+		if e.Var != nil && e.Var.Value != nil { walkExpr(e.Var.Value) }
+	}
+	var walk func(*parser.Node)
+	walk = func(n *parser.Node) {
+		if n == nil { return }
+		if fb, ok := n.Value.(*parser.FuncBlock); ok && c.isTrackerStubFunc(fb) {
+			if fnNode := fb.Node; fnNode != nil {
+				if len(fb.Return) == 0 {
+					fnNode.Children = []*parser.Node{{Value: &parser.ReturnBlock{}}}
+				} else {
+					retType := fb.Return[0]
+					zero := &parser.Expression{Num: 0, Type: retType}
+					zero.SetChecked(true)
+					fnNode.Children = []*parser.Node{{Value: &parser.ReturnBlock{Value: []*parser.Expression{zero}}}}
+				}
+			}
+		}
+		switch v := n.Value.(type) {
+		case *parser.VarBlock:
+			if v.Value != nil { walkExpr(v.Value) }
+		case *parser.ReturnBlock:
+			for _, e := range v.Value { walkExpr(e) }
+		case *parser.Expression:
+			walkExpr(v)
+		case *parser.CallBlock:
+			for _, a := range v.Args { if a != nil { walkExpr(a.Value) } }
+		case *parser.IfBlock:
+			walkExpr(v.Condition)
+		case *parser.ForBlock:
+			if v.Init != nil { walkExpr(v.Init) }
+			walkExpr(v.Condition); walkExpr(v.Increment); walkExpr(v.Range)
+		case *parser.SwitchBlock:
+			walkExpr(v.Target)
+		case *parser.CaseBlock:
+			for _, e := range v.Values { walkExpr(e) }
+		}
+		if len(n.Children) > 0 {
+			filtered := n.Children[:0]
+			for _, ch := range n.Children {
+				if ch != nil && !stubCall(ch) {
+					filtered = append(filtered, ch)
+				}
+			}
+			n.Children = filtered
+		}
+		for _, ch := range n.Children { walk(ch) }
+		if ib, ok := n.Value.(*parser.IfBlock); ok && ib.ElseBlock != nil { walk(ib.ElseBlock) }
+	}
+	walk(node)
+}
+
+func (c *Compiler) isTrackerStubFunc(fb *parser.FuncBlock) bool {
+	if !c.trackerStubsActive || fb == nil || fb.Name == nil {
+		return false
+	}
+	last := fb.Name.Last()
+	stubs := map[string]bool{
+		"initLeakTracker": true, "initAllLeakTracker": true,
+		"leakLoad": true, "leakStore": true, "leakSizeLoad": true, "leakSizeStore": true,
+		"trackAlloc": true, "trackFree": true, "trackAllocAll": true, "trackFreeAll": true,
+		"isTrackedAll": true, "dropInc": true,
+	}
+	if !stubs[last] {
+		return false
+	}
+	for _, part := range fb.Name {
+		if part.IsPkgPath && (part.Name == "memory" || strings.HasSuffix(part.Name, "/memory")) { return true }
+	}
+	return false
+}
+
+func (c *Compiler) emitTrackerStub(fb *parser.FuncBlock) string {
+	name := fb.MangledName()
+	alias := ""
+	if linkFlag := c.findLinkFlag(fb); linkFlag != nil {
+		alias = linkFlag.Link
+	}
+	code := utils.Format("section .text." + name + " progbits alloc exec nowrite align=16")
+	code += utils.Format("global " + name)
+	if alias != "" {
+		code += utils.Format("global " + alias)
+	}
+	code += utils.Format("; ==============================")
+	code += utils.Format("; Function: " + name)
+	if alias != "" {
+		code += utils.Format("; Link alias: " + alias)
+		code += utils.Format(alias + ":")
+	}
+	code += utils.Format(name + ":")
+	// return 0/false for value-returning stubs, else plain ret
+	if len(fb.Return) > 0 {
+		if c.Ctx.Arch != nil && c.Ctx.Arch.PointerSize() == 8 {
+			code += utils.Format("xor rax, rax")
+			code += utils.Format("xor rdx, rdx")
+		} else {
+			code += utils.Format("xor eax, eax")
+			code += utils.Format("xor edx, edx")
+		}
+	}
+	code += utils.Format("ret")
+	return code
+}
+
 func (c *Compiler) initializeContext() {
 	if c.Ctx == nil {
 		c.Ctx = context.NewContext()
@@ -485,6 +673,9 @@ func (c *Compiler) compileChild(n *parser.Node) string {
 		}
 		if v.Useful <= 0 && v.Name.String() != "main" {
 			return ""
+		}
+		if c.isTrackerStubFunc(v) {
+			return c.emitTrackerStub(v)
 		}
 		return c.compileFuncBlock(n)
 	case *parser.IfBlock:
@@ -1858,7 +2049,8 @@ func (c *Compiler) funcHandle(funcBlock *parser.FuncBlock, node *parser.Node) (c
 	body := compileOnce()
 	usedCS := make([]string, 0, len(fullCS))
 	for _, r := range fullCS {
-		if reg := c.Ctx.Reg.FindByName(r); reg != nil && reg.EverUsed {
+		reg := c.Ctx.Reg.FindByName(r)
+		if (reg != nil && reg.EverUsed) || strings.Contains(body, r) {
 			usedCS = append(usedCS, r)
 		}
 	}
