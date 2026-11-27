@@ -5,13 +5,14 @@ import (
 )
 
 type opt struct {
-	changed    bool
-	analysis   *Analysis
-	curFunc    string
-	dirtyFuncs map[string]bool
+	changed      bool
+	analysis     *Analysis
+	curFunc      string
+	dirtyFuncs   map[string]bool
+	globalConsts map[*parser.VarBlock]*parser.Expression
 }
 
-func newOpt() *opt { return &opt{dirtyFuncs: map[string]bool{}} }
+func newOpt() *opt { return &opt{dirtyFuncs: map[string]bool{}, globalConsts: map[*parser.VarBlock]*parser.Expression{}} }
 
 func (o *opt) mark() {
 	o.changed = true

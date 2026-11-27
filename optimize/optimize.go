@@ -15,6 +15,7 @@ func Run(root *parser.Node) {
 	o := newOpt()
 	// 构建跨函数摘要（复用 GC 已有摘要 + 优化器求值摘要）
 	o.analysis = BuildAnalysis(root)
+	o.collectGlobalConsts(root)
 	eng := newCTFE(o.analysis)
 	// 不动点：CTFE/传播/折叠/内联/裁剪可能暴露新机会，直到无变化或达到安全上限
 	for i := 0; i < 64; i++ {

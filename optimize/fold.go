@@ -46,6 +46,12 @@ func (o *opt) foldExpr(e *parser.Expression, facts *BoolGraph) *parser.Expressio
 		o.foldCall(e.Call, facts)
 	}
 
+	// 全局常量/只读全局内联
+	if repl := o.foldGlobalConst(e); repl != nil {
+		o.mark()
+		return repl
+	}
+
 	// 布尔事实图查询：已知变量/原子常量直接替换
 	if facts != nil {
 		if repl := o.constFromFacts(e, facts); repl != nil {
