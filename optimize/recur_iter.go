@@ -81,7 +81,7 @@ func (o *opt) linearRecToIter(fnNode *parser.Node, fb *parser.FuncBlock) bool {
 			recRets = append(recRets, rn)
 			continue
 		}
-		if len(calls) == 2 {
+		if len(calls) >= 2 {
 			rec2Rets = append(rec2Rets, rn)
 			continue
 		}
@@ -93,6 +93,7 @@ func (o *opt) linearRecToIter(fnNode *parser.Node, fb *parser.FuncBlock) bool {
 		}
 		return true
 	}
+	// 多自调用线性递推：支持 N>=2 个 f(n-c_i) 纯表达式形态（fib/trib/...）
 	if len(recRets) == 0 && len(rec2Rets) == 1 && len(baseRets) >= 1 {
 		return rewriteFibLike(fnNode, fb, rec2Rets[0], baseRets)
 	}
