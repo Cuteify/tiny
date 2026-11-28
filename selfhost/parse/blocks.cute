@@ -4,6 +4,7 @@
 //
 // 加载顺序：仅依赖 lex。
 import "std:strings"
+import "std:slices"
 import lex "../lexer"
 
 // 错误码：0 表示成功；其余为语义类别。
@@ -24,4 +25,53 @@ type Node struct {
     Value: Block
     Father: *Node
     Children: []*Node
+}
+
+// newNode 创建一个包裹给定 Block 的节点。
+fn newNode(v: Block) *Node {
+    ret &Node{Value: v}
+}
+
+// addChild 向当前节点添加子节点并建立父子关系。
+fn Node.addChild(&self, node: *Node) {
+    if node == nil {
+        ret
+    }
+    slices.push(&self.Children, node)
+    node.Father = self
+}
+
+// replace 将当前节点在父节点的子列表中替换为若干新节点。
+fn Node.replace(&self, newNodes: []*Node) {
+    if self.Father == nil {
+        ret
+    }
+    var children: []*Node = self.Father.Children
+    var out: []*Node = []*Node{}
+    var i: int = 0
+    var n: int = slices.len(&children)
+    for i < n {
+        var child: *Node = children[i]
+        if child == self {
+            var j: int = 0
+            var m: int = slices.len(&newNodes)
+            for j < m {
+                self.Father.addChildToSlice(&out, newNodes[j])
+                j = j + 1
+            }
+        } else {
+            slices.push(&out, child)
+        }
+        i = i + 1
+    }
+    self.Father.Children = out
+}
+
+// addChildToSlice 是 replace 的内部辅助：向目标切片追加节点并建立父子关系。
+fn Node.addChildToSlice(&self, out: *[]*Node, node: *Node) {
+    if node == nil {
+        ret
+    }
+    slices.push(out, node)
+    node.Father = self
 }
