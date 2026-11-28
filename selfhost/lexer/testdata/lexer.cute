@@ -2,7 +2,7 @@
 //
 // 词法分析器：输入源码读入字符串（宿主负责读文件），输出 token 流。
 // 结构、命名、逻辑与 Go 参考实现一一对应；约定差异：
-//   1. Token/error 按 *Token/*error 传递/缓存：本编译器不支持多字段结构体
+//   1. *Token/error 按 *Token/*error 传递/缓存：本编译器不支持多字段结构体
 //      按值返回（docs §15 “结构体按值/多返回值”限制都适用）；
 //   2. 字节访问直接用 string[i]（Cute 原生 s[i] 返回 byte），不带 C 指针；
 //   3. 下划线删除、进制/浮点解析走 std:strings（replaceAll / parseUint /
