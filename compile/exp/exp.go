@@ -5861,6 +5861,23 @@ func (c *ECompiler) emitListAlloc(lt *typeSys.ListType, lenExp, capExp *parser.E
 	// 从池里挑一个独立的 callee-save/通用临时寄存器（不与 buf=callee 和 RAX 冲突）
 	pickTmp := func(avoid ...string) *regmgr.Reg {
 		for _, reg := range c.ctx.Reg.Regs {
+			if !reg.Free || !reg.CalleeSave || reg.Name == c.arch.ReturnReg() {
+				continue
+			}
+			skip := false
+			for _, a := range avoid {
+				if reg.Name == a {
+					skip = true
+					break
+				}
+			}
+			if skip {
+				continue
+			}
+			reg.Free = false
+			return reg
+		}
+		for _, reg := range c.ctx.Reg.Regs {
 			if !reg.Free || reg.Name == c.arch.ReturnReg() {
 				continue
 			}
@@ -6000,6 +6017,23 @@ func (c *ECompiler) emitStringAlloc(lenExp *parser.Expression, result string) st
 	}
 
 	pickTmp := func(avoid ...string) *regmgr.Reg {
+		for _, reg := range c.ctx.Reg.Regs {
+			if !reg.Free || !reg.CalleeSave || reg.Name == c.arch.ReturnReg() {
+				continue
+			}
+			skip := false
+			for _, a := range avoid {
+				if reg.Name == a {
+					skip = true
+					break
+				}
+			}
+			if skip {
+				continue
+			}
+			reg.Free = false
+			return reg
+		}
 		for _, reg := range c.ctx.Reg.Regs {
 			if !reg.Free || reg.Name == c.arch.ReturnReg() {
 				continue
