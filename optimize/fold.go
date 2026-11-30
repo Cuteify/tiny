@@ -296,40 +296,10 @@ func simplifyExpr(e *parser.Expression) (*parser.Expression, bool) {
 		}
 	}
 	// !!x / double negation not safe to fold structurally without purity check in general; skip
-	// bool compare identities
-	if e.Separator == "==" || e.Separator == "!=" {
-		if isBoolConst(e.Right) && e.Left != nil && e.Left.Type != nil && typeSys.CheckKind(e.Left.Type, "bool") {
-			if isPureExpr(e.Left) {
-				// x == true => x, x == false => !x, x != true => !x, x != false => x
-				want := e.Right.Bool
-				if e.Separator == "!=" {
-					want = !want
-				}
-				if want {
-					return e.Left, true
-				}
-				neg := &parser.Expression{Separator: "!", Right: e.Left, Type: e.Type}
-				neg.SetChecked(true)
-				e.Left.Father = neg
-				return neg, true
-			}
-		}
-		if isBoolConst(e.Left) && e.Right != nil && e.Right.Type != nil && typeSys.CheckKind(e.Right.Type, "bool") {
-			if isPureExpr(e.Right) {
-				want := e.Left.Bool
-				if e.Separator == "!=" {
-					want = !want
-				}
-				if want {
-					return e.Right, true
-				}
-				neg := &parser.Expression{Separator: "!", Right: e.Right, Type: e.Type}
-				neg.SetChecked(true)
-				e.Right.Father = neg
-				return neg, true
-			}
-		}
-	}
+	// bool compare identities: x == true/false 等。
+	// 当前禁用：在 Release 优化中会触发误编译（FnBlock.parseArgs 的 err 检查被错误折叠）。
+	// TODO: 定位 BCI 与事实传播/AST 父指针交互后重新启用。
+
 
 	// numeric identities
 	if isNumConst(e.Right) {
