@@ -269,7 +269,11 @@ func (a *analyzer) analyzeBody(key string, fb *parser.FuncBlock, body *parser.No
 						for _, pi := range refsTrackedParams(rv, fb) {
 							a.bumpParam(fs, pi, EscCaller, ModeOtherRef)
 						}
-						a.bumpRet(key, EscCaller)
+						if o.global {
+							a.bumpRet(key, EscGlobal)
+						} else {
+							a.bumpRet(key, EscCaller)
+						}
 					} else {
 						// 只提升真正可能被返回/借用的参数；Fresh 路径不提升。
 						for _, pi := range maskIndices(o.alias | o.borrow) {
@@ -379,6 +383,7 @@ type retOwnInfo struct {
 	alias   uint64
 	borrow  uint64
 	unknown bool
+	global  bool // 返回全局/外层作用域对象（非 fresh，不可由调用者释放）
 }
 
 // updateRetSummary 重新计算函数返回值摘要（不动点迭代内调用）。
@@ -477,6 +482,7 @@ func (a *analyzer) exprOwnership(e *parser.Expression, fb *parser.FuncBlock, bod
 		out.alias |= o.alias
 		out.borrow |= o.borrow
 		out.unknown = out.unknown || o.unknown
+		out.global = out.global || o.global
 	}
 	if e.Var != nil && e.Var.Name != nil && len(e.Var.Name) > 0 {
 		root := e.Var.Name.First()
@@ -495,8 +501,10 @@ func (a *analyzer) exprOwnership(e *parser.Expression, fb *parser.FuncBlock, bod
 			}
 		}
 		// 非参数、非函数内局部变量（全局/外层作用域），或返回局部变量的
-		// 字段/元素：无法证明所有权来源，保守视为未知。
+		// 字段/元素：无法证明所有权来源，保守视为未知。global 标记阻止
+		// condTempFreeable 将其误判为可释放的 fresh 分配（如 ret gKwList）。
 		out.unknown = true
+		out.global = true
 		return out
 	}
 	if e.Call != nil {
@@ -644,6 +652,7 @@ func (a *analyzer) localOwnership(name string, fb *parser.FuncBlock, body *parse
 					out.alias |= o.alias
 					out.borrow |= o.borrow
 					out.unknown = out.unknown || o.unknown
+					out.global = out.global || o.global
 				} else if vb.IsDefine {
 					// 无初始化的拥有型局部变量：零值容器/空指针，
 					// 返回后调用方 free(nil) 安全。
