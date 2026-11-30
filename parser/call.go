@@ -678,6 +678,9 @@ func (c *CallBlock) finishCallCheck(p *Parser) bool {
 		if !arg.Value.Check(p) {
 			return false
 		}
+		if nvv := derefIfStructLiteralTo(arg.Value, defArg.Type); nvv != arg.Value {
+			arg.Value = nvv
+		}
 
 		// 类型检查。首趟解析时跨包调用尚未解析，arg.Value.Type 可能为 nil，
 		// 此时跳过检查（合并后 rootNode.Check 重试会补齐）；错误消息里的
@@ -693,6 +696,16 @@ func (c *CallBlock) finishCallCheck(p *Parser) bool {
 		arg.Type = defArg.Type
 		arg.Name = defArg.Name
 		arg.Offset = defArg.Offset
+	}
+	for _, arg := range c.VariadicArgs {
+		if !arg.Value.Check(p) {
+			return false
+		}
+		if c.VariadicType != nil {
+			if nvv := derefIfStructLiteralTo(arg.Value, c.VariadicType); nvv != arg.Value {
+				arg.Value = nvv
+			}
+		}
 	}
 
 	c.Func.Useful++
