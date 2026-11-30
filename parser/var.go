@@ -347,15 +347,17 @@ func (v *VarBlock) ParseKeywordVar(p *Parser, code lexer.Token, stopCursor int) 
 		p.Lexer.Skip(':')
 		deferStart := p.Lexer.Cursor
 		v.Type = p.parseTypeRef()
-		if v.Type == nil {
+		if v.Type == nil || typeSys.IsDeferred(v.Type) {
 			if ParsePhase {
 				// 本地文件读不到类型：标记延迟绑定，全局 Check 重试
 				v.DeferType = true
 				v.DeferTypeText = p.Error.Text[deferStart:p.Lexer.Cursor]
 				v.DeferTypePos = deferStart
 				v.Unresolved = true
-				v.Type = nil
-			} else {
+				if v.Type == nil {
+					// 保持 nil，让 Check 回填
+				}
+			} else if v.Type == nil {
 				p.Error.MissError("Syntax Error", p.Lexer.Cursor, "need type")
 			}
 		}
