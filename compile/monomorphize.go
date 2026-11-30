@@ -115,6 +115,7 @@ func (c *Compiler) MonomorphizeIfNeeded(call *parser.CallBlock) string {
 	// 找到原始函数所在的 AST 节点，复制其子节点（函数体）给特化函数
 	origNode := c.findFuncNode(fn)
 	c.addSpecializedFunc(specialized, fn, origNode, substMap)
+	c.resurrectFromSpecialization(specialized)
 
 	return label
 }
@@ -630,6 +631,7 @@ func (c *Compiler) addSpecializedFunc(fn *parser.FuncBlock, orig *parser.FuncBlo
 	// 创建新的节点包装特化函数
 	node := &parser.Node{Value: fn}
 	node.Father = root
+	fn.Node = node
 
 	// [病灶⑰b 修复 2026-11-02] 克隆必须先于原树替身执行：
 	// substituteBodyTypes(origNode, substMap) 会把原树 body 中的 TypeParam（含

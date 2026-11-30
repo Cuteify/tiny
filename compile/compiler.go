@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -45,6 +46,7 @@ type Compiler struct {
 	dropFuncs      map[string]bool                    // 已生成/已排队的 GC drop 函数
 	dropDefs       strings.Builder                    // 生成的 GC drop 函数 asm
 	trackerStubsActive bool                           // release: tracker report/query 不可达时 stub
+	emittedFuncs   map[*parser.FuncBlock]bool          // 已发射函数，避免重复/补发迟 resurrect
 }
 
 // nextCondLabel 生成条件表达式内部唯一标签（前缀 + 单调序号）
@@ -54,11 +56,12 @@ func (c *Compiler) nextCondLabel(prefix string) string {
 }
 
 // NewCompiler 创建新的编译器
-func NewCompiler(parser *parser.Parser) *Compiler {
+func NewCompiler(_ *parser.Parser) *Compiler {
 	return &Compiler{
 		Ctx:        context.NewContext(),
 		stringSyms: map[string]bool{},
 		dropFuncs:  map[string]bool{},
+		emittedFuncs: map[*parser.FuncBlock]bool{},
 	}
 }
 
@@ -78,6 +81,7 @@ func (c *Compiler) Compile(node *parser.Node) (code string) {
 			gc.Analyze(node)
 		}
 		resetGenericRegistry()
+		c.emittedFuncs = map[*parser.FuncBlock]bool{}
 		c.compiling = true
 		defer func() { c.compiling = false }()
 	}
@@ -655,6 +659,42 @@ func (c *Compiler) compileChildren(node *parser.Node, code string) string {
 		}
 		code += c.compileChild(n)
 	}
+	// Emit functions resurrected after they were already skipped (e.g. by
+	// monomorphization-created specializations calling resurrectFromSpecialization).
+	for {
+		funcNodes := map[*parser.FuncBlock]*parser.Node{}
+		collectFuncNodes(node, funcNodes)
+		var pending []struct { fb *parser.FuncBlock; n *parser.Node; name string }
+		for fb, fn := range funcNodes {
+			if fb == nil || fn == nil || c.emittedFuncs[fb] {
+				continue
+			}
+			if fb.Useful <= 0 || len(fb.TypeParams) > 0 {
+				continue
+			}
+			name := ""
+			if fb.Name != nil { name = fb.Name.String() }
+			if name == "main" { continue }
+			pending = append(pending, struct { fb *parser.FuncBlock; n *parser.Node; name string }{fb: fb, n: fn, name: name})
+		}
+		sort.Slice(pending, func(i, j int) bool { return pending[i].name < pending[j].name })
+		progress := false
+		for _, p := range pending {
+			if c.emittedFuncs[p.fb] { continue }
+			c.Ctx.Now = p.n
+			emitted := c.compileChild(p.n)
+			if emitted != "" {
+				code += emitted
+				progress = true
+			} else {
+				// Avoid re-scanning functions that will never emit (build-ignored etc.)
+				c.emittedFuncs[p.fb] = true
+			}
+		}
+		if !progress {
+			break
+		}
+	}
 	return code
 }
 
@@ -676,8 +716,10 @@ func (c *Compiler) compileChild(n *parser.Node) string {
 			return ""
 		}
 		if c.isTrackerStubFunc(v) {
+			if c.emittedFuncs != nil { c.emittedFuncs[v] = true }
 			return c.emitTrackerStub(v)
 		}
+		if c.emittedFuncs != nil { c.emittedFuncs[v] = true }
 		return c.compileFuncBlock(n)
 	case *parser.IfBlock:
 		return c.compileIfBlock(n)
@@ -2334,24 +2376,15 @@ func (c *Compiler) emitDropFunc(st *typeSys.StructType, label string) {
 
 	for _, f := range st.Fields() {
 		if f.Type == nil { continue }
-		// string field: free backing buffer
+		// string field: do NOT free backing buffer in type-based drop.
+		// Strings may be views/slices into another buffer (e.g. Token.Value into Lexer.Text);
+		// freeing a view frees the shared buffer (UAF). Variable-level LLR frees and
+		// FIELD_FREE handle owned strings; struct drop only clears the slots.
 		if isStringType(f.Type) {
-			s.WriteString("    ; drop string field " + f.Name + "\n")
-			s.WriteString("    mov " + rTmp + ", " + slot + " [" + rObj + "+" + strconv.Itoa(f.Offset) + "]\n")
+			s.WriteString("    ; drop string field " + f.Name + " (view-safe: no free)\n")
 			s.WriteString("    mov " + slot + " [" + rObj + "+" + strconv.Itoa(f.Offset) + "], 0\n")
 			s.WriteString("    mov " + slot + " [" + rObj + "+" + strconv.Itoa(f.Offset+ptrSz) + "], 0\n")
 			s.WriteString("    mov " + slot + " [" + rObj + "+" + strconv.Itoa(f.Offset+2*ptrSz) + "], 0\n")
-			s.WriteString("    test " + rTmp + ", " + rTmp + "\n")
-			s.WriteString("    jz " + label + "_f_" + f.Name + "_end\n")
-			if is64 {
-				s.WriteString("    mov rdi, " + rTmp + "\n")
-				s.WriteString("    call " + freeMangled + "\n")
-			} else {
-				s.WriteString("    push " + rTmp + "\n")
-				s.WriteString("    call " + freeMangled + "\n")
-				s.WriteString("    add " + sp + ", 4\n")
-			}
-			s.WriteString(label + "_f_" + f.Name + "_end:\n")
 			continue
 		}
 		// []string: free each string buffer, then free slice buffer
