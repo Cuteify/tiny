@@ -4640,8 +4640,24 @@ func (c *ECompiler) sliceExp(exp *parser.Expression, result string) string {
 		} else if hiExpr != nil {
 			code += c.generate(hiExpr, retReg)
 		} else if exp.Right.Var != nil {
-			lenAddr := stripOuterBrackets(c.arch.VarAddr(exp.Right.Var)) + "+" + strconv.Itoa(lenOff)
-			code += utils.Format("mov " + retReg + ", " + ln + " [" + lenAddr + "]")
+			rv := exp.Right.Var
+			var lenAddr string
+			var addrReg *regmgr.Reg
+			if isThisField(rv) {
+				var pre string
+				pre, lenAddr, addrReg = c.thisMem(rv)
+				code += pre
+			} else if needPtrMem(rv) {
+				var pre string
+				pre, lenAddr, addrReg = c.ptrMem(rv)
+				code += pre
+			} else {
+				lenAddr = stripOuterBrackets(c.arch.VarAddr(rv))
+			}
+			code += utils.Format("mov " + retReg + ", " + ln + " [" + lenAddr + "+" + strconv.Itoa(lenOff) + "]")
+			if addrReg != nil {
+				c.freeTmpReg(addrReg)
+			}
 		} else {
 			code += utils.Format("mov " + retReg + ", 0")
 		}
@@ -4649,10 +4665,26 @@ func (c *ECompiler) sliceExp(exp *parser.Expression, result string) string {
 		code += utils.Format("mov " + ln + " [" + sp + "+" + strconv.Itoa(ps) + "], " + retReg + "; R.len")
 		// R.cap = 集合 cap - idx（仅变量形态）
 		if exp.Right.Var != nil {
-			capAddr := stripOuterBrackets(c.arch.VarAddr(exp.Right.Var)) + "+" + strconv.Itoa(capOff)
-			code += utils.Format("mov " + retReg + ", " + ln + " [" + capAddr + "]")
+			rv := exp.Right.Var
+			var capAddr string
+			var addrReg *regmgr.Reg
+			if isThisField(rv) {
+				var pre string
+				pre, capAddr, addrReg = c.thisMem(rv)
+				code += pre
+			} else if needPtrMem(rv) {
+				var pre string
+				pre, capAddr, addrReg = c.ptrMem(rv)
+				code += pre
+			} else {
+				capAddr = stripOuterBrackets(c.arch.VarAddr(rv))
+			}
+			code += utils.Format("mov " + retReg + ", " + ln + " [" + capAddr + "+" + strconv.Itoa(capOff) + "]")
 			code += utils.Format("sub " + retReg + ", [" + sp + "+" + strconv.Itoa(3*ps) + "]")
 			code += utils.Format("mov " + ln + " [" + sp + "+" + strconv.Itoa(2*ps) + "], " + retReg + "; R.cap")
+			if addrReg != nil {
+				c.freeTmpReg(addrReg)
+			}
 		} else {
 			code += utils.Format("mov " + ln + " [" + sp + "+" + strconv.Itoa(2*ps) + "], 0; R.cap")
 		}
@@ -4730,9 +4762,25 @@ func (c *ECompiler) sliceExp(exp *parser.Expression, result string) string {
 		// hi 缺省：len = 原集合 len - lo（hi==nil 即取到末尾）。
 		// 仅"右边是变量"时能读到集合 len 槽；其余形状（字面量容器等）退回 0。
 		if exp.Right.Var != nil {
-			lenAddr := stripOuterBrackets(c.arch.VarAddr(exp.Right.Var)) + "+" + strconv.Itoa(lenOff)
+			rv := exp.Right.Var
+			var lenAddr string
+			var addrReg *regmgr.Reg
+			if isThisField(rv) {
+				var pre string
+				pre, lenAddr, addrReg = c.thisMem(rv)
+				code += pre
+			} else if needPtrMem(rv) {
+				var pre string
+				pre, lenAddr, addrReg = c.ptrMem(rv)
+				code += pre
+			} else {
+				lenAddr = stripOuterBrackets(c.arch.VarAddr(rv))
+			}
 			lReg := c.allocTmpReg()
-			code += utils.Format("mov " + lReg.Name + ", " + ln + " [" + lenAddr + "]")
+			code += utils.Format("mov " + lReg.Name + ", " + ln + " [" + lenAddr + "+" + strconv.Itoa(lenOff) + "]")
+			if addrReg != nil {
+				c.freeTmpReg(addrReg)
+			}
 			if pushedLo {
 				code += utils.Format("sub " + lReg.Name + ", " + ln + " " + loSlot + "; len - lo")
 			} else if loConst != 0 {
@@ -4747,9 +4795,25 @@ func (c *ECompiler) sliceExp(exp *parser.Expression, result string) string {
 
 	var capVal string
 	if exp.Right.Var != nil {
-		capAddr := stripOuterBrackets(c.arch.VarAddr(exp.Right.Var)) + "+" + strconv.Itoa(capOff)
+		rv := exp.Right.Var
+		var capAddr string
+		var addrReg *regmgr.Reg
+		if isThisField(rv) {
+			var pre string
+			pre, capAddr, addrReg = c.thisMem(rv)
+			code += pre
+		} else if needPtrMem(rv) {
+			var pre string
+			pre, capAddr, addrReg = c.ptrMem(rv)
+			code += pre
+		} else {
+			capAddr = stripOuterBrackets(c.arch.VarAddr(rv))
+		}
 		retReg := c.arch.ReturnReg()
-		code += utils.Format("mov " + retReg + ", " + ln + " [" + capAddr + "]")
+		code += utils.Format("mov " + retReg + ", " + ln + " [" + capAddr + "+" + strconv.Itoa(capOff) + "]")
+		if addrReg != nil {
+			c.freeTmpReg(addrReg)
+		}
 		if pushedLo {
 			code += utils.Format("sub " + retReg + ", " + ln + " " + loSlot + "; cap - lo")
 		} else if loConst != 0 {
@@ -6193,12 +6257,36 @@ func (c *ECompiler) BoxInterface(varBlock *parser.VarBlock) string {
 		dq = "DWORD"
 	}
 
+	// Compute target interface address. Field accesses (this.x, p.x) need
+	// indirect addressing; VarAddr alone is wrong for pointer-based fields.
+	var ifacePre string
+	var ifaceAddr string
+	var ifaceReg *regmgr.Reg
+	if isThisField(varBlock) {
+		ifacePre, ifaceAddr, ifaceReg = c.thisMem(varBlock)
+	} else if needPtrMem(varBlock) {
+		ifacePre, ifaceAddr, ifaceReg = c.ptrMem(varBlock)
+	} else {
+		ifaceAddr = stripOuterBrackets(c.arch.VarAddr(varBlock))
+	}
+
 	// interface -> interface: direct 2-slot copy
 	if _, srcIsIface := concreteType.(*typeSys.InterfaceType); srcIsIface {
-		ifaceAddr := stripOuterBrackets(c.arch.VarAddr(varBlock))
 		if varBlock.Value.Var != nil {
-			srcAddr := stripOuterBrackets(c.arch.VarAddr(varBlock.Value.Var))
+			sv := varBlock.Value.Var
+			var srcAddr string
+			var srcReg *regmgr.Reg
+			var srcPre string
+			if isThisField(sv) {
+				srcPre, srcAddr, srcReg = c.thisMem(sv)
+			} else if needPtrMem(sv) {
+				srcPre, srcAddr, srcReg = c.ptrMem(sv)
+			} else {
+				srcAddr = stripOuterBrackets(c.arch.VarAddr(sv))
+			}
 			var code string
+			code += ifacePre
+			code += srcPre
 			r1 := c.allocTmpReg()
 			r2 := c.allocTmpReg()
 			code += utils.Format("mov "+r1.Name+", "+dq+" ["+srcAddr+"]")
@@ -6207,12 +6295,23 @@ func (c *ECompiler) BoxInterface(varBlock *parser.VarBlock) string {
 			code += utils.Format("mov "+dq+" ["+ifaceAddr+"+"+strconv.Itoa(ps)+"], "+r2.Name)
 			c.freeTmpReg(r1)
 			c.freeTmpReg(r2)
+			if srcReg != nil {
+				c.freeTmpReg(srcReg)
+			}
+			if ifaceReg != nil {
+				c.freeTmpReg(ifaceReg)
+			}
 			return code
 		}
-		return c.generate(varBlock.Value, "["+ifaceAddr+"]")
+		code := ifacePre + c.generate(varBlock.Value, "["+ifaceAddr+"]")
+		if ifaceReg != nil {
+			c.freeTmpReg(ifaceReg)
+		}
+		return code
 	}
 
 	var code string
+	code += ifacePre
 
 	// 1. Allocate heap for the concrete value
 	concreteSize := concreteType.Size()
@@ -6228,20 +6327,34 @@ func (c *ECompiler) BoxInterface(varBlock *parser.VarBlock) string {
 
 	// 3. Copy concrete value to allocated memory
 	var srcAddr string
+	var srcReg *regmgr.Reg
 	if varBlock.Value.Var != nil {
-		srcAddr = stripOuterBrackets(c.arch.VarAddr(varBlock.Value.Var))
+		sv := varBlock.Value.Var
+		if isThisField(sv) {
+			var pre string
+			pre, srcAddr, srcReg = c.thisMem(sv)
+			code += pre
+		} else if needPtrMem(sv) {
+			var pre string
+			pre, srcAddr, srcReg = c.ptrMem(sv)
+			code += pre
+		} else {
+			srcAddr = stripOuterBrackets(c.arch.VarAddr(sv))
+		}
 	} else {
 		// Fallback: compile value to temp and store
 		tmpReg := c.allocTmpReg()
 		code += c.generate(varBlock.Value, tmpReg.Name)
 		srcAddr = tmpReg.Name
-		defer c.freeTmpReg(tmpReg)
+		srcReg = tmpReg
 	}
 	// Use copySlots for multi-slot struct copy
 	code += c.copySlots(callee, srcAddr, concreteSize)
+	if srcReg != nil {
+		c.freeTmpReg(srcReg)
+	}
 
 	// 4. Store data_ptr in interface value (second slot)
-	ifaceAddr := stripOuterBrackets(c.arch.VarAddr(varBlock))
 	code += utils.Format("mov " + dq + " [" + ifaceAddr + "+" + strconv.Itoa(ps) + "], " + callee)
 
 	// 5. Look up or register vtable and store vtable_ptr (first slot)
@@ -6289,6 +6402,9 @@ func (c *ECompiler) BoxInterface(varBlock *parser.VarBlock) string {
 	c.freeTmpReg(vreg)
 
 	code += utils.Format("; box " + concreteType.Type() + " → " + ifaceType.Type())
+	if ifaceReg != nil {
+		c.freeTmpReg(ifaceReg)
+	}
 	return code
 }
 
