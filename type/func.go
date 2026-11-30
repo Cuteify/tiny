@@ -42,3 +42,7 @@ func (f *FuncType) String() string {
 func (f *FuncType) Kind() string {
 	return "func"
 }
+
+func (f *FuncType) IsPointer() bool {
+	return true
+}
