@@ -254,6 +254,11 @@ func (exp *Expression) checkOp(p *Parser) bool {
 			return exp.checkUnary(p)
 		}
 	case ".":
+		// 方法调用 obj.method(...)：解析器产出 Dot{obj, Call(method)} 形态。
+		// 非名字链字段访问（ps[i].x、m[k].x）仍走 checkFieldAccess。
+		if exp.Right != nil && exp.Right.Var == nil && exp.Right.Call != nil && exp.Right.Call.Lit == nil && exp.Right.Call.NewType == nil {
+			return exp.checkMethodCallOnExpr(p)
+		}
 		// 非名字链的字段访问（ps[i].x、m[k].x）：名字链 a.b.c 由 ParseName
 		// 合成单个 VarBlock，不会走到这里。
 		return exp.checkFieldAccess(p)
@@ -710,6 +715,84 @@ func fieldBaseIndex(exp *Expression) *Expression {
 	return nil
 }
 
+// checkMethodCallOnExpr 处理表达式接收者的方法调用：obj.method(args)。
+// 解析器对非名字链方法调用产出 Dot{Left: obj, Right: Call(method)}。
+func (exp *Expression) checkMethodCallOnExpr(p *Parser) bool {
+	call := exp.Right.Call
+	if call == nil {
+		p.Error.MissError("Call Error", p.Lexer.Cursor, "invalid method call")
+		return false
+	}
+	if call.Func != nil {
+		return true
+	}
+	if !exp.Left.Check(p) {
+		return false
+	}
+	recvType := exp.Left.Type
+	if recvType == nil {
+		p.Error.MissError("Type Error", p.Lexer.Cursor, "method call receiver has no type")
+		return false
+	}
+
+	methodName := call.Name.Last()
+	candidates := methodCandidates(recvType, methodName)
+	if len(candidates) == 0 {
+		p.Error.MissError("Type Error", p.Lexer.Cursor, "no method '"+methodName+"' on type "+safeTypeName(recvType))
+		return false
+	}
+	receiverCandidates, staticCandidates := splitSelfReceiverCandidates(candidates)
+	base := make([]*ArgBlock, len(call.Args))
+	copy(base, call.Args)
+	receiverExp := exp.Left
+
+	// 接收者作为第一个参数显式传入（与 CallBlock.Check 一致）。
+	recvArg := &ArgBlock{Value: receiverExp, Type: receiverExp.Type, Name: NewName("__recv")}
+	call.Args = append([]*ArgBlock{recvArg}, base...)
+
+	// 检查实参
+	for _, a := range call.Args {
+		if a != nil && a.Value != nil {
+			a.Value.Check(p)
+		}
+	}
+
+	sel, compatible, ambiguous := selectMethodCandidates(call, receiverExp, receiverCandidates, staticCandidates, base)
+	if sel == nil {
+		if ambiguous {
+			p.Error.MissError("Call Error", p.Lexer.Cursor, "ambiguous method call '"+methodName+"'")
+			return false
+		}
+		if compatible == 0 {
+			p.Error.MissError("Call Error", p.Lexer.Cursor, "no matching method '"+methodName+"' with "+fmt.Sprint(len(base))+" arguments")
+			return false
+		}
+		p.Error.MissError("Call Error", p.Lexer.Cursor, "method '"+methodName+"' not resolved")
+		return false
+	}
+	call.Func = sel
+	if hasSelfReceiver(sel) {
+		applyReceiverConversion(call, sel, receiverExp)
+	}
+
+	// 返回类型
+	if nret := len(sel.Return); nret == 1 || (nret > 1 && exp.stmt) {
+		exp.Type = sel.Return[0]
+		if subst := call.typeSubst(); len(subst) > 0 {
+			if ret := typeSys.SubstituteTypeParams(exp.Type, subst); ret != nil {
+				exp.Type = ret
+			}
+		}
+	} else if len(sel.Return) == 0 && exp.stmt {
+		exp.Type = nil
+	} else {
+		p.Error.MissError("Type Error", p.Lexer.Cursor, "function call must return one value")
+		return false
+	}
+	exp.Right.Type = exp.Type
+	return true
+}
+
 // checkFieldAccess 检查非名字链的字段访问 expr.Left.field（ps[i].x / m[k].x）。
 // 名字链 a.b.c 在 ParseName 阶段已合成单个 VarBlock，不走这里。
 // 字段偏移/最终类型记录到最内层索引节点，代码生成算完元素地址后据此读字段；
@@ -729,8 +812,7 @@ func (exp *Expression) checkFieldAccess(p *Parser) bool {
 	}
 	base := fieldBaseIndex(exp.Left)
 	if base == nil {
-		p.Error.MissError("Type Error", p.Lexer.Cursor,
-			"field access on unsupported base expression")
+		p.Error.MissError("Type Error", p.Lexer.Cursor, "field access on unsupported base expression")
 		return false
 	}
 

@@ -14,6 +14,7 @@
 // 字符分类助手（isDigit/isSpaceByte/isIntDigit）已迁入 std:strings；
 // 关键字/分隔符表见 buf.cute。
 import "std:strings"
+import "../errors"
 
 // PREFETCH_CAP 预取 FIFO 队列的固定长度（8）。队列满时新 token 不入队。
 const PREFETCH_CAP: int = 24
@@ -37,6 +38,8 @@ type Lexer struct {
     Line: int    // 行号
     Col: int    // 列号
     Err: *error // 首个词法错误；一旦出错，next 恒返回 NONE
+    Reporter: *errors.Reporter
+    File: string
 
     // 内部扫描游标；宿主使用 Pos/Line/Col。
     pfPos: int
@@ -56,6 +59,8 @@ fn newLexer(text string) *Lexer {
     l.Pos = 0
     l.pfPos = 0
     l.pfCache = newRingBuffer(PREFETCH_CAP)
+    l.File = ""
+    l.Reporter = nil
     ret l
 }
 
@@ -277,6 +282,7 @@ fn Lexer.handleComment(&self, delimiter string) {
         ret
     }
     // 未闭合：消费到文件尾（行列随之推进）
+    self.report(errors.Level.ERROR, "E0003", "unterminated block comment")
     self.consume(tokenCoord(unsafe.cast[int](start), unsafe.cast[int](plen)))
 }
 
@@ -291,12 +297,13 @@ fn Lexer.handleString(&self, delimiter string) *Token {
     var i: uint = start + dl
     for ; i < plen; {
         if unsafe.cast[int](q) != 96 && unsafe.cast[int](text[i]) == 10 {
-            panic(delimiter + strings.fromByte(unsafe.cast[u8](text[i])))
+            self.report(errors.Level.PANIC, "E0002", "newline in string")
+            panic("unterminated string")
         }
         if unsafe.cast[int](text[i]) == unsafe.cast[int](q) {
             var str: string = text[start + dl:i]
             if unsafe.cast[int](q) == 39 && len(str) != 1 && !(len(str) >= 1 && unsafe.cast[int](str[0]) == 92) {
-                panic("")
+                self.report(errors.Level.ERROR, "E0001", "invalid char literal")
             }
             ret self.makeToken(&Token{Type: STRING, Value: str,
                 Pos: unsafe.cast[int](start), EndPos: unsafe.cast[int](i + dl)})
@@ -304,6 +311,7 @@ fn Lexer.handleString(&self, delimiter string) *Token {
         i = i + 1
     }
     // 未闭合：消费到文件尾
+    self.report(errors.Level.PANIC, "E0002", "unterminated string")
     self.consume(tokenCoord(unsafe.cast[int](start), unsafe.cast[int](plen)))
     var te: *Token = &Token{Type: NONE, Value: "", Line: self.pfLine, Col: self.pfCol}
     ret te
@@ -311,6 +319,9 @@ fn Lexer.handleString(&self, delimiter string) *Token {
 
 // Prefetch 预取
 fn Lexer.prefetch(&self) *Token {
+    if self.hasPanic() {
+        ret &Token{Type: NONE, Value: "", Line: self.pfLine, Col: self.pfCol}
+    }
     var plen: uint = len(self.Text)
 
     // 跳过空白（Go 参考 SkipSep 语义：只跳过空格/Tab）
@@ -419,6 +430,9 @@ fn Lexer.prefetch(&self) *Token {
 
 // next 返回下一个 token；缓存读穿或预取。
 fn Lexer.next(&self) *Token {
+    if self.hasPanic() {
+        ret &Token{Type: NONE, Value: "", Line: self.pfLine, Col: self.pfCol}
+    }
     if !self.pfCache.isEmpty() {
         var hit: *Token = self.pfCache.read()
         if unsafe.cast[uint](hit) != 0 {
@@ -440,21 +454,37 @@ fn Lexer.next(&self) *Token {
     ret tok
 }
 
-// Peek 返回下一个将消费的 token 而不消费它（幂等）：
-// 环有缓存则看环首；否则以 Prefetch() 扫描一个 token 入环后环首即它。
-fn Lexer.peek(&self) *Token {
-    if !self.pfCache.isEmpty() {
-        var t: *Token = self.pfCache.front()
-        if unsafe.cast[uint](t) != 0 {
-            ret t
-        }
+fn Lexer.setReporter(&self, r *errors.Reporter, file string) {
+    self.Reporter = r
+    self.File = file
+}
+
+fn Lexer.report(&self, level errors.Level, code string, detail string) {
+    var e: *error = new(error)
+    e.Pos = self.pfPos
+    e.Line = self.pfLine
+    e.Col = self.pfCol
+    e.Msg = code
+    if strings.len(detail) > 0 {
+        e.Msg = code + ": " + detail
     }
-    ret self.prefetch()
+    if unsafe.cast[uint](self.Err) == 0 {
+        self.Err = e
+    }
+    if unsafe.cast[uint](self.Reporter) != 0 {
+        self.Reporter.add(errors.byCode(level, code, self.File, self.pfLine, self.pfCol, self.pfPos, self.Reporter.Lang, self.Reporter.Catalog, detail))
+    }
+}
+
+fn Lexer.hasPanic(&self) bool {
+    if unsafe.cast[uint](self.Reporter) == 0 { ret false }
+    ret self.Reporter.HasPanic
 }
 
 fn Lexer.skipToken(&self, t:string) {
     var nt: *Token = self.next()
     if (nt.Type != KEYWORD && nt.Type != DELIMITER) || nt.Value != t {
+        self.report(errors.Level.PANIC, "E1001", "need '" + t + "', got '" + nt.string() + "'")
         panic("need token \"" + t + "\", but miss \""+nt.string()+"\"")
     }
 }
@@ -462,7 +492,7 @@ fn Lexer.skipToken(&self, t:string) {
 // SkipLineEnds 吃掉换行/回车 token（LF/CR）；分号留给 Expect 消费。
 fn Lexer.skipLineEnds(&self) {
     for ; ; {
-        var t: *Token = self.peek()
+        var t: *Token = self.prefetch()
         if !t.isLineEnd() {
             ret
         }
@@ -473,7 +503,7 @@ fn Lexer.skipLineEnds(&self) {
 // SkipTerminators 吃掉换行/回车/分号（语句边界容忍）。
 fn Lexer.skipTerminators(&self) {
     for ; ; {
-        var t: *Token = self.peek()
+        var t: *Token = self.prefetch()
         if !t.isSemiOrNewline() {
             ret
         }

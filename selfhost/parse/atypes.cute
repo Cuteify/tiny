@@ -1,0 +1,596 @@
+// atypes.cute —— Name/TypeRef 类型定义与辅助函数（同包优先加载）。
+import (
+    "std:strings"
+    "std:slices"
+    "../lexer"
+)
+
+// NamePart 表示 Name 中的一个部分。
+type NamePart struct {
+    Name: string
+    Slice: *NameSlice   // nil 表示非切片访问
+    IsPkgPath: bool
+}
+
+// NameSlice 表示切片信息。
+type NameSlice struct {
+    Start: *Expression
+    End: *Expression
+    Step: *Expression
+}
+
+// Name 表示一个完整的名称路径。
+type Name struct {
+    parts: []NamePart
+}
+
+fn newName(parts: []string) Name {
+    var n: Name
+    n.parts = []NamePart{}
+    var i: int = 0
+    var l: int = slices.len(&parts)
+    for i < l {
+        slices.push(&n.parts, NamePart{Name: parts[i]})
+        i = i + 1
+    }
+    ret n
+}
+
+fn Name.length(&self) int {
+    ret slices.len(&self.parts)
+}
+
+fn Name.isEmpty(&self) bool {
+    ret self.length() == 0
+}
+
+fn Name.isPath(&self) bool {
+    ret self.length() > 1
+}
+
+fn Name.last(&self) string {
+    var l: int = self.length()
+    if l == 0 { ret "" }
+    ret self.parts[l - 1].Name
+}
+
+fn Name.first(&self) string {
+    var l: int = self.length()
+    if l == 0 { ret "" }
+    if self.parts[0].IsPkgPath == false {
+        ret self.parts[0].Name
+    }
+    var out: string = ""
+    var i: int = 0
+    for i < l {
+        if self.parts[i].IsPkgPath == false {
+            break
+        }
+        if i > 0 {
+            out = out + "."
+        }
+        out = out + self.parts[i].Name
+        i = i + 1
+    }
+    ret out
+}
+
+fn NameSlice.string(&self) string {
+    var out: string = "["
+    if unsafe.cast[uint](self.Start) != 0 {
+        out = out + "<expr>"
+    }
+    if unsafe.cast[uint](self.End) != 0 || unsafe.cast[uint](self.Step) != 0 {
+        out = out + ":"
+        if unsafe.cast[uint](self.End) != 0 {
+            out = out + "<expr>"
+        }
+    }
+    if unsafe.cast[uint](self.Step) != 0 {
+        out = out + ":"
+        out = out + "<expr>"
+    }
+    out = out + "]"
+    ret out
+}
+
+fn Name.string(&self) string {
+    var out: string = ""
+    var i: int = 0
+    var l: int = self.length()
+    for i < l {
+        if i > 0 {
+            out = out + "."
+        }
+        var p: NamePart = self.parts[i]
+        if unsafe.cast[uint](p.Slice) != 0 {
+            out = out + p.Name + p.Slice.string()
+        } else {
+            out = out + p.Name
+        }
+        i = i + 1
+    }
+    ret out
+}
+
+fn Name.nasm(&self) string {
+    var raw: string = ""
+    var i: int = 0
+    var l: int = self.length()
+    for i < l {
+        if i > 0 { raw = raw + "." }
+        var p: NamePart = self.parts[i]
+        if unsafe.cast[uint](p.Slice) != 0 {
+            raw = raw + p.Name + p.Slice.string()
+        } else {
+            raw = raw + p.Name
+        }
+        i = i + 1
+    }
+    ret toNASMName(raw)
+}
+
+fn Name.path(&self) string {
+    var l: int = self.length()
+    if l <= 1 { ret "" }
+    var out: string = ""
+    var i: int = 0
+    for i < l - 1 {
+        if i > 0 { out = out + "." }
+        var p: NamePart = self.parts[i]
+        if unsafe.cast[uint](p.Slice) != 0 {
+            out = out + p.Name + p.Slice.string()
+        } else {
+            out = out + p.Name
+        }
+        i = i + 1
+    }
+    ret toNASMName(out)
+}
+
+fn Name.isPrivate(&self) bool {
+    var i: int = 0
+    var l: int = self.length()
+    for i < l {
+        var nm: string = self.parts[i].Name
+        if int(strings.len(nm)) > 0 && int(nm[0]) == 95 {
+            ret true
+        }
+        i = i + 1
+    }
+    ret false
+}
+
+fn Name.eq(&self, other: *Name) bool {
+    if unsafe.cast[uint](other) == 0 { ret false }
+    var l: int = self.length()
+    if l != other.length() { ret false }
+    var i: int = 0
+    for i < l {
+        if self.parts[i].Name != other.parts[i].Name { ret false }
+        var a: *NameSlice = self.parts[i].Slice
+        var b: *NameSlice = other.parts[i].Slice
+        if unsafe.cast[uint](a) == 0 && unsafe.cast[uint](b) != 0 { ret false }
+        if unsafe.cast[uint](a) != 0 && unsafe.cast[uint](b) == 0 { ret false }
+        i = i + 1
+    }
+    ret true
+}
+
+fn Name.match(&self, other: *Name) int {
+    if unsafe.cast[uint](other) == 0 { ret 0 }
+    var nl: int = self.length()
+    var ol: int = other.length()
+    if nl == 0 || ol == 0 { ret 0 }
+    var i: int = 0
+    for i < nl && i < ol {
+        if self.parts[i].Name != other.parts[i].Name {
+            ret i
+        }
+        i = i + 1
+    }
+    if nl == ol { ret nl }
+    ret i
+}
+
+fn Name.hasSlice(&self) bool {
+    var i: int = 0
+    var l: int = self.length()
+    for i < l {
+        if unsafe.cast[uint](self.parts[i].Slice) != 0 { ret true }
+        i = i + 1
+    }
+    ret false
+}
+
+fn Name.getSlice(&self, index: int) *NameSlice {
+    if index < 0 || index >= self.length() { ret nil }
+    ret self.parts[index].Slice
+}
+
+fn Name.setSlice(&self, index: int, start: *Expression, end: *Expression, step: *Expression) {
+    if index < 0 || index >= self.length() { ret }
+    self.parts[index].Slice = &NameSlice{Start: start, End: end, Step: step}
+}
+
+fn Name.check(&self) bool {
+    var ok: bool = !self.isEmpty()
+    var i: int = 0
+    var l: int = self.length()
+    for i < l {
+        var p: NamePart = self.parts[i]
+        var isPkg: bool = p.IsPkgPath || strings.contains(p.Name, "/")
+        if p.Name != "" {
+            if !isPkg {
+                ok = ok && checkName(p.Name)
+            }
+        }
+        if p.Name == "" {
+            ok = ok && unsafe.cast[uint](p.Slice) != 0
+        }
+        if unsafe.cast[uint](p.Slice) != 0 && p.Name == "" {
+            ok = false
+        }
+        i = i + 1
+    }
+    ret ok
+}
+
+fn Name.fork(&self) Name {
+    var nn: Name
+    nn.parts = []NamePart{}
+    var i: int = 0
+    var l: int = self.length()
+    for i < l {
+        var p: NamePart = self.parts[i]
+        slices.push(&nn.parts, NamePart{Name: p.Name, Slice: p.Slice, IsPkgPath: p.IsPkgPath})
+        i = i + 1
+    }
+    ret nn
+}
+
+fn Name.setPkgPath(&self, pkgPath: string) {
+    var newPart: NamePart = NamePart{Name: fixPathName(pkgPath), IsPkgPath: true}
+    var out: []NamePart = []NamePart{}
+    slices.push(&out, newPart)
+    var i: int = 0
+    var l: int = self.length()
+    for i < l {
+        slices.push(&out, self.parts[i])
+        i = i + 1
+    }
+    self.parts = out
+}
+
+fn Name.join(&self, other: []string) {
+    var i: int = 0
+    var l: int = slices.len(&other)
+    for i < l {
+        slices.push(&self.parts, NamePart{Name: other[i]})
+        i = i + 1
+    }
+}
+
+fn Name.forkJoin(&self, other: []string) Name {
+    var nn: Name = self.fork()
+    nn.join(other)
+    ret nn
+}
+
+fn Name.setFirst(&self, name: Name) {
+    if name.length() == 0 { ret }
+    var firstEnd: int = 0
+    var i: int = 0
+    var l: int = self.length()
+    for i < l {
+        if self.parts[i].IsPkgPath == false {
+            firstEnd = i
+            break
+        }
+        firstEnd = i + 1
+        i = i + 1
+    }
+    var newFirstEnd: int = 0
+    i = 0
+    l = name.length()
+    for i < l {
+        if name.parts[i].IsPkgPath == false {
+            newFirstEnd = i
+            break
+        }
+        newFirstEnd = i + 1
+        i = i + 1
+    }
+    var out: []NamePart = []NamePart{}
+    i = 0
+    for i < newFirstEnd {
+        slices.push(&out, name.parts[i])
+        i = i + 1
+    }
+    i = firstEnd
+    l = self.length()
+    for i < l {
+        slices.push(&out, self.parts[i])
+        i = i + 1
+    }
+    self.parts = out
+}
+
+fn checkName(name: string) bool {
+    var l: int = int(strings.len(name))
+    if l == 0 { ret false }
+    var c: int = int(name[0])
+    if !((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) {
+        ret false
+    }
+    var i: int = 1
+    for i < l {
+        c = int(name[i])
+        if !((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) {
+            ret false
+        }
+        i = i + 1
+    }
+    ret true
+}
+
+fn strSub(s: string, start: int, end: int) string {
+    var out: string = ""
+    var i: int = start
+    var l: int = int(strings.len(s))
+    if end > l { end = l }
+    for i < end {
+        out = out + strings.fromByte(u8(s[i]))
+        i = i + 1
+    }
+    ret out
+}
+
+fn fixPathName(path: string) string {
+    var out: string = ""
+    var i: int = 0
+    var l: int = int(strings.len(path))
+    for i < l {
+        var c: int = int(path[i])
+        if c == 92 || c == 58 || c == 32 {
+            c = 95
+        }
+        if c > 127 || c < 32 {
+            c = 95
+        }
+        out = out + strings.fromByte(u8(c))
+        i = i + 1
+    }
+    ret out
+}
+
+fn toNASMName(name: string) string {
+    if name == "main" { ret name }
+    var result: string = name
+    var isSystemPkg: bool = strings.contains(name, "/pkg/") || strings.contains(name, "\\pkg\\")
+    if isSystemPkg {
+        var pkgIndex: int = strings.lastIndex(name, "/pkg/")
+        if pkgIndex == -1 {
+            pkgIndex = strings.lastIndex(name, "\\pkg\\")
+        }
+        if pkgIndex != -1 {
+            result = "std_" + strSub(name, pkgIndex + 5, int(strings.len(name)))
+        }
+    }
+    ret sanitizeNASMName(result)
+}
+
+fn sanitizeNASMName(name: string) string {
+    var result: string = ""
+    var i: int = 0
+    var l: int = int(strings.len(name))
+    for i < l {
+        var c: int = int(name[i])
+        if (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95 {
+            result = result + strings.fromByte(u8(c))
+        } else if c == 47 || c == 92 || c == 46 || c == 45 {
+            result = result + "_"
+        } else {
+            result = result + "_u" + strings.itoa(c)
+        }
+        i = i + 1
+    }
+    for strings.contains(result, "__") {
+        result = strings.replaceAll(result, "__", "_")
+    }
+    if int(strings.len(result)) > 0 {
+        var c0: int = int(result[0])
+        if c0 >= 48 && c0 <= 57 {
+            result = "_" + result
+        }
+    }
+    ret result
+}
+
+fn isKeywordNameToken(t: *lexer.Token) bool {
+    if unsafe.cast[uint](t) == 0 { ret false }
+    if t.Type == lexer.KEYWORD {
+        switch t.Value {
+            case "var", "const", "let", "fn", "type", "struct", "interface", "enum", "import", "build", "if", "else", "for", "while", "switch", "case", "default", "ret", "return", "break", "continue", "defer", "true", "false", "nil", "self", "map", "range":
+                ret true
+            default:
+                ret false
+        }
+    }
+    ret false
+}
+
+// ParseName 解析名称（从 Go parser/name.go 移植，适配 selfhost lexer）。
+// wait=true 时跳过空白/分号/换行直到找到名称起点。
+fn Parser.parseName(&self, wait: bool) Name {
+    var name: Name
+    name.parts = []NamePart{}
+
+    if wait {
+        var t: *lexer.Token = self.Lexer.prefetch()
+        for t.Type != lexer.NAME {
+            if t.Type == lexer.NONE {
+                panic("need name")
+            }
+            self.Lexer.next()
+            t = self.Lexer.prefetch()
+        }
+    }
+
+    var tok: *lexer.Token = self.Lexer.next()
+    if tok.Type != lexer.NAME {
+        panic("need name")
+    }
+    slices.push(&name.parts, NamePart{Name: tok.Value})
+
+    for self.Lexer.prefetch().is(lexer.DELIMITER, ".") {
+        self.Lexer.next()
+        tok = self.Lexer.next()
+        if tok.Type != lexer.NAME {
+            panic("need name after '.'")
+        }
+        slices.push(&name.parts, NamePart{Name: tok.Value})
+    }
+
+    ret name
+}
+
+// parseNameSlice 解析名称中的切片部分 [start:end:step]（从 Go 移植，适配 selfhost lexer）。
+fn Parser.parseNameSlice(&self) *NameSlice {
+    var token: *lexer.Token = self.Lexer.next()
+    if !token.is(lexer.DELIMITER, "[") {
+        ret nil
+    }
+
+    var slice: *NameSlice = &NameSlice{}
+    var state: int = 0 // 0=start, 1=end, 2=step
+    var bracketDepth: int = 1
+    var startCoord: *lexer.Coord = self.Lexer.savePos()
+
+    for bracketDepth > 0 {
+        token = self.Lexer.next()
+        if unsafe.cast[uint](token) == 0 || token.Type == lexer.NONE {
+            panic("expected ']'")
+        }
+
+        if token.Type == lexer.DELIMITER {
+            if token.Value == "[" {
+                bracketDepth = bracketDepth + 1
+                continue
+            }
+            if token.Value == "]" {
+                bracketDepth = bracketDepth - 1
+                if bracketDepth == 0 {
+                    if startCoord.Pos < token.Pos {
+                        self.Lexer.setPos(startCoord)
+                        var exp: *Expression = self.parseExp(token.Pos)
+                        if unsafe.cast[uint](exp) != 0 {
+                            if state == 0 { slice.Start = exp }
+                            if state == 1 { slice.End = exp }
+                            if state == 2 { slice.Step = exp }
+                        }
+                        self.Lexer.setPos(lexer.coordFromTokenEnd(token))
+                    }
+                    ret slice
+                }
+                continue
+            }
+            if token.Value == ":" && bracketDepth == 1 {
+                if startCoord.Pos < token.Pos {
+                    self.Lexer.setPos(startCoord)
+                    var exp: *Expression = self.parseExp(token.Pos)
+                    if unsafe.cast[uint](exp) != 0 {
+                        if state == 0 { slice.Start = exp }
+                        if state == 1 { slice.End = exp }
+                        if state == 2 { slice.Step = exp }
+                    }
+                    self.Lexer.setPos(lexer.coordFromTokenEnd(token))
+                }
+                state = state + 1
+                if state > 2 {
+                    panic("too many ':' in index")
+                }
+                startCoord = self.Lexer.savePos()
+                continue
+            }
+        }
+    }
+
+    ret slice
+}
+
+// TypeRefKind 表示类型引用的种类。
+enum TypeRefKind {
+    TypeRefNamed
+    TypeRefPointer
+    TypeRefSlice
+    TypeRefArray
+    TypeRefMap
+    TypeRefFunc
+}
+
+// TypeRef 表示一个类型引用（支持泛型和嵌套）。
+type TypeRef struct {
+    kind: TypeRefKind
+    name: Name              // named: 基础名称（可含包路径/点路径）
+    genericArgs: []*TypeRef // named: 泛型实参 Box[T, U]
+    elem: *TypeRef          // pointer/slice/array: 元素类型
+    arrayLen: int           // array: [N]T
+    mapKey: *TypeRef        // map[K]V
+    mapVal: *TypeRef        // map[K]V
+    fnArgs: []*TypeRef      // fn(T1,T2)R
+    fnRet: []*TypeRef       // fn 返回值（支持多返回/单返回）
+}
+
+fn TypeRef.string(&self) string {
+    if unsafe.cast[uint](self) == 0 { ret "" }
+    switch self.kind {
+    case TypeRefPointer:
+        ret "*" + self.elem.string()
+    case TypeRefSlice:
+        ret "[]" + self.elem.string()
+    case TypeRefArray:
+        ret "[" + strings.itoa(self.arrayLen) + "]" + self.elem.string()
+    case TypeRefMap:
+        ret "map[" + self.mapKey.string() + "]" + self.mapVal.string()
+    case TypeRefFunc:
+        var out: string = "fn("
+        var i: int = 0
+        var l: int = slices.len(&self.fnArgs)
+        for i < l {
+            if i > 0 { out = out + "," }
+            out = out + self.fnArgs[i].string()
+            i = i + 1
+        }
+        out = out + ")"
+        var rl: int = slices.len(&self.fnRet)
+        if rl == 1 {
+            out = out + " " + self.fnRet[0].string()
+        } else if rl > 1 {
+            out = out + " ("
+            i = 0
+            for i < rl {
+                if i > 0 { out = out + "," }
+                out = out + self.fnRet[i].string()
+                i = i + 1
+            }
+            out = out + ")"
+        }
+        ret out
+    default:
+        var out: string = self.name.string()
+        var gl: int = slices.len(&self.genericArgs)
+        if gl > 0 {
+            out = out + "["
+            var i: int = 0
+            for i < gl {
+                if i > 0 { out = out + "," }
+                out = out + self.genericArgs[i].string()
+                i = i + 1
+            }
+            out = out + "]"
+        }
+        ret out
+    }
+}
+

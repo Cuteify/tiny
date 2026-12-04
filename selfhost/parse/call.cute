@@ -1,0 +1,69 @@
+import (
+    "std:slices"
+    "../lexer"
+)
+
+// Arg 函数参数结构体
+type Arg struct {
+    name: string
+    typ: *TypeRef
+    defaultVal: *Expression
+    val: *Expression
+}
+
+type CallBlock struct {
+    name: Name
+    args: []*Arg
+    Define: *FnBlock
+}
+
+fn CallBlock.parseArgs(&self, p:*Parser) {
+    self.args = []*Arg{}
+    p.Lexer.skipToken("(")
+
+    var t: *lexer.Token = p.Lexer.prefetch()
+    if t.is(lexer.DELIMITER, ")") {
+        p.Lexer.next()
+        ret
+    }
+
+    for true {
+        var e: *Expression = p.parseExp(-1)
+        var a: *Arg = &Arg{val: e}
+        slices.push(&self.args, a)
+
+        var sep: *lexer.Token = p.Lexer.prefetch()
+        if sep.is(lexer.DELIMITER, ",") {
+            p.Lexer.next()
+            var next: *lexer.Token = p.Lexer.prefetch()
+            if next.is(lexer.DELIMITER, ")") {
+                p.Lexer.next()
+                break
+            }
+            continue
+        }
+        if sep.is(lexer.DELIMITER, ")") {
+            p.Lexer.next()
+            break
+        }
+        panic("need ',' or ')'")
+    }
+}
+
+fn CallBlock.parseWithName(&self, p:*Parser, name: Name) {
+    self.name = name
+    var tok: *lexer.Token = p.Lexer.prefetch()
+    if tok.is(lexer.DELIMITER, "(") {
+        self.parseArgs(p)
+    }
+    var n: *Node = &Node{Value:self}
+    p.ThisBlock.addChild(n)
+}
+
+fn CallBlock.parse(&self, p:*Parser) {
+    var name: Name = p.parseName(false)
+    if name.isEmpty() {
+        panic("function need name")
+    }
+    self.parseWithName(p, name)
+}

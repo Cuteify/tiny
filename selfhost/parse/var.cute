@@ -1,0 +1,118 @@
+import (
+    "std:slices"
+    "../lexer"
+)
+
+// VarBlock 描述变量声明/定义/赋值。
+type VarBlock struct {
+    names: []Name
+    typ: *TypeRef
+    value: *Expression
+    isConst: bool
+    isDefine: bool
+    isInitialized: bool
+}
+
+fn VarBlock.parseBody(&self, p: *Parser, hasKeyword: bool) {
+    var tok: *lexer.Token = p.Lexer.prefetch()
+    // 类型注解: var x: T
+    if tok.is(lexer.DELIMITER, ":") {
+        if !hasKeyword {
+            panic("var parse error")
+        }
+        p.Lexer.next() // consume ':'
+        self.typ = p.parseTypeRef()
+        tok = p.Lexer.prefetch()
+    }
+
+    if tok.Type != lexer.DELIMITER {
+        panic("var parse error")
+    }
+
+    switch tok.Value {
+        case "=", ":=":
+            self.isDefine = true
+        case "++", "--":
+        case "+=", "-=", "*=", "/=", "^=", "|=", "&=", "%=":
+        default:
+            panic("var parse error")
+    }
+    p.Lexer.next() // consume operator
+
+    // 计算表达式结束位置
+    var stopPos: int = p.Lexer.Pos
+    for true {
+        var pt: *lexer.Token = p.Lexer.prefetch()
+        if pt.Type == lexer.NONE || pt.isSemiOrNewline() {
+            stopPos = pt.Pos
+            break
+        }
+        p.Lexer.next()
+        stopPos = p.Lexer.Pos
+    }
+
+    self.value = p.parseExp(stopPos)
+
+    var node: *Node = &Node{Value:self}
+    p.ThisBlock.addChild(node)
+}
+
+fn VarBlock.parseNames(&self, p: *Parser) bool {
+    var hasKeyword: bool = false
+    var tok: *lexer.Token = p.Lexer.prefetch()
+    if tok.Type == lexer.KEYWORD {
+        switch tok.Value {
+            case "var":
+                p.Lexer.next()
+                hasKeyword = true
+                self.isDefine = true
+            case "const":
+                p.Lexer.next()
+                hasKeyword = true
+                self.isDefine = true
+                self.isConst = true
+            case "let":
+                p.Lexer.next()
+                hasKeyword = true
+                self.isDefine = true
+            default:
+                panic("var parse error")
+        }
+    }
+
+    for true {
+        var nt: *lexer.Token = p.Lexer.prefetch()
+        if nt.isSemiOrNewline() || nt.Type == lexer.NONE {
+            panic("var parse error")
+        }
+        var n: Name = p.parseName(false)
+        slices.push(&self.names, n)
+        var sep: *lexer.Token = p.Lexer.prefetch()
+        if sep.is(lexer.DELIMITER, ",") {
+            p.Lexer.next()
+            continue
+        }
+        break
+    }
+    ret hasKeyword
+}
+
+fn VarBlock.parse(&self, p: *Parser) {
+    self.names = []Name{}
+    var hasKeyword: bool = self.parseNames(p)
+    self.parseBody(p, hasKeyword)
+}
+
+fn VarBlock.parseWithFirstName(&self, p: *Parser, first: Name) {
+    self.names = []Name{}
+    slices.push(&self.names, first)
+    // 继续解析更多左值 a, b = ...
+    var sep: *lexer.Token = p.Lexer.prefetch()
+    for sep.is(lexer.DELIMITER, ",") {
+        p.Lexer.next()
+        var n: Name = p.parseName(false)
+        slices.push(&self.names, n)
+        sep = p.Lexer.prefetch()
+    }
+    self.parseBody(p, false)
+}

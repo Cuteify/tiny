@@ -294,6 +294,9 @@ func (v *VarBlock) ParseNameVar(p *Parser, code lexer.Token, stopCursor int) {
 		v.IsDefine = true
 		if v.Type == nil && v.Value != nil && v.Value.Type != nil {
 			v.Type = v.Value.Type
+			if typeSys.IsDeferred(v.Type) {
+				v.Unresolved = true
+			}
 		}
 		return
 	case "=":
@@ -701,35 +704,33 @@ func (v *VarBlock) Check(p *Parser) bool {
 	// 延迟绑定只在“类型注解被 defer”的路径上处理；没有注解
 	// （Type=nil）时回落到原路径——会再调一遍 ParseDefine，
 	// 让包合并后重新查找 owner/MultiTypes。
-	if v.Unresolved {
-		if _, ok := v.Type.(*typeSys.DeferredType); !ok {
-			// 没有 deferred marker：走原路径（仍 use-branch 的 else）
-		} else if rt := reResolveDeferredType(p, v.Type); rt != nil {
+	if v.Unresolved || typeSys.IsDeferred(v.Type) || typeContainsDeferred(v.Type) {
+		if rt := reResolveDeferredType(p, v.Type); rt != nil && rt != v.Type {
 			v.Type = rt
-			v.Unresolved = false
-		} else if !ParsePhase && p.MergeRound >= 49 {
-			// 延迟绑定实在没解析到：此时位置已丢失（跨文件回填），
-			// 用 deferred 原文报错——用户能定位到是哪片文本。
-			dtype := ""
-			if v.Type != nil {
-				dtype = v.Type.String()
+			if !typeSys.IsDeferred(v.Type) && !typeContainsDeferred(v.Type) {
+				v.Unresolved = false
 			}
-			if dtype == "" {
-				dtype = "?"
-			}
-			var names string
-			for _, mn := range v.MultiNames {
-				if names != "" {
-					names += ","
+		} else if typeSys.IsDeferred(v.Type) || typeContainsDeferred(v.Type) {
+			if !ParsePhase && p.MergeRound >= 49 {
+				dtype := ""
+				if v.Type != nil {
+					dtype = v.Type.String()
 				}
-				names += mn.String()
+				if dtype == "" {
+					dtype = "?"
+				}
+				var names string
+				for _, mn := range v.MultiNames {
+					if names != "" {
+						names += ","
+					}
+					names += mn.String()
+				}
+				p.Error.MissError("Syntax Error", p.Lexer.Cursor,
+					"need type '"+dtype+"' (forward reference after full package merge; var "+v.Name.String()+" multiNames="+names+" value-nil="+fmt.Sprintf("%v", v.Value == nil)+")")
+			} else {
+				return true
 			}
-			p.Error.MissError("Syntax Error", p.Lexer.Cursor,
-				"need type '"+dtype+"' (forward reference after full package merge; var "+v.Name.String()+" multiNames="+names+" value-nil="+fmt.Sprintf("%v", v.Value == nil)+")")
-		} else {
-			// 还没合并过、或仍查不到：保持未检查，等下一轮重试
-			_ = rt
-			return true
 		}
 	}
 	if v.IsDefine {
@@ -817,4 +818,26 @@ func (v *VarBlock) Check(p *Parser) bool {
 		}
 	}
 	return true
+}
+
+func typeContainsDeferred(t typeSys.Type) bool {
+	if t == nil {
+		return false
+	}
+	if typeSys.IsDeferred(t) {
+		return true
+	}
+	switch wt := t.(type) {
+	case *typeSys.RType:
+		if wt.IsPointer() {
+			return typeContainsDeferred(wt.Elem())
+		}
+	case *typeSys.ListType:
+		return typeContainsDeferred(wt.Elem())
+	case *typeSys.ArrayType:
+		return typeContainsDeferred(wt.Elem())
+	case *typeSys.MapType:
+		return typeContainsDeferred(wt.Key()) || typeContainsDeferred(wt.Elem())
+	}
+	return false
 }

@@ -1,0 +1,46 @@
+type IfBlock struct {
+    cond:*Expression
+    elses:[]*ElseBlock
+}
+
+type ElseBlock struct {
+    cond:*Expression
+}
+
+fn IfBlock.parse(&self, p:*Parser) {
+    // 消费if关键字
+    p.Lexer.skipToken("if")
+
+    stopPos := 0
+    bracketCount := 0
+
+    var tok: *lexer.Token
+
+    // 找到 {
+    for bracketCount != 0 || stopPos == 0 {
+        tok = p.Lexer.prefetch()
+        if tok.isSemiOrNewline() {
+            panic("if condition parse error")
+        }
+        switch tok.Value {
+            case "(":
+                bracketCount++
+            case ")":
+                bracketCount--
+            case "{":
+                if bracketCount == 0 {
+                    stopPos = tok.Pos
+                }
+        }
+    }
+
+    self.cond = p.parseExp(stopPos)
+
+    // 消费}
+    p.Lexer.skipToken("{")
+
+    // 插入并切换到当前块
+    n := &Node{Value:self}
+    p.ThisBlock.addChild(n)
+    p.ThisBlock = n
+}

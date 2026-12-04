@@ -2302,8 +2302,7 @@
   "retOwned": false,
   "retEscape": 0,
   "retKind": 0,
-  "callsAny": null,
-  "hasHeapAllocs": true
+  "callsAny": null
 }
 == /home/gx/Desktop/______/tiny/pkg/slices.remove
 {
@@ -3721,6 +3720,498 @@
   "callsAny": null,
   "hasHeapAllocs": true
 }
+== /home/gx/Desktop/______/tiny/selfhost/errors.Catalog.message
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.Catalog.message",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "retAliasMask": 2,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.Reporter.add
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.Reporter.add",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.Reporter.error
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.Reporter.error",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 2,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 6,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.Reporter.formatAll
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.Reporter.formatAll",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.Reporter.note
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.Reporter.note",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 2,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 6,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.Reporter.panic
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.Reporter.panic",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 2,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 6,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.Reporter.warning
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.Reporter.warning",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 2,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 6,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.byCode
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.byCode",
+  "params": [
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 2,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 7,
+      "mode": 4,
+      "escape": 1
+    },
+    {
+      "index": 8,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.formatByCode
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.formatByCode",
+  "params": [
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 2,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 7,
+      "mode": 4,
+      "escape": 1
+    },
+    {
+      "index": 8,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.formatPos
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.formatPos",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.isSpaceByte
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.isSpaceByte",
+  "params": null,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.langName
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.langName",
+  "params": null,
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.levelName
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.levelName",
+  "params": null,
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.loadCatalog
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.loadCatalog",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.loadLocale
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.loadLocale",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.localeDefaultUnknown
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.localeDefaultUnknown",
+  "params": null,
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.lookupInText
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.lookupInText",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.makeDiag
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.makeDiag",
+  "params": [
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 2,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 6,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.makePos
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.makePos",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.messageFromCatalog
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.messageFromCatalog",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 1
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.newReporter
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.newReporter",
+  "params": [
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.readFile
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.readFile",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.render
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.render",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.subStr
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.subStr",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/errors.trimAsciiSpaces
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/errors.trimAsciiSpaces",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.consume
 {
   "name": "/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.consume",
@@ -3799,6 +4290,21 @@
   "callsAny": null,
   "hasHeapAllocs": true
 }
+== /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.hasPanic
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.hasPanic",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.makeToken
 {
   "name": "/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.makeToken",
@@ -3836,22 +4342,6 @@
   "callsAny": null,
   "hasHeapAllocs": true
 }
-== /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
-{
-  "name": "/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek",
-  "params": [
-    {
-      "index": 0,
-      "mode": 4,
-      "escape": 2
-    }
-  ],
-  "retOwned": true,
-  "retEscape": 1,
-  "retKind": 4,
-  "callsAny": null,
-  "hasHeapAllocs": true
-}
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.prefetch
 {
   "name": "/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.prefetch",
@@ -3865,6 +4355,53 @@
   "retOwned": true,
   "retEscape": 1,
   "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.report
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.report",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 2,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 3,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.restorePfPos
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.restorePfPos",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
   "callsAny": null,
   "hasHeapAllocs": true
 }
@@ -3929,6 +4466,31 @@
       "index": 0,
       "mode": 0,
       "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.setReporter
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.setReporter",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 2,
+      "mode": 4,
+      "escape": 2
     }
   ],
   "retOwned": false,
@@ -4229,7 +4791,7 @@
   "name": "/home/gx/Desktop/______/tiny/selfhost/lexer.delimTable",
   "params": null,
   "retOwned": true,
-  "retEscape": 1,
+  "retEscape": 3,
   "retKind": 4,
   "callsAny": null,
   "hasGlobalOwnStore": true,
@@ -4250,21 +4812,6 @@
   "retKind": 1,
   "callsAny": null,
   "hasHeapAllocs": true
-}
-== /home/gx/Desktop/______/tiny/selfhost/lexer.freeToken
-{
-  "name": "/home/gx/Desktop/______/tiny/selfhost/lexer.freeToken",
-  "params": [
-    {
-      "index": 0,
-      "mode": 0,
-      "escape": 0
-    }
-  ],
-  "retOwned": false,
-  "retEscape": 0,
-  "retKind": 0,
-  "callsAny": null
 }
 == /home/gx/Desktop/______/tiny/selfhost/lexer.isDelimiter
 {
@@ -4303,7 +4850,7 @@
   "name": "/home/gx/Desktop/______/tiny/selfhost/lexer.kwTable",
   "params": null,
   "retOwned": true,
-  "retEscape": 1,
+  "retEscape": 3,
   "retKind": 4,
   "callsAny": null,
   "hasGlobalOwnStore": true,
@@ -4377,6 +4924,89 @@
   "callsAny": null,
   "hasHeapAllocs": true
 }
+== /home/gx/Desktop/______/tiny/selfhost/parse.CallBlock.parse
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.CallBlock.parse",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.CallBlock.parseArgs
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.CallBlock.parseArgs",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.CallBlock.parseWithName
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.CallBlock.parseWithName",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Expression.attach
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Expression.attach",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
 == /home/gx/Desktop/______/tiny/selfhost/parse.FnBlock.parse
 {
   "name": "/home/gx/Desktop/______/tiny/selfhost/parse.FnBlock.parse",
@@ -4388,8 +5018,8 @@
     },
     {
       "index": 1,
-      "mode": 0,
-      "escape": 0
+      "mode": 4,
+      "escape": 2
     }
   ],
   "retOwned": false,
@@ -4409,8 +5039,461 @@
     },
     {
       "index": 1,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.IfBlock.parse
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.IfBlock.parse",
+  "params": [
+    {
+      "index": 0,
       "mode": 0,
       "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.check
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.check",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.eq
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.eq",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.first
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.first",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 3,
+  "retKind": 4,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.fork
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.fork",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.forkJoin
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.forkJoin",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.getSlice
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.getSlice",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 3,
+  "retKind": 4,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.hasSlice
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.hasSlice",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.isEmpty
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.isEmpty",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.isPath
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.isPath",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.isPrivate
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.isPrivate",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.join
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.join",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.last
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.last",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 3,
+  "retKind": 4,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.length
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.length",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.match
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.match",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.nasm
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.nasm",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.path
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.path",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.setFirst
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.setFirst",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.setPkgPath
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.setPkgPath",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 1,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.setSlice
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.setSlice",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 2,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 3,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 4,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.string
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.string",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.NameSlice.string
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.NameSlice.string",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Node.addChild
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Node.addChild",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Node.addChildToSlice
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Node.addChildToSlice",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 1,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 2,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Node.replace
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Node.replace",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
     }
   ],
   "retOwned": false,
@@ -4425,8 +5508,8 @@
   "params": [
     {
       "index": 0,
-      "mode": 0,
-      "escape": 0
+      "mode": 4,
+      "escape": 2
     }
   ],
   "retOwned": false,
@@ -4435,9 +5518,83 @@
   "callsAny": null,
   "hasHeapAllocs": true
 }
-== /home/gx/Desktop/______/tiny/selfhost/parse.newParser
+== /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseCallArgs
 {
-  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.newParser",
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseCallArgs",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExp
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExp",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExpFromName
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExpFromName",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExpLoop
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExpLoop",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 2,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 3,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 3,
+  "retKind": 4,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseFuncTypeRef
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseFuncTypeRef",
   "params": [
     {
       "index": 0,
@@ -4450,6 +5607,578 @@
   "retKind": 1,
   "callsAny": null,
   "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseGenericTypeArgs
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseGenericTypeArgs",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseName
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseName",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseNameSlice
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseNameSlice",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Parser.report
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Parser.report",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 2,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 3,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.Parser.setReporter
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Parser.setReporter",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 2,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.VarBlock.parse
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.VarBlock.parse",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.VarBlock.parseBody
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.VarBlock.parseBody",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.VarBlock.parseNames
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.VarBlock.parseNames",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.VarBlock.parseWithFirstName
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.VarBlock.parseWithFirstName",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.attachOrRootInline
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.attachOrRootInline",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 2,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.checkName
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.checkName",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.errorDiag
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.errorDiag",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 2,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.fatalDiag
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.fatalDiag",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    },
+    {
+      "index": 2,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.fixPathName
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.fixPathName",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.infix
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.infix",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "retBorrowMask": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.isBinaryDelim
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.isBinaryDelim",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.isExprStop
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.isExprStop",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.isKeywordNameToken
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.isKeywordNameToken",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.isOp
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.isOp",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.isUnaryDelim
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.isUnaryDelim",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.mkOp
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.mkOp",
+  "params": null,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.newCallExpr
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.newCallExpr",
+  "params": [
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.newLeafNum
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.newLeafNum",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.newLeafVar
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.newLeafVar",
+  "params": null,
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.newName
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.newName",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.newNode
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.newNode",
+  "params": null,
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.newParser
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.newParser",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.sanitizeNASMName
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.sanitizeNASMName",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.strSub
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.strSub",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.toNASMName
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.toNASMName",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "retAliasMask": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.unaryName
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.unaryName",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "callsAny": null
 }
 == /home/gx/Desktop/______/tiny/selfhost/testutil.arg1
 {

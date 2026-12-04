@@ -16,12 +16,11 @@ import (
 )
 
 // parseStructLiteral 尝试把 P{field: expr, ...} 解析为等价的 new(P, ...) 调用。
-// 若 name 不是已知结构体类型，返回 nil（调用者回退到普通变量引用/表达式）。
+// 若 name 已解析为非结构体类型，返回 nil（调用者回退到普通变量引用/表达式）。
+// 若 name 暂时无法解析（同包前向引用/循环依赖），但语法是 NAME{...}，
+// 则解析为 deferred struct literal，待 Check 时回填为实际结构体类型。
 func (p *Parser) parseStructLiteral(name Name) *Expression {
 	st := lookupStructTypeByName(p, name)
-	if st == nil {
-		return nil
-	}
 
 	saved := p.Lexer.Cursor
 	open := p.Lexer.Next()
@@ -29,7 +28,66 @@ func (p *Parser) parseStructLiteral(name Name) *Expression {
 		p.Lexer.SetCursor(saved)
 		return nil
 	}
-	return structLiteralFromType(p, st)
+	p.Lexer.SetCursor(saved)
+
+	if isKnownNonStructType(p, name) {
+		return nil
+	}
+	if !looksLikeStructLitBody(p, saved) {
+		return nil
+	}
+
+	if st != nil {
+		// Re-consume '{' for structLiteralFromType.
+		p.Lexer.SetCursor(saved)
+		open = p.Lexer.Next()
+		if open.Type != lexer.SEPARATOR || open.Value != "{" {
+			p.Lexer.SetCursor(saved)
+			return nil
+		}
+		return structLiteralFromType(p, st)
+	}
+
+	// Unknown type at parse time. Parse as deferred struct literal to support forward refs/cycles.
+	p.Lexer.SetCursor(saved)
+	return p.parseDeferredStructLiteral(name)
+}
+
+func looksLikeStructLitBody(p *Parser, braceCursor int) bool {
+	saved := p.Lexer.Cursor
+	p.Lexer.SetCursor(braceCursor)
+	open := p.Lexer.Next()
+	if open.Type != lexer.SEPARATOR || open.Value != "{" {
+		p.Lexer.SetCursor(saved)
+		return false
+	}
+	for {
+		tok := p.Lexer.Next()
+		if tok.IsEmpty() {
+			p.Lexer.SetCursor(saved)
+			return false
+		}
+		if tok.Type == lexer.SEPARATOR {
+			switch tok.Value {
+			case "}", "\n", "\r", ";", ",":
+				if tok.Value == "}" {
+					p.Lexer.SetCursor(saved)
+					return true
+				}
+				continue
+			default:
+				p.Lexer.SetCursor(saved)
+				return false
+			}
+		}
+		if tok.Type != lexer.NAME && !isKeywordNameToken(tok.Type) {
+			p.Lexer.SetCursor(saved)
+			return false
+		}
+		colon := p.Lexer.Next()
+		p.Lexer.SetCursor(saved)
+		return colon.Type == lexer.SEPARATOR && colon.Value == ":"
+	}
 }
 
 // tryParseGenericStructLiteral 尝试解析泛型结构体字面量 Box[T]{...}。
@@ -63,6 +121,58 @@ func (p *Parser) tryParseGenericStructLiteral(name Name) *Expression {
 		return nil
 	}
 	return structLiteralFromType(p, st)
+}
+
+// parseDeferredStructLiteral parses P{field: expr, ...} when P is not yet resolved.
+// It creates a new(P, ...) call with named args and DeferredType markers; Check lowers it later.
+func (p *Parser) parseDeferredStructLiteral(name Name) *Expression {
+	saved := p.Lexer.Cursor
+	open := p.Lexer.Next()
+	if open.Type != lexer.SEPARATOR || open.Value != "{" {
+		p.Lexer.SetCursor(saved)
+		return nil
+	}
+
+	pairs := map[string]*Expression{}
+	for {
+		token := p.Lexer.Next()
+		if token.IsEmpty() {
+			p.Error.MissError("Struct Error", p.Lexer.Cursor, "unexpected EOF in struct literal")
+		}
+		if token.Type == lexer.SEPARATOR {
+			switch token.Value {
+			case "}":
+				goto done
+			case "\n", "\r", ";", ",":
+				continue
+			default:
+				p.Error.MissError("Struct Error", token.Cursor, "expected field name in struct literal, got '"+token.Value+"'")
+			}
+		}
+		if token.Type != lexer.NAME && !isKeywordNameToken(token.Type) {
+			p.Error.MissError("Struct Error", token.Cursor, "expected field name in struct literal")
+		}
+		fieldName := token.Value
+		colon := p.Lexer.Next()
+		if colon.Type != lexer.SEPARATOR || colon.Value != ":" {
+			p.Error.MissError("Struct Error", colon.Cursor, "expected ':' after field name '"+fieldName+"' in struct literal")
+		}
+		value := parseFieldValue(p)
+		if value == nil {
+			p.Error.MissError("Struct Error", p.Lexer.Cursor, "expected value for field '"+fieldName+"' in struct literal")
+		}
+		pairs[fieldName] = value
+	}
+done:
+
+	dt := typeSys.NewDeferredType(name.String(), saved, p.Error.Path)
+	callBlock := &CallBlock{Name: NewName("new"), NewType: dt, Lit: dt}
+	for fname, v := range pairs {
+		arg := &ArgBlock{Value: v, Name: NewName(fname), Type: v.Type}
+		callBlock.Args = append(callBlock.Args, arg)
+	}
+	exp := &Expression{Call: callBlock, Type: dt}
+	return exp
 }
 
 // structLiteralFromType 解析结构体字面量字段并构造对应的 new(T, ...) 调用。
@@ -161,6 +271,36 @@ func lookupStructTypeByName(p *Parser, name Name) *typeSys.StructType {
 		}
 	}
 	return nil
+}
+
+func isKnownNonStructType(p *Parser, name Name) bool {
+	// If it resolves as a var/func/arg, it's definitely not a struct literal type.
+	if res := p.Find(name, FindTypeVar|FindTypeFunc|FindTypeArg); len(res) > 0 {
+		return true
+	}
+	results := p.Find(name, FindTypeType)
+	for _, r := range results {
+		if r.Value == nil {
+			continue
+		}
+		switch v := r.Value.(type) {
+		case *typeSys.StructType:
+			return false
+		case *TypeBlock:
+			if _, ok := v.Type().(*typeSys.StructType); ok {
+				return false
+			}
+			return true
+		case typeSys.Type:
+			if _, ok := v.(*typeSys.StructType); ok {
+				return false
+			}
+			return true
+		default:
+			return true
+		}
+	}
+	return false
 }
 
 // parseFieldValue 解析字段值，遇到顶层 ',' 或 '}' 停止。

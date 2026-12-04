@@ -1,0 +1,13 @@
+import "../../selfhost/parse"
+import "../../selfhost/lexer"
+import "std:console"
+import "std:memory"
+
+fn main() int {
+    var src: string = "foo(1, 2 + 3)"
+    var lex: *lexer.Lexer = lexer.newLexer(src)
+    var p: *parse.Parser = parse.newParser(lex)
+    var e: *parse.Expression = p.parseExp(-1)
+    console.println(parse.infix(e))
+    ret 0
+}

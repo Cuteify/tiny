@@ -3,7 +3,7 @@ import (
     "../lexer"
 )
 
-// Expression 表示表达式AST节点（当前仅数字表达式/计算）
+// Expression 表示表达式AST节点（当前仅数字表达式/计算与基本调用）
 type Expression struct {
     op: string          // 运算符（运算符节点非空）
     val: string         // 叶子文本
@@ -14,6 +14,10 @@ type Expression struct {
     father: *Expression // 父节点
 
     num: f64
+
+    // 变量/调用
+    name: Name
+    callArgs: []*Expression
 }
 
 enum ExpKind {
@@ -21,6 +25,8 @@ enum ExpKind {
     ExprNum
     ExprBinOp
     ExprUnaryOp
+    ExprVar
+    ExprCall
 }
 
 type snap struct {
@@ -69,7 +75,7 @@ var ops: map[string]opInfo = map[string]opInfo{
 }
 
 fn isOp(n: *Expression) bool {
-    if unsafe.cast[uint](n) == 0 {
+    if n == nil {
         ret false
     }
     ret n.kind == ExprBinOp || n.kind == ExprUnaryOp
@@ -103,12 +109,12 @@ fn isBinaryDelim(v: string) bool {
 }
 
 fn Expression.attach(&self, n: *Expression) {
-    if unsafe.cast[uint](self) == 0 {
+    if self == nil {
         ret
     }
-    if isOp(self) && unsafe.cast[uint](self.right) == 0 {
+    if isOp(self) && self.right == nil {
         self.right = n
-        if unsafe.cast[uint](n) != 0 {
+        if n != nil {
             n.father = self
         }
     }
@@ -116,7 +122,7 @@ fn Expression.attach(&self, n: *Expression) {
 
 fn attachOrRootInline(root: *Expression, top: *Expression, n: *Expression) snap {
     var out: snap
-    if unsafe.cast[uint](top) != 0 && isOp(top) && unsafe.cast[uint](top.right) == 0 {
+    if top != nil && isOp(top) && top.right == nil {
         top.attach(n)
         if isOp(n) {
             out.r = root
@@ -140,6 +146,23 @@ fn newLeafNum(tok: *lexer.Token) *Expression {
     ret e
 }
 
+fn newLeafVar(name: Name) *Expression {
+    var e: *Expression = new(Expression)
+    e.kind = ExprVar
+    e.name = name
+    e.val = name.string()
+    ret e
+}
+
+fn newCallExpr(name: Name, args: []*Expression) *Expression {
+    var e: *Expression = new(Expression)
+    e.kind = ExprCall
+    e.name = name
+    e.callArgs = args
+    e.val = name.string()
+    ret e
+}
+
 fn isExprStop(tok: *lexer.Token) bool {
     if unsafe.cast[uint](tok) == 0 { ret true }
     if tok.Type == lexer.NONE { ret true }
@@ -155,17 +178,36 @@ fn isExprStop(tok: *lexer.Token) bool {
 }
 
 // parseExp: 原本 Pratt 逻辑（root/top + attach + 右脊爬升 + 括号栈）
-// 当前只处理数字与计算。
-fn Parser.parseExp(&self) *Expression {
-    var root: *Expression = nil
-    var top: *Expression = nil
+// stopPos >= 0 时，到达该字节位置即停止（用于调用参数解析）。
+fn Parser.parseExp(&self, stopPos: int) *Expression {
+    ret self.parseExpLoop(stopPos, nil, nil, true)
+}
+
+fn Parser.parseExpFromName(&self, name: Name, stopPos: int) *Expression {
+    var nodeName: *Expression = nil
+    var lp: *lexer.Token = self.Lexer.prefetch()
+    if lp.is(lexer.DELIMITER, "(") {
+        var args: []*Expression = self.parseCallArgs()
+        nodeName = newCallExpr(name, args)
+    } else {
+        nodeName = newLeafVar(name)
+    }
+    ret self.parseExpLoop(stopPos, nodeName, nodeName, false)
+}
+
+fn Parser.parseExpLoop(&self, stopPos: int, root0: *Expression, top0: *Expression, expect0: bool) *Expression {
+    var root: *Expression = root0
+    var top: *Expression = top0
     var stack: []snap = []snap{}
-    var expectOperand: bool = true
+    var expectOperand: bool = expect0
     var done: bool = false
 
     for !done {
-        var tok: *lexer.Token = self.Lexer.peek()
-        if isExprStop(tok) {
+        var tok: *lexer.Token = self.Lexer.prefetch()
+        if stopPos >= 0 && tok.Pos >= stopPos {
+            done = true
+        }
+        if !done && isExprStop(tok) {
             done = true
         }
         if done { break }
@@ -178,6 +220,26 @@ fn Parser.parseExp(&self) *Expression {
             root = __ar.r
             top = __ar.t
             expectOperand = false
+
+        case lexer.NAME:
+            if !expectOperand {
+                done = true
+            } else {
+                var name: Name = self.parseName(false)
+                var nodeName: *Expression = nil
+                var lp: *lexer.Token = self.Lexer.prefetch()
+                if lp.is(lexer.DELIMITER, "(") {
+                    var args: []*Expression = self.parseCallArgs()
+                    nodeName = newCallExpr(name, args)
+                } else {
+                    nodeName = newLeafVar(name)
+                }
+
+                var __arN: snap = attachOrRootInline(root, top, nodeName)
+                root = __arN.r
+                top = __arN.t
+                expectOperand = false
+            }
 
         case lexer.DELIMITER:
             var v: string = tok.Value
@@ -210,7 +272,7 @@ fn Parser.parseExp(&self) *Expression {
                 var node: *Expression = new(Expression)
                 node.kind = ExprUnaryOp
                 node.op = op
-                if unsafe.cast[uint](top) != 0 && isOp(top) && unsafe.cast[uint](top.right) == 0 {
+                if top != nil && isOp(top) && top.right == nil {
                     top.right = node
                     node.father = top
                     top = node
@@ -226,7 +288,7 @@ fn Parser.parseExp(&self) *Expression {
                     var info2: opInfo = ops[v]
                     self.Lexer.next()
 
-                    for unsafe.cast[uint](top) != 0 && isOp(top) {
+                    for top != nil && isOp(top) {
                         var ti: opInfo = ops[top.op]
                         var pop: bool = false
                         if ti.prec > info2.prec { pop = true }
@@ -238,12 +300,12 @@ fn Parser.parseExp(&self) *Expression {
                     var node2: *Expression = new(Expression)
                     node2.kind = ExprBinOp
                     node2.op = v
-                    if unsafe.cast[uint](top) != 0 && isOp(top) && unsafe.cast[uint](top.right) == 0 {
+                    if top != nil && isOp(top) && top.right == nil {
                         top.right = node2
                         node2.father = top
                     } else {
                         node2.left = root
-                        if unsafe.cast[uint](root) != 0 { root.father = node2 }
+                        if root != nil { root.father = node2 }
                         root = node2
                     }
                     top = node2
@@ -260,7 +322,7 @@ fn Parser.parseExp(&self) *Expression {
 }
 
 fn infix(n: *Expression) string {
-    if unsafe.cast[uint](n) == 0 { ret "" }
+    if n == nil { ret "" }
     if n.kind == ExprUnaryOp {
         ret n.op + "(" + infix(n.right) + ")"
     }
@@ -269,4 +331,40 @@ fn infix(n: *Expression) string {
     }
     if n.kind == ExprNum { ret n.val }
     ret n.val
+}
+
+// parseCallArgs 解析函数调用参数 (exp, exp, ...)，消费括号。
+fn Parser.parseCallArgs(&self) []*Expression {
+    var args: []*Expression = []*Expression{}
+    var open: *lexer.Token = self.Lexer.next()
+    if !open.is(lexer.DELIMITER, "(") {
+        panic("need '('")
+    }
+    var t: *lexer.Token = self.Lexer.prefetch()
+    if t.is(lexer.DELIMITER, ")") {
+        self.Lexer.next()
+        ret args
+    }
+    for true {
+        var e: *Expression = self.parseExp(-1)
+        if unsafe.cast[uint](e) != 0 {
+            slices.push(&args, e)
+        }
+        var sep: *lexer.Token = self.Lexer.prefetch()
+        if sep.is(lexer.DELIMITER, ",") {
+            self.Lexer.next()
+            var next: *lexer.Token = self.Lexer.prefetch()
+            if next.is(lexer.DELIMITER, ")") {
+                self.Lexer.next()
+                break
+            }
+            continue
+        }
+        if sep.is(lexer.DELIMITER, ")") {
+            self.Lexer.next()
+            break
+        }
+        panic("need ',' or ')'")
+    }
+    ret args
 }

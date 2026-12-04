@@ -111,7 +111,7 @@ func fixPkgNamePaths(n *parser.Node, pkg *packageFmt.Info) {
 	case *parser.CallBlock:
 		if v.Name.IsPath() {
 			fixNamePath(&v.Name, pkg)
-		} else if v.Func == nil {
+		} else if v.Func == nil && !isBuiltinCallName(v.Name.String()) && v.NewType == nil && v.Lit == nil && v.ConvertType == nil {
 			v.Name.SetPkgPath(pkg.Path)
 		}
 		for _, arg := range v.Args {
@@ -158,6 +158,16 @@ func fixPkgNamePaths(n *parser.Node, pkg *packageFmt.Info) {
 	}
 }
 
+func isBuiltinCallName(name string) bool {
+	switch name {
+	case "new", "make", "len", "cap", "append", "copy", "delete", "sizeof", "panic", "print", "println", "newRC",
+		"int", "uint", "i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "byte", "f32", "f64",
+		"int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64", "string", "bool", "uintptr", "rune":
+		return true
+	}
+	return false
+}
+
 // fixExpNamePaths 递归修复表达式树中的跨包调用/变量名
 func fixExpNamePaths(exp *parser.Expression, pkg *packageFmt.Info) {
 	if exp == nil {
@@ -166,7 +176,7 @@ func fixExpNamePaths(exp *parser.Expression, pkg *packageFmt.Info) {
 	if exp.Call != nil {
 		if exp.Call.Name.IsPath() {
 			fixNamePath(&exp.Call.Name, pkg)
-		} else if exp.Call.Func == nil {
+		} else if exp.Call.Func == nil && !isBuiltinCallName(exp.Call.Name.String()) && exp.Call.NewType == nil && exp.Call.Lit == nil && exp.Call.ConvertType == nil {
 			exp.Call.Name.SetPkgPath(pkg.Path)
 		}
 		for _, arg := range exp.Call.Args {

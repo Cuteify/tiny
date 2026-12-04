@@ -385,11 +385,87 @@ var pathBuiltinCalls = map[string]bool{
 }
 
 // Check 检查函数调用的参数数量和类型是否匹配
+func (c *CallBlock) resolveDeferredTypes(p *Parser) {
+	if c.NewType != nil {
+		if _, ok := c.NewType.(*typeSys.DeferredType); ok {
+			if rt := reResolveDeferredType(p, c.NewType); rt != nil {
+				c.NewType = rt
+			}
+		} else if rt := reResolveDeferredType(p, c.NewType); rt != nil && rt != c.NewType {
+			c.NewType = rt
+		}
+	}
+	for i, t := range c.NewTypes {
+		if t == nil {
+			continue
+		}
+		if _, ok := t.(*typeSys.DeferredType); ok {
+			if rt := reResolveDeferredType(p, t); rt != nil {
+				c.NewTypes[i] = rt
+			}
+		} else if rt := reResolveDeferredType(p, t); rt != nil && rt != t {
+			c.NewTypes[i] = rt
+		}
+	}
+	// Deferred struct literal: Lit holds a DeferredType until the struct type is known.
+	// Once resolved, lower named field args to positional args in declaration order.
+	if c.Lit != nil {
+		if _, ok := c.Lit.(*typeSys.DeferredType); ok {
+			rt := reResolveDeferredType(p, c.Lit)
+			if st, ok := rt.(*typeSys.StructType); ok {
+				c.lowerDeferredStructLit(p, st)
+			}
+		}
+	}
+}
+
+func (c *CallBlock) lowerDeferredStructLit(p *Parser, st *typeSys.StructType) {
+	// Build field name -> arg map from named args.
+	pairs := map[string]*ArgBlock{}
+	for _, arg := range c.Args {
+		if arg == nil || arg.Name.IsEmpty() {
+			continue
+		}
+		pairs[arg.Name.String()] = arg
+	}
+	// Validate unknown fields.
+	for name := range pairs {
+		found := false
+		for i := range st.StructFields {
+			if st.StructFields[i].Name == name {
+				found = true
+				break
+			}
+		}
+		if !found {
+			p.Error.MissError("Struct Error", p.Lexer.Cursor, "unknown field '"+name+"' in struct literal")
+		}
+	}
+	// Reorder to struct field declaration order, only provided fields.
+	ordered := make([]*ArgBlock, 0, len(pairs))
+	for i := range st.StructFields {
+		f := st.StructFields[i]
+		if f.IsAnon {
+			if _, ok := pairs[f.ParentName]; ok {
+				p.Error.MissError("Struct Error", p.Lexer.Cursor, "anonymous embedded field '"+f.ParentName+"' cannot be initialized in struct literal")
+			}
+			continue
+		}
+		if arg, ok := pairs[f.Name]; ok {
+			ordered = append(ordered, arg)
+		}
+	}
+	c.Args = ordered
+	c.NewType = st
+	c.Lit = st
+}
+
 func (c *CallBlock) Check(p *Parser) bool {
 	if c.Name.IsEmpty() {
 		p.Error.MissError("Call Error", p.Lexer.Cursor, "function name is empty")
 		return false
 	}
+	c.resolveDeferredTypes(p)
 
 	if c.checkBuiltin(p) {
 		return true
@@ -819,17 +895,24 @@ func (c *CallBlock) checkConvertBuiltin(p *Parser, name string) bool {
 	}
 	arg := c.Args[0].Value
 	if !arg.Check(p) {
-		return false
+		// Arg check failed; keep as conversion to avoid cascading "not found function".
+		c.ConvertType = target
+		c.Func = &FuncBlock{Return: []typeSys.Type{target}}
+		return true
 	}
 	src := arg.Type
 	if src == nil {
 		// 跨文件/跨包类型尚未解析：留待合并后的 Check 重试。
-		return false
+		c.ConvertType = target
+		c.Func = &FuncBlock{Return: []typeSys.Type{target}}
+		return true
 	}
 	if !isNumericConvertSource(src) {
 		p.Error.MissError("Type Error", p.Lexer.Cursor,
 			"cannot convert "+safeTypeName(src)+" to "+targetName)
-		return false
+		c.ConvertType = target
+		c.Func = &FuncBlock{Return: []typeSys.Type{target}}
+		return true
 	}
 	// 32 位后端暂不支持浮点转换与 64 位标量转换：显式报错，避免生成错误代码。
 	if typeSys.TargetPointerSize == 4 {
@@ -856,20 +939,40 @@ func (c *CallBlock) checkBuiltin(p *Parser) bool {
 	// 结构体字面量的 lowering：标记 Lit（codegen 还走 new(P,...) 堆分配，
 	// 把 *T 落到结果寄存器），但语义类型是值 P（checkCall 会读回 st）。
 	if c.Lit != nil {
-		st, ok := c.Lit.(*typeSys.StructType)
-		if !ok {
-			p.Error.MissError("Type Error", p.Lexer.Cursor, "struct literal marker must be a struct type")
-			return false
-		}
-		c.Func = &FuncBlock{
-			Return: []typeSys.Type{typeSys.MakePointer(st)},
-		}
-		for _, arg := range c.Args {
-			if arg != nil && arg.Value != nil {
-				arg.Value.Check(p)
+		if dt, ok := c.Lit.(*typeSys.DeferredType); ok {
+			if rt := reResolveDeferredType(p, dt); rt != nil {
+				if st, ok := rt.(*typeSys.StructType); ok {
+					c.lowerDeferredStructLit(p, st)
+				}
 			}
 		}
-		return true
+		if st, ok := c.Lit.(*typeSys.StructType); ok {
+			c.Func = &FuncBlock{
+				Return: []typeSys.Type{typeSys.MakePointer(st)},
+			}
+			for _, arg := range c.Args {
+				if arg != nil && arg.Value != nil {
+					arg.Value.Check(p)
+				}
+			}
+			return true
+		}
+		if _, ok := c.Lit.(*typeSys.DeferredType); ok {
+			// Still unresolved forward ref; keep as deferred for next check round.
+			ret := c.NewType
+			if ret == nil {
+				ret = c.Lit
+			}
+			c.Func = &FuncBlock{Return: []typeSys.Type{ret}}
+			for _, arg := range c.Args {
+				if arg != nil && arg.Value != nil {
+					arg.Value.Check(p)
+				}
+			}
+			return true
+		}
+		p.Error.MissError("Type Error", p.Lexer.Cursor, "struct literal marker must be a struct type")
+		return false
 	}
 	if name == "unsafe.cast" {
 		// 类型重解释（位模式，非数值转换）。unsafe.cast[T](v)：

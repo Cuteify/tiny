@@ -1,0 +1,364 @@
+// errors.cute - 统一诊断/报错包（支持多语言，本地化消息从文件加载）。
+//
+// 目标：为 selfhost 各阶段（lexer/parser/...）提供一致的诊断结构、
+// 错误码与多语言消息渲染；消息文本不内嵌在代码中，而是从本地化文件加载。
+import (
+    "std:strings"
+    "std:slices"
+    "std:memory"
+    "std:syscall"
+)
+
+// Lang 诊断语言。
+enum Lang : int {
+    EN = 0
+    ZH = 1
+}
+
+// Level 诊断级别。
+enum Level : int {
+    ERROR = 0
+    WARNING = 1
+    NOTE = 2
+    PANIC = 3
+}
+
+// Pos 源码位置（Line/Col 为 1-based，Offset 为字节偏移）。
+type Pos struct {
+    File: string
+    Line: int
+    Col: int
+    Offset: int
+}
+
+// Diag 一条诊断信息。
+type Diag struct {
+    Level: Level
+    Code: string
+    File: string
+    Line: int
+    Col: int
+    Offset: int
+    Message: string
+}
+
+// Catalog 某个语言的消息目录（保留原始文本，查询时扫描，避免 []string 存储问题）。
+type Catalog struct {
+    Lang: Lang
+    Text: string
+    Ok: bool
+}
+
+// Reporter 诊断收集器。
+type Reporter struct {
+    Lang: Lang
+    Catalog: *Catalog
+    Diags: []*Diag
+    HasError: bool
+    HasPanic: bool
+}
+
+fn newReporter(lang Lang, cat *Catalog) *Reporter {
+    var r: *Reporter = new(Reporter)
+    r.Lang = lang
+    r.Catalog = cat
+    r.Diags = []*Diag{}
+    r.HasError = false
+    r.HasPanic = false
+    ret r
+}
+
+fn makePos(file string, line int, col int, offset int) *Pos {
+    var p: *Pos = new(Pos)
+    p.File = file
+    p.Line = line
+    p.Col = col
+    p.Offset = offset
+    ret p
+}
+
+fn langName(lang Lang) string {
+    if lang == Lang.ZH { ret "zh" }
+    ret "en"
+}
+
+fn levelName(level Level, lang Lang) string {
+    if lang == Lang.ZH {
+        if level == Level.ERROR { ret "错误" }
+        if level == Level.WARNING { ret "警告" }
+        if level == Level.NOTE { ret "提示" }
+        if level == Level.PANIC { ret "致命" }
+        ret "诊断"
+    }
+    if level == Level.ERROR { ret "error" }
+    if level == Level.WARNING { ret "warning" }
+    if level == Level.NOTE { ret "note" }
+    if level == Level.PANIC { ret "panic" }
+    ret "diag"
+}
+
+fn isSpaceByte(b u8) bool {
+    ret b == 32 || b == 9 || b == 13
+}
+
+// FileText 文件读取结果。
+type FileText struct {
+    Text: string
+    Ok: bool
+}
+
+fn subStr(s string, start int, end int) string {
+    var out: string = ""
+    var i: int = start
+    var l: int = int(strings.len(s))
+    if end > l { end = l }
+    for i < end {
+        out = out + strings.fromByte(u8(s[i]))
+        i = i + 1
+    }
+    ret out
+}
+
+// readFile 读入文本文件；失败返回 Ok=false。
+
+fn readFile(path string) *FileText {
+    var r: *FileText = new(FileText)
+    r.Text = ""
+    r.Ok = false
+
+    var cpath: ptr = strings.toCstring(path)
+    var rawfd: u64 = syscall.syscall64(2, cpath, 0, 0, 0, 0)
+    memory.free(cpath)
+    if rawfd > 9223372036854775807 {
+        ret r
+    }
+    var fd: i32 = unsafe.cast[i32](rawfd)
+    var buf: ptr = memory.malloc(65536)
+    var pos: uint = 0
+    for ; pos < 65536; {
+        var n: i32 = syscall.read(fd, buf + pos, 65536 - pos)
+        if n <= 0 {
+            break
+        }
+        pos = pos + unsafe.cast[uint](n)
+    }
+    syscall.close(fd)
+    var dst: ptr = memory.malloc(pos)
+    if pos > 0 {
+        memory.memcpy(dst, buf, pos)
+    }
+    memory.free(buf)
+    r.Text = strings.view(dst, pos, pos)
+    r.Ok = true
+    ret r
+}
+
+fn trimAsciiSpaces(s string) string {
+    var l: int = int(strings.len(s))
+    var i: int = 0
+    for i < l {
+        var b: u8 = u8(s[i])
+        if !isSpaceByte(b) { break }
+        i = i + 1
+    }
+    var j: int = l
+    for j > i {
+        var b2: u8 = u8(s[j - 1])
+        if !isSpaceByte(b2) { break }
+        j = j - 1
+    }
+    ret subStr(s, i, j)
+}
+
+// loadCatalog 从本地化文件加载消息目录。
+fn loadCatalog(path string, lang Lang) *Catalog {
+    var cat: *Catalog = new(Catalog)
+    cat.Lang = lang
+    cat.Text = ""
+    cat.Ok = false
+    var ft: *FileText = readFile(path)
+    if !ft.Ok {
+        ret cat
+    }
+    cat.Text = ft.Text
+    cat.Ok = true
+    ret cat
+}
+
+// loadLocale 从目录加载指定语言：<dir>/<lang>.messages。
+fn loadLocale(dir string, lang Lang) *Catalog {
+    var p: string = dir
+    if strings.len(p) > 0 {
+        var last: u8 = u8(p[int(strings.len(p)) - 1])
+        if last != 47 {
+            p = p + "/"
+        }
+    }
+    p = p + langName(lang) + ".messages"
+    ret loadCatalog(p, lang)
+}
+
+fn lookupInText(text string, code string) string {
+    var n: int = int(strings.len(text))
+    var i: int = 0
+    for i < n {
+        var lineStart: int = i
+        for i < n {
+            var b: u8 = u8(text[i])
+            if b == 10 { break }
+            i = i + 1
+        }
+        var lineEnd: int = i
+        if i < n { i = i + 1 }
+
+        if lineEnd > lineStart {
+            var last: u8 = u8(text[lineEnd - 1])
+            if last == 13 { lineEnd = lineEnd - 1 }
+        }
+        if lineEnd <= lineStart { continue }
+
+        var first: u8 = u8(text[lineStart])
+        if first == 35 { continue }
+
+        var eq: int = -1
+        var k: int = lineStart
+        for k < lineEnd {
+            if u8(text[k]) == 61 {
+                eq = k
+                break
+            }
+            k = k + 1
+        }
+        if eq < 0 { continue }
+
+        var key: string = trimAsciiSpaces(subStr(text, lineStart, eq))
+        if key == code {
+            ret subStr(text, eq + 1, lineEnd)
+        }
+    }
+    ret ""
+}
+
+fn Catalog.message(&self, code string) string {
+    var m: string = lookupInText(self.Text, code)
+    if strings.len(m) > 0 {
+        ret m
+    }
+    var u: string = lookupInText(self.Text, "UNKNOWN")
+    if strings.len(u) > 0 {
+        ret u
+    }
+    ret code
+}
+
+fn localeDefaultUnknown(lang Lang) string {
+    // 仅在未加载到本地化文件时使用的最小兜底。
+    if lang == Lang.ZH { ret "未知错误" }
+    ret "unknown error"
+}
+
+fn messageFromCatalog(cat *Catalog, code string, lang Lang) string {
+    if unsafe.cast[uint](cat) == 0 {
+        ret localeDefaultUnknown(lang)
+    }
+    if !cat.Ok || strings.len(cat.Text) == 0 {
+        ret localeDefaultUnknown(lang)
+    }
+    ret cat.message(code)
+}
+
+// formatPos 将位置格式化为 file:line:col。
+fn formatPos(file string, line int, col int) string {
+    var p: string = ""
+    if strings.len(file) > 0 {
+        p = file + ":"
+    }
+    p = p + strings.itoa(line) + ":" + strings.itoa(col)
+    ret p
+}
+
+fn makeDiag(level Level, code string, file string, line int, col int, offset int, msg string) *Diag {
+    var d: *Diag = new(Diag)
+    d.Level = level
+    d.Code = code
+    d.File = file
+    d.Line = line
+    d.Col = col
+    d.Offset = offset
+    d.Message = msg
+    ret d
+}
+
+// byCode 用错误码创建诊断（消息优先从 catalog 取）。
+fn byCode(level Level, code string, file string, line int, col int, offset int, lang Lang, cat *Catalog, detail string) *Diag {
+    var m: string = messageFromCatalog(cat, code, lang)
+    if strings.len(detail) > 0 {
+        m = m + ": " + detail
+    }
+    ret makeDiag(level, code, file, line, col, offset, m)
+}
+
+fn render(diag *Diag, lang Lang) string {
+    var out: string = ""
+    var p: string = formatPos(diag.File, diag.Line, diag.Col)
+    if strings.len(p) > 0 {
+        out = p + " "
+    }
+    out = out + levelName(diag.Level, lang)
+    if strings.len(diag.Code) > 0 {
+        out = out + "[" + diag.Code + "]"
+    }
+    out = out + ": " + diag.Message
+    out = out + " (offset " + strings.itoa(diag.Offset) + ")"
+    ret out
+}
+
+fn Reporter.add(&self, diag *Diag) {
+    slices.push(&self.Diags, diag)
+    if diag.Level == Level.ERROR || diag.Level == Level.PANIC {
+        self.HasError = true
+    }
+    if diag.Level == Level.PANIC {
+        self.HasPanic = true
+    }
+}
+
+fn Reporter.error(&self, code string, file string, line int, col int, offset int, detail string) {
+    var d: *Diag = byCode(Level.ERROR, code, file, line, col, offset, self.Lang, self.Catalog, detail)
+    self.add(d)
+}
+
+fn Reporter.warning(&self, code string, file string, line int, col int, offset int, detail string) {
+    var d: *Diag = byCode(Level.WARNING, code, file, line, col, offset, self.Lang, self.Catalog, detail)
+    self.add(d)
+}
+
+fn Reporter.note(&self, code string, file string, line int, col int, offset int, detail string) {
+    var d: *Diag = byCode(Level.NOTE, code, file, line, col, offset, self.Lang, self.Catalog, detail)
+    self.add(d)
+}
+
+fn Reporter.panic(&self, code string, file string, line int, col int, offset int, detail string) {
+    var d: *Diag = byCode(Level.PANIC, code, file, line, col, offset, self.Lang, self.Catalog, detail)
+    self.add(d)
+}
+
+fn Reporter.formatAll(&self) string {
+    var out: string = ""
+    var i: int = 0
+    var n: int = len(self.Diags)
+    for i < n {
+        if i > 0 {
+            out = out + "\n"
+        }
+        out = out + render(self.Diags[i], self.Lang)
+        i = i + 1
+    }
+    ret out
+}
+
+// formatByCode 便捷函数：按代码和语言直接生成一条格式化诊断。
+fn formatByCode(level Level, code string, file string, line int, col int, offset int, lang Lang, cat *Catalog, detail string) string {
+    var d: *Diag = byCode(level, code, file, line, col, offset, lang, cat, detail)
+    ret render(d, lang)
+}

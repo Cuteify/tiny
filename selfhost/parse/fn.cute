@@ -3,36 +3,33 @@ import (
     "std:slices"
     "../lexer"
 )
+
 type FnBlock struct {
-    name:string
-    args:[]*Arg
+    name: Name
+    args: []*Arg
 }
-
-// Arg 函数参数结构体
-type Arg struct {
-	name       :string         // 参数名
-	typ       :string // 参数类型
-	defaultVal    :*Expression  // 默认值表达式
-}
-
 
 fn FnBlock.parse(&self, p:*Parser) {
-    // 消费fn关键字
-    
     p.Lexer.skipToken("fn")
 
-    // 获取函数名称
-    tok := p.Lexer.next()
-    if tok.Type != lexer.NAME {
+    self.name = p.parseName(false)
+    if self.name.isEmpty() {
         panic("function need name")
     }
-    
-    self.name = tok.Value
 
-    // 处理泛型
-    tok = p.Lexer.prefetch()
+    // 处理泛型（暂略，消费掉 [ ... ]）
+    var tok: *lexer.Token = p.Lexer.prefetch()
     if tok.is(lexer.DELIMITER, "[") {
-        // TODO:
+        var depth: int = 0
+        for true {
+            var t: *lexer.Token = p.Lexer.next()
+            if t.is(lexer.DELIMITER, "[") { depth = depth + 1 }
+            if t.is(lexer.DELIMITER, "]") {
+                depth = depth - 1
+                if depth == 0 { break }
+            }
+            if t.Type == lexer.NONE { panic("unexpected EOF in generic params") }
+        }
         tok = p.Lexer.prefetch()
     }
 
@@ -41,86 +38,92 @@ fn FnBlock.parse(&self, p:*Parser) {
         self.parseArgs(p)
     }
 
-    console.print("Parse Function：" + self.name + ", Args:")
-    for i:=0; i < slices.len(&self.args); i++ {
-        a := self.args[i]
-        console.print(a.name + "[" + a.typ + "] ")
+    // 插入并切换到当前块
+    var n: *Node = &Node{Value:self}
+    p.ThisBlock.addChild(n)
+    p.ThisBlock = n
+
+    console.print("Parse Function：" + self.name.string() + ", Args:")
+    var i: int = 0
+    var l: int = slices.len(&self.args)
+    for i < l {
+        var a: *Arg = self.args[i]
+        var ts: string = ""
+        if unsafe.cast[uint](a.typ) != 0 { ts = a.typ.string() }
+        console.print(a.name + "[" + ts + "] ")
+        i = i + 1
     }
     console.println("")
 }
 
 fn FnBlock.parseArgs(&self, p:*Parser) {
-    // 初始哈
     self.args = []*Arg{}
-
-    // 跳过开始的(
     p.Lexer.skipToken("(")
-	bracketCount := 1
 
-    var tok: *lexer.Token
+    var tok: *lexer.Token = p.Lexer.prefetch()
+    if tok.is(lexer.DELIMITER, ")") {
+        p.Lexer.next()
+        ret
+    }
 
-    // 处理第一个参数
+    // 第一个参数名
     tok = p.Lexer.next()
     if tok.Type != lexer.NAME {
-        if tok.is(lexer.DELIMITER, ")") {
-            ret
-        } else {
-            panic("故障")
-        }
+        if tok.is(lexer.DELIMITER, ")") { ret }
+        panic("arg need name")
     }
-    newArg := &Arg{name: tok.Value}
-    slices.push(&self.args, newArg)
+    var firstArg: *Arg = &Arg{name: tok.Value}
+    slices.push(&self.args, firstArg)
 
-    // 处理剩余部分
+    var bracketCount: int = 1
     for bracketCount != 0 {
         tok = p.Lexer.next()
-        if tok.isSemiOrNewline() {
-            panic("故障！")
+        if tok.isSemiOrNewline() || tok.Type == lexer.NONE {
+            panic("unexpected end in fn args")
         }
         switch tok.Value {
             case "(":
-                bracketCount++
+                bracketCount = bracketCount + 1
             case ")":
-                bracketCount--
+                bracketCount = bracketCount - 1
+                if bracketCount == 0 { break }
             case ",":
-                tok = p.Lexer.next()
-                if tok.Type != lexer.NAME {
-                    panic("故障")
+                var nt: *lexer.Token = p.Lexer.next()
+                if nt.Type != lexer.NAME {
+                    panic("arg need name")
                 }
-                newArg := &Arg{name: tok.Value}
-                slices.push(&self.args, newArg)
+                var na: *Arg = &Arg{name: nt.Value}
+                slices.push(&self.args, na)
             case ":":
-                tok = p.Lexer.next()
-                if tok.Value == "*" {
-                    // TODO:
-                    continue
+                // 解析类型引用
+                var tr: *TypeRef = p.parseTypeRef()
+                if unsafe.cast[uint](tr) == 0 {
+                    panic("arg need type")
                 }
-                if tok.Type != lexer.NAME {
-                    panic("故障")
-                }
-
-                // 反向遍历args，找到最后一个 typ == "" 的参数
-                for i := slices.len(&self.args) - 1; i >= 0; i-- {
-                    a := self.args[i]
-                    if a.typ != "" {
-                        break
-                    }
-                    a.typ = tok.Value
+                // 反向填充未标注类型的参数
+                var i: int = slices.len(&self.args) - 1
+                for i >= 0 {
+                    var a: *Arg = self.args[i]
+                    if unsafe.cast[uint](a.typ) != 0 { break }
+                    a.typ = tr
+                    i = i - 1
                 }
         }
     }
 
     // 检查不完善的部分
-    var err:bool
-    for i := slices.len(&self.args) - 1; i >= 0; i-- {
-        a := self.args[i]
-        if a.typ != "" {
-            break
+    var err: bool = false
+    var i2: int = 0
+    var l2: int = slices.len(&self.args)
+    for i2 < l2 {
+        var a2: *Arg = self.args[i2]
+        if unsafe.cast[uint](a2.typ) == 0 {
+            err = true
+            console.println("Function:" + self.name.string() + " Arg:" + a2.name + " need type")
         }
-        err = true
-        console.println("Function:" + self.name + "Arg:"+ a.name +" need type")
+        i2 = i2 + 1
     }
-    if err == true {
-        panic("")
+    if err {
+        panic("arg need type in " + self.name.string())
     }
 }

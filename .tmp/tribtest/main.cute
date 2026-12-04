@@ -1,0 +1,7 @@
+fn trib(n int) int {
+    if n == 0 { ret 0 }
+    if n == 1 { ret 0 }
+    if n == 2 { ret 1 }
+    ret trib(n-1) + trib(n-2) + trib(n-3)
+}
+fn main() int { ret trib(10) % 256 }

@@ -1,27 +1,100 @@
 // parser.cute —— Parser 类型、入口 file()、顶层关键字分派、FileBlock。
 import "std:strings"
 import "../lexer"
+import "../errors"
 import "std:console"
 
 type Parser struct {
 	Block      :*Node
 	ThisBlock         :*Node
 	Lexer             :*lexer.Lexer
+	Reporter          :*errors.Reporter
+	File              :string
 }
 
 fn newParser(lex *lexer.Lexer) *Parser {
-    ret &Parser{Lexer: lex} 
+    var r: *Parser = &Parser{Lexer: lex}
+    var fb: *FileBlock = new(FileBlock)
+    var root: *Node = new(Node)
+    root.Value = fb
+    r.Block = root
+    r.ThisBlock = root
+    r.Reporter = nil
+    r.File = ""
+    ret r
+}
+
+fn Parser.setReporter(&self, r *errors.Reporter, file string) {
+    self.Reporter = r
+    self.File = file
+    if unsafe.cast[uint](self.Lexer) != 0 {
+        self.Lexer.setReporter(r, file)
+    }
+}
+
+fn Parser.report(&self, level errors.Level, code string, detail string) {
+    if unsafe.cast[uint](self.Reporter) != 0 {
+        var line: int = 0
+        var col: int = 0
+        var off: int = 0
+        if unsafe.cast[uint](self.Lexer) != 0 {
+            line = self.Lexer.Line
+            col = self.Lexer.Col
+            off = self.Lexer.Pos
+        }
+        self.Reporter.add(errors.byCode(level, code, self.File, line, col, off, self.Reporter.Lang, self.Reporter.Catalog, detail))
+    }
+}
+
+fn fatalDiag(p *Parser, code string, detail string) {
+    p.report(errors.Level.PANIC, code, detail)
+    panic(detail)
+}
+
+fn errorDiag(p *Parser, code string, detail string) {
+    p.report(errors.Level.ERROR, code, detail)
 }
 
 fn Parser.next(&self) bool {
-	t := self.Lexer.prefetch()
-	if t.Type == lexer.KEYWORD {
-		switch t.Value {
+	if unsafe.cast[uint](self.Reporter) != 0 {
+		if self.Reporter.HasPanic { ret true }
+	}
+	tok := self.Lexer.prefetch()
+	//console.println(tok.string())
+	if tok.Type == lexer.KEYWORD {
+		switch tok.Value {
 			case "fn":
-				f := new(FnBlock)
+				f := &FnBlock{}
 				f.parse(self)
+			case "if":
+				i := &IfBlock{}
+				i.parse(self)
+			case "var", "const", "let":
+				v := &VarBlock{}
+				v.parse(self)
+		}
+	}
+	if tok.Type == lexer.NAME {
+		var name: Name = self.parseName(false)
+		var nt: *lexer.Token = self.Lexer.prefetch()
+		var v: string = nt.Value
+		if nt.Type == lexer.NONE || nt.isSemiOrNewline() {
+			errorDiag(self, "E1002", name.string())
+			// ERROR 不停止：跳过该无意义名称
+		} else if v == "=" || v == ":=" || v == "+=" || v == "-=" || v == "*=" || v == "/=" || v == "%=" || v == "^=" || v == "&=" || v == "|=" || v == "<<=" || v == ">>=" || v == "++" || v == "--" || v == ":" || nt.is(lexer.DELIMITER, ",") {
+			vb := &VarBlock{}
+			vb.parseWithFirstName(self, name)
+		} else if nt.is(lexer.DELIMITER, "(") {
+			cb := &CallBlock{}
+			cb.parseWithName(self, name)
+		} else {
+			// 其它情况按表达式处理：从已解析的 name 开始构造表达式
+			var e: *Expression = self.parseExpFromName(name, -1)
+			if unsafe.cast[uint](e) != 0 {
+				self.ThisBlock.addChild(newNode(e))
+			}
 		}
 	}
 	self.Lexer.setPosAsPfPos()
-	ret t.Type == lexer.NONE
+	ret tok.Type == lexer.NONE
 }

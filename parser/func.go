@@ -586,6 +586,8 @@ func (f *FuncBlock) ParseArgs(p *Parser) {
 			}
 			flushPending(argTmp.Type)
 			token = p.Lexer.Next()
+			// AI补全测试
+			
 			continue
 		}
 		if token.Type != lexer.SEPARATOR { // 遇到非分割符，跳过

@@ -1,0 +1,14 @@
+# English diagnostics
+E0001=illegal character
+E0002=unterminated string
+E0003=unterminated block comment
+E0004=missing identifier
+E1001=expected token
+E1002=meaningless name statement
+E1003=function name required
+E1004=invalid call argument syntax
+E2001=type error
+E2002=invalid generic type argument
+E2003=invalid function parameter type
+E2004=invalid type after '['
+UNKNOWN=unknown error

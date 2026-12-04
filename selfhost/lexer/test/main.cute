@@ -10,6 +10,7 @@
 import "std:console"
 import lex "../"
 import util "../../testutil"
+import "../../errors"
 
 fn main() int {
     var path: string = util.arg1()
@@ -23,13 +24,20 @@ fn main() int {
         console.println(path)
         ret 2
     }
+    var cat: *errors.Catalog = errors.loadLocale("selfhost/errors/locales", errors.Lang.EN)
+    var rep: *errors.Reporter = errors.newReporter(errors.Lang.EN, cat)
     var l: *lex.Lexer = lex.newLexer(sf.Src)
+    l.setReporter(rep, path)
     for ; true; {
         var t: *lex.Token = l.next()
         if t.Type == lex.NONE {
             break
         }
         console.println(t.string())
+    }
+    if rep.HasPanic {
+        console.print(rep.formatAll())
+        ret 1
     }
     ret 42
 }

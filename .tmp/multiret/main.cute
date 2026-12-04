@@ -1,0 +1,10 @@
+fn f(n int) int {
+    if n <= 0 { ret 0 }
+    if n % 2 == 0 { ret f(n-1) + 1 }
+    ret f(n-1) + 2
+}
+fn main() int {
+    var n int = 0
+    for var i int = 0; i < 5; i = i + 1 { n = n + 1 }
+    ret f(n)
+}
