@@ -18,7 +18,7 @@ fn FnBlock.parse(&self, p:*Parser) {
     }
 
     // 处理泛型（暂略，消费掉 [ ... ]）
-    var tok: *lexer.Token = p.Lexer.prefetch()
+    var tok: *lexer.Token = p.Lexer.peek()
     if tok.is(lexer.DELIMITER, "[") {
         var depth: int = 0
         for true {
@@ -30,7 +30,7 @@ fn FnBlock.parse(&self, p:*Parser) {
             }
             if t.Type == lexer.NONE { panic("unexpected EOF in generic params") }
         }
-        tok = p.Lexer.prefetch()
+        tok = p.Lexer.peek()
     }
 
     // 处理参数
@@ -39,7 +39,7 @@ fn FnBlock.parse(&self, p:*Parser) {
     }
 
     // 插入并切换到当前块
-    var n: *Node = &Node{Value:self}
+    var n: *Node = newNodeLabeled(self, "Fn("+self.name.string()+")")
     p.ThisBlock.addChild(n)
     p.ThisBlock = n
 
@@ -54,13 +54,19 @@ fn FnBlock.parse(&self, p:*Parser) {
         i = i + 1
     }
     console.println("")
+
+    // 只消费 '{'，函数体由主循环解析，遇到 '}' 时回到父节点
+    var bt: *lexer.Token = p.Lexer.peek()
+    if bt.is(lexer.DELIMITER, "{") {
+        p.Lexer.next()
+    }
 }
 
 fn FnBlock.parseArgs(&self, p:*Parser) {
     self.args = []*Arg{}
     p.Lexer.skipToken("(")
 
-    var tok: *lexer.Token = p.Lexer.prefetch()
+    var tok: *lexer.Token = p.Lexer.peek()
     if tok.is(lexer.DELIMITER, ")") {
         p.Lexer.next()
         ret

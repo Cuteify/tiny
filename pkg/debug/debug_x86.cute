@@ -1,0 +1,91 @@
+build os("linux")
+build arch("x86")
+
+import "std:syscall"
+
+type strView struct {
+    p: ptr
+    n: uint
+    c: uint
+}
+
+fn writeStderr(msg: string) {
+    var sv: *strView = unsafe.cast[*strView](&msg)
+    if unsafe.cast[uint](sv.p) == 0 || sv.n == 0 {
+        ret
+    }
+    syscall.syscall(4, 2, unsafe.cast[u32](sv.p), unsafe.cast[u32](sv.n))
+}
+
+fn putc(c: uint8) {
+    var b: uint8 = c
+    syscall.syscall(4, 2, unsafe.cast[u32](&b), 1)
+}
+
+fn writeHex32(v: uint) {
+    putc(48)
+    putc(120)
+    if v == 0 {
+        putc(48)
+        putc(10)
+        ret
+    }
+    var started: int = 0
+    var shift: int = 28
+    for shift >= 0 {
+        var d: uint = (v >> shift) & 15
+        if d != 0 || started == 1 {
+            started = 1
+            if d < 10 {
+                putc(unsafe.cast[uint8](48 + d))
+            } else {
+                putc(unsafe.cast[uint8](87 + d))
+            }
+        }
+        shift = shift - 4
+    }
+    if started == 0 {
+        putc(48)
+    }
+    putc(10)
+}
+
+// printStack 打印调用栈（release 下由运行时辅助输出为空操作）
+fn printStack() {
+    build asm {
+        push EBP
+        call _debug_print_stack
+        add ESP, 4
+    }
+}
+
+fn panic(msg: string) {
+    writeStderr("panic: ")
+    writeStderr(msg)
+    writeStderr("\n")
+    printStack()
+    syscall.exit(1)
+}
+
+fn assert(cond: int, msg: string) {
+    if cond == 0 {
+        panic(msg)
+    }
+}
+
+fn checkNil(p: ptr, msg: string) {
+    if unsafe.cast[uint](p) == 0 {
+        writeStderr("nil pointer: ")
+        writeStderr(msg)
+        writeStderr("\n")
+        printStack()
+        syscall.exit(1)
+    }
+}
+
+fn isNil(p: ptr) int {
+    if unsafe.cast[uint](p) == 0 {
+        ret 1
+    }
+    ret 0
+}

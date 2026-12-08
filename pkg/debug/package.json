@@ -1,0 +1,5 @@
+{
+    "name": "debug",
+    "version": "1.0.0",
+    "description": "Debug utilities: nil checks, panic, stack trace"
+}

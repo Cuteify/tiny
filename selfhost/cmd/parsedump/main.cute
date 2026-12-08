@@ -1,48 +1,59 @@
-// Cuteify 自举 parser driver（S2/S3）。
-//
-// 默认从 stdin 读取源码，交给 selfhost/parse 做语法验证，输出结构计数：
-//   PARSE_OK|decls=N|imports=N|enums=N|structs=N|consts=N|vars=N|fns=N|stmts=N|exprs=N
-//
-// canonical AST 输出（PARSEDUMP_AST）随 M3 AST 对拍阶段恢复；当前为计数模式。
-// 语法错误输出 PARSE_ERROR 并返回 1；输入上限 1 MiB。
-import parse "../../parse"
-import "../../lexer"
 import "std:console"
+import "std:syscall"
 import "std:strings"
 import "std:memory"
-import util "../../testutil"
-fn a() int {
-    var sf: *util.SourceFile = util.loadSourceFile("/home/gx/Desktop/代码/tiny/pkg/console/console.cute")
-    lex := lexer.newLexer(sf.Src)
-    p := parse.newParser(lex)
-    for true {
-        if p.next() {
-            break
+import "../../lexer"
+import "../../parse"
+
+fn readFileText(path: string) string {
+    var cap: int = 65536
+    var buf: ptr = strings.bufNew(cap + 1)
+    if unsafe.cast[uint](buf) == 0 {
+        console.println("alloc failed")
+        ret ""
+    }
+
+    var cpath: uint = strings.toCstring(path)
+    var fd: i32 = syscall.open(unsafe.cast[ptr](cpath), 0, 0)
+    memory.free(unsafe.cast[ptr](cpath))
+    if fd >= 0 {
+        var n: i32 = syscall.read(fd, buf, cap)
+        syscall.close(fd)
+        if n > 0 && n <= cap {
+            var pos: int = unsafe.cast[int](n)
+            strings.bufSetByte(buf, pos, 0)
+            ret strings.view(buf, pos, pos)
         }
     }
-    ret 0
+
+    var cpath2: uint = strings.toCstring("../../../pkg/console/console.cute")
+    var fd2: i32 = syscall.open(unsafe.cast[ptr](cpath2), 0, 0)
+    memory.free(unsafe.cast[ptr](cpath2))
+    if fd2 >= 0 {
+        var n2: i32 = syscall.read(fd2, buf, cap)
+        syscall.close(fd2)
+        if n2 > 0 && n2 <= cap {
+            var pos2: int = unsafe.cast[int](n2)
+            strings.bufSetByte(buf, pos2, 0)
+            ret strings.view(buf, pos2, pos2)
+        }
+    }
+
+    console.println("open/read failed: " + path)
+    ret ""
 }
 
-
 fn main() int {
-    a()
-    memory.dumpAllocator()
-    memory.releaseAllLeakTracker()  // 清 all-leak 表，块标 IS_FREE
-memory.releaseLeakTracker()     // 清 RC leak 表
-memory.trim()                   // 回缩堆顶连续空闲块
-    memory.dumpAllocator()
-    var a: uint = memory.reportAllAllocCount()
-var f: uint = memory.reportAllFreeCount()
-var lk: uint = memory.reportAllLeaks()
-// 先捕获再打印，避免打印本身污染计数
-console.print("SELFHOST_LEAK|alloc=")
-console.print(strings.toString(unsafe.cast[int](a), 10))
-console.print("|free=")
-console.print(strings.toString(unsafe.cast[int](f), 10))
-console.print("|leaks=")
-console.println(strings.toString(unsafe.cast[int](lk), 10))
-memory.releaseAllLeakTracker()  // 清 all-leak 表，块标 IS_FREE
-memory.releaseLeakTracker()     // 清 RC leak 表
-memory.trim()                   // 回缩堆顶连续空闲块
+    var src: string = readFileText("pkg/console/console.cute")
+    console.println("len=" + strings.itoa(strings.len(src)))
+    if strings.len(src) == 0 {
+        console.println("empty source")
+        ret 1
+    }
+    var lex: *lexer.Lexer = lexer.newLexer(src)
+    var p: *parse.Parser = parse.newParser(lex)
+    for !p.next() { }
+    parse.PrintAst(p.Block, 0)
+    console.println("lines=" + strings.itoa(lex.Line))
     ret 0
 }

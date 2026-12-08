@@ -115,6 +115,7 @@ func (s *StructType) Layout() {
 	// Align==0（未指定）时不封顶，与既有自然对齐行为逐位一致。
 	pack := s.Align
 
+
 	for _, field := range s.StructFields {
 		alignment := 1
 		if field.Type != nil {
@@ -140,6 +141,7 @@ func (s *StructType) Layout() {
 		} else {
 			field.Size = 1
 		}
+
 		offset += field.Size
 	}
 

@@ -1,0 +1,71 @@
+import (
+    "std:strings"
+    "std:slices"
+    "../lexer"
+)
+
+type ImportBlock struct {
+    Alias: string
+    Path: string
+}
+
+fn ImportBlock.parse(&self, p: *Parser) {
+    p.Lexer.skipToken("import")
+    var tok: *lexer.Token = p.Lexer.peek()
+    // grouped import: import ( ... )
+    if tok.is(lexer.DELIMITER, "(") {
+        p.Lexer.next()
+        for true {
+            var t: *lexer.Token = p.Lexer.peek()
+            if t.is(lexer.DELIMITER, ")") {
+                p.Lexer.next()
+                break
+            }
+            if t.Type == lexer.NONE {
+                panic("import: unexpected EOF")
+            }
+            // skip newlines/semis
+            if t.isSemiOrNewline() {
+                p.Lexer.next()
+                continue
+            }
+            var ib: *ImportBlock = &ImportBlock{}
+            ib.parseOne(p)
+            p.ThisBlock.addChild(newNodeLabeled(ib, "Import"))
+        }
+        ret
+    }
+    self.parseOneFrom(tok, p)
+    p.ThisBlock.addChild(newNodeLabeled(self, "Import"))
+}
+
+fn ImportBlock.parseOne(&self, p: *Parser) {
+    var tok: *lexer.Token = p.Lexer.peek()
+    self.parseOneFrom(tok, p)
+}
+
+fn ImportBlock.parseOneFrom(&self, tok: *lexer.Token, p: *Parser) {
+    // alias or path
+    if tok.Type == lexer.NAME || tok.Type == lexer.KEYWORD {
+        // could be alias like foo "pkg" or _ "pkg"
+        // peek next: if string then current is alias
+        var saved: *lexer.Coord = p.Lexer.savePfPos()
+        var t1: *lexer.Token = p.Lexer.next()
+        var t2: *lexer.Token = p.Lexer.peek()
+        if t2.Type == lexer.STRING {
+            self.Alias = t1.Value
+            var s: *lexer.Token = p.Lexer.next()
+            self.Path = s.Value
+            ret
+        }
+        // not alias, restore and read string
+        p.Lexer.restorePfPos(saved)
+        tok = p.Lexer.peek()
+    }
+    if tok.Type == lexer.STRING {
+        var s: *lexer.Token = p.Lexer.next()
+        self.Path = s.Value
+        ret
+    }
+    panic("import: expected string path")
+}

@@ -299,7 +299,7 @@ fn Lexer.prefetch(&self) *Token {
         var delimiter: string = self.Text[i:i + unsafe.cast[uint](delimLen)]
         if (delimiter) == ("//") || (delimiter) == ("/*") {
             self.handleComment(delimiter)
-            ret self.prefetch()
+            ret self.peek()
         }
 
         // 处理字符串
@@ -346,7 +346,7 @@ fn Lexer.next(&self) *Token {
         self.Col = hit.EndCol
         ret hit
     }
-    var tok: *Token = self.prefetch()
+    var tok: *Token = self.peek()
     if tok.Type == NONE {
         // EOF
         self.Pos = self.pfPos

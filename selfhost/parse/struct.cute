@@ -1,0 +1,121 @@
+import (
+    "std:slices"
+    "../lexer"
+)
+
+type Field struct {
+    name: string
+    typ: *TypeRef
+}
+
+type StructBlock struct {
+    name: string
+    fields: []*Field
+}
+
+fn StructBlock.parse(&self, p: *Parser) {
+    p.Lexer.skipToken("struct")
+    var tok: *lexer.Token = p.Lexer.peek()
+    if tok.Type == lexer.NAME {
+        self.name = tok.Value
+        p.Lexer.next()
+        tok = p.Lexer.peek()
+    } else {
+        self.name = ""
+    }
+    self.parseBody(p)
+}
+
+fn StructBlock.parseBody(&self, p: *Parser) {
+    var tok: *lexer.Token = p.Lexer.peek()
+    // optional generic params
+    if tok.is(lexer.DELIMITER, "[") {
+        var depth: int = 0
+        for true {
+            var t: *lexer.Token = p.Lexer.next()
+            if t.is(lexer.DELIMITER, "[") { depth = depth + 1 }
+            if t.is(lexer.DELIMITER, "]") {
+                depth = depth - 1
+                if depth == 0 { break }
+            }
+            if t.Type == lexer.NONE { panic("struct generic parse error") }
+        }
+        tok = p.Lexer.peek()
+    }
+
+    if !tok.is(lexer.DELIMITER, "{") {
+        var n1: *Node = newNodeLabeled(self, "Struct(" + self.name + ")")
+        p.ThisBlock.addChild(n1)
+        ret
+    }
+    p.Lexer.skipToken("{")
+
+    self.fields = []*Field{}
+    var n: *Node = newNodeLabeled(self, "Struct(" + self.name + ")")
+    p.ThisBlock.addChild(n)
+
+    for true {
+        tok = p.Lexer.peek()
+        if tok.is(lexer.DELIMITER, "}") || tok.Type == lexer.NONE {
+            break
+        }
+        if tok.isSemiOrNewline() || tok.is(lexer.DELIMITER, ",") {
+            p.Lexer.next()
+            continue
+        }
+        // field: name : Type  or name Type
+        if tok.Type == lexer.NAME {
+            var fname: string = tok.Value
+            p.Lexer.next()
+            var t2: *lexer.Token = p.Lexer.peek()
+            if t2.is(lexer.DELIMITER, ":") {
+                p.Lexer.next()
+                var tr: *TypeRef = p.parseTypeRef()
+                slices.push(&self.fields, &Field{name: fname, typ: tr})
+            } else if t2.Type == lexer.NAME || t2.is(lexer.DELIMITER, "*") || t2.is(lexer.DELIMITER, "[") {
+                var tr2: *TypeRef = p.parseTypeRef()
+                if unsafe.cast[uint](tr2) != 0 {
+                    slices.push(&self.fields, &Field{name: fname, typ: tr2})
+                }
+            } else {
+                // embedded name only
+                slices.push(&self.fields, &Field{name: fname, typ: nil})
+            }
+            continue
+        }
+        p.Lexer.next()
+    }
+    p.Lexer.skipToken("}")
+}
+
+fn Parser.parseTypeDecl(&self) {
+    self.Lexer.skipToken("type")
+    var nameTok: *lexer.Token = self.Lexer.next()
+    if nameTok.Type != lexer.NAME {
+        panic("type need name")
+    }
+    var tok: *lexer.Token = self.Lexer.peek()
+    if tok.Type == lexer.KEYWORD && tok.Value == "struct" {
+        self.Lexer.next()
+        var sb: *StructBlock = &StructBlock{name: nameTok.Value}
+        sb.parseBody(self)
+        ret
+    }
+    // type alias/other: skip until line end
+    for true {
+        var t: *lexer.Token = self.Lexer.peek()
+        if t.Type == lexer.NONE || t.isSemiOrNewline() { break }
+        if t.is(lexer.DELIMITER, "{") {
+            // skip block
+            var depth: int = 0
+            for true {
+                var x: *lexer.Token = self.Lexer.next()
+                if x.is(lexer.DELIMITER, "{") { depth = depth + 1 }
+                if x.is(lexer.DELIMITER, "}") { depth = depth - 1; if depth == 0 { break } }
+                if x.Type == lexer.NONE { break }
+            }
+            break
+        }
+        self.Lexer.next()
+    }
+}

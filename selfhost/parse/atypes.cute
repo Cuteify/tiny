@@ -427,13 +427,13 @@ fn Parser.parseName(&self, wait: bool) Name {
     name.parts = []NamePart{}
 
     if wait {
-        var t: *lexer.Token = self.Lexer.prefetch()
+        var t: *lexer.Token = self.Lexer.peek()
         for t.Type != lexer.NAME {
             if t.Type == lexer.NONE {
                 panic("need name")
             }
             self.Lexer.next()
-            t = self.Lexer.prefetch()
+            t = self.Lexer.peek()
         }
     }
 
@@ -443,7 +443,7 @@ fn Parser.parseName(&self, wait: bool) Name {
     }
     slices.push(&name.parts, NamePart{Name: tok.Value})
 
-    for self.Lexer.prefetch().is(lexer.DELIMITER, ".") {
+    for self.Lexer.peek().is(lexer.DELIMITER, ".") {
         self.Lexer.next()
         tok = self.Lexer.next()
         if tok.Type != lexer.NAME {

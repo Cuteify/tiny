@@ -11,8 +11,7 @@
   "retOwned": false,
   "retEscape": 0,
   "retKind": 0,
-  "callsAny": null,
-  "hasHeapAllocs": true
+  "callsAny": null
 }
 == /home/gx/Desktop/______/tiny/pkg/builtin.print
 {
@@ -975,6 +974,102 @@
   "retKind": 0,
   "callsAny": null,
   "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/pkg/debug.assert
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/debug.assert",
+  "params": [
+    {
+      "index": 1,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/debug.checkNil
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/debug.checkNil",
+  "params": [
+    {
+      "index": 1,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/debug.isNil
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/debug.isNil",
+  "params": null,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/debug.panic
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/debug.panic",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/debug.printStack
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/debug.printStack",
+  "params": null,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/debug.putc
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/debug.putc",
+  "params": null,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/debug.writeHex64
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/debug.writeHex64",
+  "params": null,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/debug.writeStderr
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/debug.writeStderr",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
 }
 == /home/gx/Desktop/______/tiny/pkg/maps._bytesEq
 {
@@ -3710,13 +3805,19 @@
   "retKind": 0,
   "callsAny": null
 }
-== /home/gx/Desktop/______/tiny/selfhost/cmd/parsedump.a
+== /home/gx/Desktop/______/tiny/selfhost/cmd/parsedump.readFileText
 {
-  "name": "/home/gx/Desktop/______/tiny/selfhost/cmd/parsedump.a",
-  "params": null,
-  "retOwned": false,
-  "retEscape": 0,
-  "retKind": 0,
+  "name": "/home/gx/Desktop/______/tiny/selfhost/cmd/parsedump.readFileText",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
   "callsAny": null,
   "hasHeapAllocs": true
 }
@@ -4342,6 +4443,22 @@
   "callsAny": null,
   "hasHeapAllocs": true
 }
+== /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.prefetch
 {
   "name": "/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.prefetch",
@@ -4354,7 +4471,7 @@
   ],
   "retOwned": true,
   "retEscape": 1,
-  "retKind": 1,
+  "retKind": 4,
   "callsAny": null,
   "hasHeapAllocs": true
 }
@@ -4402,8 +4519,7 @@
   "retOwned": false,
   "retEscape": 0,
   "retKind": 0,
-  "callsAny": null,
-  "hasHeapAllocs": true
+  "callsAny": null
 }
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.savePfPos
 {
@@ -4455,8 +4571,7 @@
   "retOwned": false,
   "retEscape": 0,
   "retKind": 0,
-  "callsAny": null,
-  "hasHeapAllocs": true
+  "callsAny": null
 }
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.setPosAsPfPos
 {
@@ -5049,6 +5164,27 @@
   "callsAny": null,
   "hasHeapAllocs": true
 }
+== /home/gx/Desktop/______/tiny/selfhost/parse.ForBlock.parse
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.ForBlock.parse",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
 == /home/gx/Desktop/______/tiny/selfhost/parse.IfBlock.parse
 {
   "name": "/home/gx/Desktop/______/tiny/selfhost/parse.IfBlock.parse",
@@ -5062,6 +5198,74 @@
       "index": 1,
       "mode": 4,
       "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.ImportBlock.parse
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.ImportBlock.parse",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.ImportBlock.parseOne
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.ImportBlock.parseOne",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.ImportBlock.parseOneFrom
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.ImportBlock.parseOneFrom",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 2,
+      "mode": 0,
+      "escape": 0
     }
   ],
   "retOwned": false,
@@ -5251,8 +5455,7 @@
   "retOwned": false,
   "retEscape": 0,
   "retKind": 0,
-  "callsAny": null,
-  "hasHeapAllocs": true
+  "callsAny": null
 }
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.last
 {
@@ -5656,6 +5859,22 @@
   "callsAny": null,
   "hasHeapAllocs": true
 }
+== /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeDecl
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeDecl",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
 == /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef
 {
   "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef",
@@ -5722,6 +5941,85 @@
   "retEscape": 0,
   "retKind": 0,
   "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.PrintAst
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.PrintAst",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.RetBlock.parse
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.RetBlock.parse",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.StructBlock.parse
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.StructBlock.parse",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.StructBlock.parseBody
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.StructBlock.parseBody",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    },
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
 }
 == /home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string
 {
@@ -6100,6 +6398,22 @@
   "callsAny": null,
   "hasHeapAllocs": true
 }
+== /home/gx/Desktop/______/tiny/selfhost/parse.newNodeLabeled
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.newNodeLabeled",
+  "params": [
+    {
+      "index": 1,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
 == /home/gx/Desktop/______/tiny/selfhost/parse.newParser
 {
   "name": "/home/gx/Desktop/______/tiny/selfhost/parse.newParser",
@@ -6113,6 +6427,31 @@
   "retOwned": true,
   "retEscape": 1,
   "retKind": 1,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.nodeLabel
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.nodeLabel",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 1
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/selfhost/parse.printIndent
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.printIndent",
+  "params": null,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
   "callsAny": null,
   "hasHeapAllocs": true
 }
@@ -6179,32 +6518,6 @@
   "retEscape": 1,
   "retKind": 4,
   "callsAny": null
-}
-== /home/gx/Desktop/______/tiny/selfhost/testutil.arg1
-{
-  "name": "/home/gx/Desktop/______/tiny/selfhost/testutil.arg1",
-  "params": null,
-  "retOwned": true,
-  "retEscape": 1,
-  "retKind": 4,
-  "callsAny": null,
-  "hasHeapAllocs": true
-}
-== /home/gx/Desktop/______/tiny/selfhost/testutil.loadSourceFile
-{
-  "name": "/home/gx/Desktop/______/tiny/selfhost/testutil.loadSourceFile",
-  "params": [
-    {
-      "index": 0,
-      "mode": 0,
-      "escape": 0
-    }
-  ],
-  "retOwned": true,
-  "retEscape": 1,
-  "retKind": 1,
-  "callsAny": null,
-  "hasHeapAllocs": true
 }
 == main
 {

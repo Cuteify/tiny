@@ -1,0 +1,58 @@
+import "std:console"
+import "std:syscall"
+import "std:strings"
+import "std:memory"
+import "../../lexer"
+import "../../parse"
+
+fn readFileText(path: string) string {
+    var cap: int = 65536
+    var buf: ptr = strings.bufNew(cap + 1)
+    if unsafe.cast[uint](buf) == 0 {
+        console.println("alloc failed")
+        ret ""
+    }
+
+    var cpath: uint = strings.toCstring(path)
+    var fd: i32 = syscall.open(unsafe.cast[ptr](cpath), 0, 0)
+    memory.free(unsafe.cast[ptr](cpath))
+    if fd >= 0 {
+        var n: i32 = syscall.read(fd, buf, cap)
+        syscall.close(fd)
+        if n > 0 && n <= cap {
+            var pos: int = unsafe.cast[int](n)
+            strings.bufSetByte(buf, pos, 0)
+            ret strings.view(buf, pos, pos)
+        }
+    }
+
+    var cpath2: uint = strings.toCstring("../../../" + path)
+    var fd2: i32 = syscall.open(unsafe.cast[ptr](cpath2), 0, 0)
+    memory.free(unsafe.cast[ptr](cpath2))
+    if fd2 >= 0 {
+        var n2: i32 = syscall.read(fd2, buf, cap)
+        syscall.close(fd2)
+        if n2 > 0 && n2 <= cap {
+            var pos2: int = unsafe.cast[int](n2)
+            strings.bufSetByte(buf, pos2, 0)
+            ret strings.view(buf, pos2, pos2)
+        }
+    }
+
+    console.println("open/read failed: " + path)
+    ret ""
+}
+
+fn main() int {
+    var path: string = "pkg/console/console.cute"
+    var src: string = readFileText(path)
+    if strings.len(src) == 0 {
+        console.println("empty source")
+        ret 1
+    }
+    var lex: *lexer.Lexer = lexer.newLexer(src)
+    var p: *parse.Parser = parse.newParser(lex)
+    for !p.next() { }
+    parse.PrintAst(p.Block, 0)
+    ret 0
+}

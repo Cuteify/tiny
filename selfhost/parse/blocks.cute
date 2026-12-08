@@ -25,6 +25,7 @@ type FileBlock struct { dummy: int }
 // Node 是任意语法节点的统一表示。Father/Children 与 Go 参考一致。
 type Node struct {
     Value: Block
+    Label: string
     Father: *Node
     Children: []*Node
 }
@@ -32,6 +33,11 @@ type Node struct {
 // newNode 创建一个包裹给定 Block 的节点。
 fn newNode(v: Block) *Node {
     ret &Node{Value: v}
+}
+
+// newNodeLabeled 创建带标签的节点（用于 AST 输出）。
+fn newNodeLabeled(v: Block, label: string) *Node {
+    ret &Node{Value: v, Label: label}
 }
 
 // addChild 向当前节点添加子节点并建立父子关系。

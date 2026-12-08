@@ -66,19 +66,13 @@ fn isKeyword(s string) bool {
 // isDelimiter 二分查找分隔符表。
 fn isDelimiter(s string) bool {
     var delimList: []string = delimTable()
-    var lo: int = 0
-    var hi: int = len(delimList) - 1
-    for ; lo <= hi; {
-        var mid: int = (lo + hi) / 2
-        var cmp: int = strings.compare(delimList[mid], s)
-        if cmp == 0 {
+    var i: int = 0
+    var n: int = len(delimList)
+    for ; i < n; {
+        if delimList[i] == s {
             ret true
         }
-        if cmp < 0 {
-            lo = mid + 1
-        } else {
-            hi = mid - 1
-        }
+        i = i + 1
     }
     ret false
 }

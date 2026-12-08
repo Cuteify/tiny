@@ -9,17 +9,17 @@ import (
 fn Parser.parseGenericTypeArgs(&self) []*TypeRef {
     self.Lexer.skipToken("[")
     var args: []*TypeRef = []*TypeRef{}
-    var tok: *lexer.Token = self.Lexer.prefetch()
+    var tok: *lexer.Token = self.Lexer.peek()
     for !tok.is(lexer.DELIMITER, "]") {
         if tok.is(lexer.DELIMITER, ",") {
             self.Lexer.skipToken(",")
-            tok = self.Lexer.prefetch()
+            tok = self.Lexer.peek()
             continue
         }
         var tr: *TypeRef = self.parseTypeRef()
         if unsafe.cast[uint](tr) == 0 { panic("bad generic arg") }
         slices.push(&args, tr)
-        tok = self.Lexer.prefetch()
+        tok = self.Lexer.peek()
     }
     self.Lexer.skipToken("]")
     ret args
@@ -29,35 +29,35 @@ fn Parser.parseGenericTypeArgs(&self) []*TypeRef {
 fn Parser.parseFuncTypeRef(&self) *TypeRef {
     self.Lexer.skipToken("(")
     var args: []*TypeRef = []*TypeRef{}
-    var tok: *lexer.Token = self.Lexer.prefetch()
+    var tok: *lexer.Token = self.Lexer.peek()
     for !tok.is(lexer.DELIMITER, ")") {
         if tok.is(lexer.DELIMITER, ",") {
             self.Lexer.skipToken(",")
-            tok = self.Lexer.prefetch()
+            tok = self.Lexer.peek()
             continue
         }
         var at: *TypeRef = self.parseTypeRef()
         if unsafe.cast[uint](at) == 0 { panic("bad fn arg type") }
         slices.push(&args, at)
-        tok = self.Lexer.prefetch()
+        tok = self.Lexer.peek()
     }
     self.Lexer.skipToken(")")
 
     var rets: []*TypeRef = []*TypeRef{}
-    tok = self.Lexer.prefetch()
+    tok = self.Lexer.peek()
     if tok.is(lexer.DELIMITER, "(") {
         self.Lexer.skipToken("(")
-        tok = self.Lexer.prefetch()
+        tok = self.Lexer.peek()
         for !tok.is(lexer.DELIMITER, ")") {
             if tok.is(lexer.DELIMITER, ",") {
                 self.Lexer.next()
-                tok = self.Lexer.prefetch()
+                tok = self.Lexer.peek()
                 continue
             }
             var rt: *TypeRef = self.parseTypeRef()
             if unsafe.cast[uint](rt) == 0 { break }
             slices.push(&rets, rt)
-            tok = self.Lexer.prefetch()
+            tok = self.Lexer.peek()
         }
         self.Lexer.skipToken(")")
     } else {
@@ -69,7 +69,7 @@ fn Parser.parseFuncTypeRef(&self) *TypeRef {
 
 // parseTypeRef 解析类型引用：*T / []T / [N]T / map[K]V / fn(...)R / Name[T,...]
 fn Parser.parseTypeRef(&self) *TypeRef {
-    var tok: *lexer.Token = self.Lexer.prefetch()
+    var tok: *lexer.Token = self.Lexer.peek()
     if tok.Type == lexer.NONE { ret nil }
 
     if tok.is(lexer.DELIMITER, "*") {
@@ -86,7 +86,7 @@ fn Parser.parseTypeRef(&self) *TypeRef {
 
     if tok.is(lexer.DELIMITER, "[") {
         self.Lexer.skipToken("[")
-        tok = self.Lexer.prefetch()
+        tok = self.Lexer.peek()
         if tok.is(lexer.DELIMITER, "]") {
             self.Lexer.skipToken("]")
             var elem2: *TypeRef = self.parseTypeRef()
@@ -111,7 +111,7 @@ fn Parser.parseTypeRef(&self) *TypeRef {
 
     // map[K]V
     if name.length() == 1 && name.first() == "map" {
-        tok = self.Lexer.prefetch()
+        tok = self.Lexer.peek()
         if tok.is(lexer.DELIMITER, "[") {
             self.Lexer.skipToken("[")
             var kt: *TypeRef = self.parseTypeRef()
@@ -123,7 +123,7 @@ fn Parser.parseTypeRef(&self) *TypeRef {
     }
 
     var tr: *TypeRef = &TypeRef{kind: TypeRefNamed, name: name}
-    tok = self.Lexer.prefetch()
+    tok = self.Lexer.peek()
     if tok.is(lexer.DELIMITER, "[") {
         tr.genericArgs = self.parseGenericTypeArgs()
     }

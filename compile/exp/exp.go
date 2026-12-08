@@ -6397,7 +6397,11 @@ func (c *ECompiler) BoxInterface(varBlock *parser.VarBlock) string {
 
 	// Load vtable address and store to first slot
 	vreg := c.allocTmpReg()
-	code += utils.Format("lea " + vreg.Name + ", [" + vtableLabel + "]")
+	if c.ctx.Is64Bit {
+		code += utils.Format("lea " + vreg.Name + ", [rel " + vtableLabel + "]")
+	} else {
+		code += utils.Format("lea " + vreg.Name + ", [" + vtableLabel + "]")
+	}
 	code += utils.Format("mov " + dq + " [" + ifaceAddr + "], " + vreg.Name)
 	c.freeTmpReg(vreg)
 

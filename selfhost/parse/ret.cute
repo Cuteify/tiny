@@ -1,0 +1,47 @@
+import (
+    "std:slices"
+    "../lexer"
+)
+
+type RetBlock struct {
+    Values: []*Expression
+}
+
+fn RetBlock.parse(&self, p: *Parser) {
+    self.Values = []*Expression{}
+    var tok: *lexer.Token = p.Lexer.next() // consume ret/return
+    _ = tok
+    for true {
+        var t: *lexer.Token = p.Lexer.peek()
+        if t.Type == lexer.NONE || t.isSemiOrNewline() || t.is(lexer.DELIMITER, "}") {
+            break
+        }
+        // parse expression to end of line/semicolon/comma context
+        var stopPos: int = p.Lexer.Pos
+        for true {
+            var pt: *lexer.Token = p.Lexer.peek()
+            if pt.Type == lexer.NONE || pt.isSemiOrNewline() || pt.is(lexer.DELIMITER, "}") {
+                stopPos = pt.Pos
+                break
+            }
+            if pt.is(lexer.DELIMITER, ",") {
+                // consume comma as separator between return values
+                // but need to be careful not to consume commas inside expressions; simple heuristic
+                break
+            }
+            p.Lexer.next()
+            stopPos = p.Lexer.Pos
+        }
+        var e: *Expression = p.parseExp(stopPos)
+        if unsafe.cast[uint](e) != 0 {
+            slices.push(&self.Values, e)
+        }
+        var sep: *lexer.Token = p.Lexer.peek()
+        if sep.is(lexer.DELIMITER, ",") {
+            p.Lexer.next()
+            continue
+        }
+        break
+    }
+    p.ThisBlock.addChild(newNodeLabeled(self, "Return"))
+}

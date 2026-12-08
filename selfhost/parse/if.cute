@@ -18,7 +18,7 @@ fn IfBlock.parse(&self, p:*Parser) {
 
     // 找到 {
     for bracketCount != 0 || stopPos == 0 {
-        tok = p.Lexer.prefetch()
+        tok = p.Lexer.peek()
         if tok.isSemiOrNewline() {
             panic("if condition parse error")
         }
@@ -40,7 +40,7 @@ fn IfBlock.parse(&self, p:*Parser) {
     p.Lexer.skipToken("{")
 
     // 插入并切换到当前块
-    n := &Node{Value:self}
+    n := newNodeLabeled(self, "If")
     p.ThisBlock.addChild(n)
     p.ThisBlock = n
 }

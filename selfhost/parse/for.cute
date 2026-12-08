@@ -1,0 +1,63 @@
+import (
+    "../lexer"
+)
+
+type ForBlock struct {
+    cond: *Expression
+}
+
+fn ForBlock.parse(&self, p: *Parser) {
+    p.Lexer.skipToken("for")
+
+    var tok: *lexer.Token = p.Lexer.peek()
+    if !tok.is(lexer.DELIMITER, "{") {
+        // scan to '{' to get stop pos (handles `for cond {` and `for i:=0; i<n; i++ {` minimally)
+        var paren: int = 0
+        var semi: int = 0
+        var stopPos: int = -1
+        var condStart: int = tok.Pos
+        var condEnd: int = tok.Pos
+        var sawToken: bool = false
+        // find '{'
+        for true {
+            var t: *lexer.Token = p.Lexer.peek()
+            if t.Type == lexer.NONE { panic("for parse error") }
+            if t.is(lexer.DELIMITER, "(") || t.is(lexer.DELIMITER, "[") {
+                paren = paren + 1
+                p.Lexer.next()
+                continue
+            }
+            if t.is(lexer.DELIMITER, ")") || t.is(lexer.DELIMITER, "]") {
+                if paren > 0 { paren = paren - 1 }
+                p.Lexer.next()
+                continue
+            }
+            if t.is(lexer.DELIMITER, "{") && paren == 0 {
+                stopPos = t.Pos
+                break
+            }
+            if t.is(lexer.DELIMITER, ";") && paren == 0 {
+                semi = semi + 1
+            }
+            if !sawToken {
+                condStart = t.Pos
+                sawToken = true
+            }
+            condEnd = t.EndPos
+            p.Lexer.next()
+        }
+        // simplified: only parse condition when no semicolons (for cond { })
+        if semi == 0 && sawToken {
+            // We consumed tokens; cannot reparse easily. Leave cond nil for now.
+            _ = condStart
+            _ = condEnd
+        }
+        _ = stopPos
+    }
+
+    var n: *Node = newNodeLabeled(self, "For")
+    p.ThisBlock.addChild(n)
+    p.ThisBlock = n
+
+    p.Lexer.skipToken("{")
+}

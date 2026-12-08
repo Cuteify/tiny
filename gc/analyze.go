@@ -1321,7 +1321,7 @@ func exprAllocates(e *parser.Expression) bool {
 		if e.Call.IsBuiltinNewAlloc() {
 			return true
 		}
-				// 用摘要键解析悬空调用（跨文件/跨包调用在 gc.Analyze 时 Func 可能尚未绑定）
+		// 用摘要键解析悬空调用（跨文件/跨包调用在 gc.Analyze 时 Func 可能尚未绑定）
 		// RetFresh 直接是本帧分配；RetUnknown 仅在 condTempFreeable 启发式
 		// 判定安全时视为分配（覆盖 strings.toString/mk 等 raw-malloc 构造）。
 		if fs := callSummary(e.Call); fs != nil && fs.RetOwned {
@@ -1329,7 +1329,12 @@ func exprAllocates(e *parser.Expression) bool {
 				return true
 			}
 		}
-for _, ag := range e.Call.Args {
+		for _, ag := range e.Call.Args {
+			if ag != nil && exprAllocates(ag.Value) {
+				return true
+			}
+		}
+		for _, ag := range e.Call.VariadicArgs {
 			if ag != nil && exprAllocates(ag.Value) {
 				return true
 			}
@@ -1355,13 +1360,6 @@ for _, ag := range e.Call.Args {
 	for _, el := range e.ListElems {
 		if exprAllocates(el) {
 			return true
-		}
-	}
-	if e.Call != nil {
-		for _, ag := range e.Call.VariadicArgs {
-			if ag != nil && exprAllocates(ag.Value) {
-				return true
-			}
 		}
 	}
 	return false
@@ -1402,6 +1400,20 @@ func ParamEscapes(calleeKey string, idx int) Escape {
 // 没有名字，此时回退到调用点原名，避免把 `len` 当成空名未知函数。
 // 跨文件/跨包调用的 Func 在 gc.Analyze 阶段可能尚未绑定，这里按 Table 做
 // 一次保守解析：精确名 → 包路径后缀唯一匹配 → 末段名唯一匹配。
+func isBuiltinCallName(name string) bool {
+	switch name {
+	case "len", "cap", "sizeof", "print", "println", "panic", "unsafe.cast", "new", "newRC", "make", "append", "copy", "delete":
+		return true
+	}
+	if t := typeSys.GetSystemType(name); t != nil {
+		switch t.Type() {
+		case "int", "uint", "i8", "u8", "i16", "u16", "i32", "u32", "i64", "u64", "f32", "f64", "bool", "byte", "ptr":
+			return true
+		}
+	}
+	return false
+}
+
 func callKey(cb *parser.CallBlock) string {
 	if cb == nil {
 		return ""
@@ -1415,6 +1427,9 @@ func callKey(cb *parser.CallBlock) string {
 	raw := cb.Name.String()
 	if raw == "" {
 		return ""
+	}
+	if isBuiltinCallName(raw) {
+		return raw
 	}
 	if _, ok := Table[raw]; ok {
 		return raw
@@ -1471,7 +1486,7 @@ func callSummary(cb *parser.CallBlock) *FnSummary {
 // 之前被当成未知调用写入 CallsAny，导致整个函数 LLR 早退。
 func pureBuiltinEscapes(name string) (Escape, bool) {
 	switch name {
-	case "len", "cap", "sizeof", "print", "println", "panic", "unsafe.cast":
+	case "len", "cap", "sizeof", "print", "println", "panic", "unsafe.cast", "new", "newRC", "make":
 		return EscNone, true
 	}
 	if t := typeSys.GetSystemType(name); t != nil {

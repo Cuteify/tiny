@@ -1,0 +1,12 @@
+import "std:console"
+import "std:strings"
+
+type Box struct {
+    v: int
+}
+
+fn main() int {
+    var p: *Box = unsafe.cast[*Box](0)
+    console.println(strings.itoa(p.v))
+    ret 0
+}

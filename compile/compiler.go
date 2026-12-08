@@ -33,6 +33,11 @@ func init() {
 }
 
 // Compiler 编译器结构体，负责将AST转换为汇编代码
+type debugSym struct {
+	Label string
+	Name  string
+}
+
 type Compiler struct {
 	Ctx            *context.Context                   // 编译器上下文
 	RootGenerated  bool                               // 标记是否已生成 section .text
@@ -47,6 +52,7 @@ type Compiler struct {
 	dropDefs       strings.Builder                    // 生成的 GC drop 函数 asm
 	trackerStubsActive bool                           // release: tracker report/query 不可达时 stub
 	emittedFuncs   map[*parser.FuncBlock]bool          // 已发射函数，避免重复/补发迟 resurrect
+	debugSyms      []debugSym                         // 函数符号表（debug 栈打印用）
 }
 
 // nextCondLabel 生成条件表达式内部唯一标签（前缀 + 单调序号）
@@ -1715,6 +1721,8 @@ func (c *Compiler) compileRootTail(node *parser.Node) string {
 		if c.Ctx.NilCheck {
 			code += c.generatePanicNilDeref()
 		}
+		// 运行时辅助：debug 栈打印（panic 时输出调用栈，release 下 no-op）
+		code += c.generateDebugPrintStack()
 		// 运行时辅助：memmove(dst, src, n)
 		code += c.generateMemmove()
 		code += c.generateDataSection()
@@ -1741,6 +1749,12 @@ func (c *Compiler) generateDataSection() string {
 		code += "    _nil_msg db \"nil pointer dereference\", 10\n"
 		code += "    _nil_msg_len equ $ - _nil_msg\n"
 	}
+	code += "    _dbg_stack_msg db \"stack trace:\", 10\n"
+	code += "    _dbg_stack_msg_len equ $ - _dbg_stack_msg\n"
+	code += "    _dbg_at_msg db \"  at \"\n"
+	code += "    _dbg_at_msg_len equ $ - _dbg_at_msg\n"
+		code += "    _dbg_plus_msg db \"+\"\n"
+	code += "    _dbg_plus_msg_len equ $ - _dbg_plus_msg\n"
 	code += "section .data\n"
 	for val, label := range c.Ctx.StringConsts {
 		escaped := strings.ReplaceAll(val, `\`, `\\`)
@@ -1773,6 +1787,26 @@ func (c *Compiler) generateDataSection() string {
 		code += fmt.Sprintf("    %s %s %s\n", name, dq, label)
 		code += fmt.Sprintf("    %s_len %s %d\n", name, dq, len(strVal))
 		code += fmt.Sprintf("    %s_cap %s %d\n", name, dq, len(strVal))
+	}
+	// debug symbol table (debug模式用于栈打印；release 仅保留空表/地址)
+	code += "section .data._dbg_syms progbits alloc\n"
+	code += "align 8\n"
+	code += "_dbg_syms:\n"
+	if !optimize.Release {
+		for i, sym := range c.debugSyms {
+			nameLabel := fmt.Sprintf("_dbg_sym_%d", i)
+			code += fmt.Sprintf("    %s %s\n", dq, sym.Label)
+			code += fmt.Sprintf("    %s %s\n", dq, nameLabel)
+		}
+	}
+	code += "    " + dq + " 0\n"
+	if !optimize.Release {
+		for i, sym := range c.debugSyms {
+			nameLabel := fmt.Sprintf("_dbg_sym_%d", i)
+			escaped := strings.ReplaceAll(sym.Name, "`", "'")
+			escaped = strings.ReplaceAll(escaped, "\\", "\\\\")
+			code += fmt.Sprintf("%s db `%s`, 0\n", nameLabel, escaped)
+		}
 	}
 	return code
 }
@@ -1849,8 +1883,7 @@ func (c *Compiler) generatePanicOOB() string {
 	code += utils.Format("_panic_index_oob:")
 
 	if c.Ctx.Is64Bit {
-		// x86_64: write(2, msg, 21) + exit(1)
-		// 参数已在栈上：[rsp+8] = index
+		// x86_64: write(2, msg, 21) + print stack + exit(1)
 		code += utils.Format("push rbp")
 		code += utils.Format("mov rbp, rsp")
 		code += utils.Format("push rbx")
@@ -1859,6 +1892,10 @@ func (c *Compiler) generatePanicOOB() string {
 		code += utils.Format("lea rsi, [rel _oob_msg]") // msg
 		code += utils.Format("mov rdx, 21")             // len("index out of range\n")
 		code += utils.Format("syscall")
+		if !optimize.Release {
+			code += utils.Format("lea rdi, [rbp]")         // frame pointer
+			code += utils.Format("call _debug_print_stack")
+		}
 		code += utils.Format("mov rax, 60") // sys_exit
 		code += utils.Format("mov rdi, 1")  // exit code 1
 		code += utils.Format("syscall")
@@ -1866,7 +1903,7 @@ func (c *Compiler) generatePanicOOB() string {
 		code += utils.Format("pop rbp")
 		code += utils.Format("ret")
 	} else {
-		// x86: write(2, msg, 21) + exit(1)
+		// x86: write(2, msg, 21) + print stack + exit(1)
 		code += utils.Format("push ebp")
 		code += utils.Format("mov ebp, esp")
 		code += utils.Format("push ebx")
@@ -1875,6 +1912,12 @@ func (c *Compiler) generatePanicOOB() string {
 		code += utils.Format("mov ecx, _oob_msg") // msg
 		code += utils.Format("mov edx, 21")       // len("index out of range\n")
 		code += utils.Format("int 0x80")
+		if !optimize.Release {
+			code += utils.Format("lea eax, [ebp]")
+			code += utils.Format("push eax")
+			code += utils.Format("call _debug_print_stack")
+			code += utils.Format("add esp, 4")
+		}
 		code += utils.Format("mov eax, 1") // sys_exit
 		code += utils.Format("mov ebx, 1") // exit code 1
 		code += utils.Format("int 0x80")
@@ -1902,8 +1945,12 @@ func (c *Compiler) generatePanicNilDeref() string {
 		code += utils.Format("mov rax, 1")              // sys_write
 		code += utils.Format("mov rdi, 2")              // stderr
 		code += utils.Format("lea rsi, [rel _nil_msg]") // msg
-		code += utils.Format("mov rdx, 23")             // len("nil pointer dereference\n")
+		code += utils.Format("mov rdx, 24")             // len("nil pointer dereference\n")
 		code += utils.Format("syscall")
+		if !optimize.Release {
+			code += utils.Format("lea rdi, [rbp]")
+			code += utils.Format("call _debug_print_stack")
+		}
 		code += utils.Format("mov rax, 60") // sys_exit
 		code += utils.Format("mov rdi, 1")  // exit code 1
 		code += utils.Format("syscall")
@@ -1917,11 +1964,290 @@ func (c *Compiler) generatePanicNilDeref() string {
 		code += utils.Format("mov eax, 4")        // sys_write
 		code += utils.Format("mov ebx, 2")        // stderr
 		code += utils.Format("mov ecx, _nil_msg") // msg
-		code += utils.Format("mov edx, 23")       // len("nil pointer dereference\n")
+		code += utils.Format("mov edx, 24")       // len("nil pointer dereference\n")
 		code += utils.Format("int 0x80")
+		if !optimize.Release {
+			code += utils.Format("lea eax, [ebp]")
+			code += utils.Format("push eax")
+			code += utils.Format("call _debug_print_stack")
+			code += utils.Format("add esp, 4")
+		}
 		code += utils.Format("mov eax, 1") // sys_exit
 		code += utils.Format("mov ebx, 1") // exit code 1
 		code += utils.Format("int 0x80")
+		code += utils.Format("pop ebx")
+		code += utils.Format("pop ebp")
+		code += utils.Format("ret")
+	}
+	return code
+}
+
+// generateDebugPrintStack 生成 panic 时的调用栈打印辅助
+// x86_64: rdi = frame pointer (rbp)
+// x86:    [esp+4] = frame pointer (ebp)
+func (c *Compiler) generateDebugPrintStack() string {
+	var code string
+	code += utils.Format("section .text._debug_print_stack progbits alloc exec nowrite align=1")
+	code += utils.Format("; ==============================")
+	code += utils.Format("; Runtime helper: print call stack")
+	code += utils.Format("_debug_print_stack:")
+
+	if c.Ctx.Is64Bit {
+		code += utils.Format("push rbp")
+		code += utils.Format("mov rbp, rsp")
+		code += utils.Format("push rbx")
+		code += utils.Format("push r12")
+		code += utils.Format("push r13")
+		code += utils.Format("push r14")
+		code += utils.Format("push r15")
+		code += utils.Format("mov r12, rdi")
+		// skip helper frame
+		code += utils.Format("test r12, r12")
+		code += utils.Format("jz ._dbg_stk_done")
+		code += utils.Format("mov r12, [r12]")
+		// header
+		code += utils.Format("mov rax, 1")
+		code += utils.Format("mov rdi, 2")
+		code += utils.Format("lea rsi, [rel _dbg_stack_msg]")
+		code += utils.Format("mov rdx, 13")
+		code += utils.Format("syscall")
+		code += utils.Format("xor r13, r13")
+		code += utils.Format("._dbg_stk_loop:")
+		code += utils.Format("cmp r13, 32")
+		code += utils.Format("jge ._dbg_stk_done")
+		code += utils.Format("test r12, r12")
+		code += utils.Format("jz ._dbg_stk_done")
+		code += utils.Format("cmp r12, 4096")
+		code += utils.Format("jb ._dbg_stk_done")
+		code += utils.Format("mov rbx, [r12+8]")
+		code += utils.Format("test rbx, rbx")
+		code += utils.Format("jz ._dbg_stk_done")
+		// print "  at "
+		code += utils.Format("mov rax, 1")
+		code += utils.Format("mov rdi, 2")
+		code += utils.Format("lea rsi, [rel _dbg_at_msg]")
+		code += utils.Format("mov rdx, 5")
+		code += utils.Format("syscall")
+		if !optimize.Release {
+			// debug: resolve symbol name
+			code += utils.Format("mov rdi, rbx")
+			code += utils.Format("call _debug_resolve_sym64")
+			code += utils.Format("test rax, rax")
+			code += utils.Format("jz ._dbg_stk_addr_only")
+			// print name
+			code += utils.Format("mov r14, rax")
+			code += utils.Format("mov r15, rdx")
+			code += utils.Format("mov rdi, r14")
+			code += utils.Format("call _debug_strlen64")
+			code += utils.Format("mov rdx, rax")
+			code += utils.Format("mov rax, 1")
+			code += utils.Format("mov rdi, 2")
+			code += utils.Format("mov rsi, r14")
+			code += utils.Format("syscall")
+			// print "+0x"
+			code += utils.Format("mov rax, 1")
+			code += utils.Format("mov rdi, 2")
+			code += utils.Format("lea rsi, [rel _dbg_plus_msg]")
+			code += utils.Format("mov rdx, 1")
+			code += utils.Format("syscall")
+			code += utils.Format("mov rdi, r15")
+			code += utils.Format("call _debug_print_hex64")
+			code += utils.Format("jmp ._dbg_stk_next")
+			code += utils.Format("._dbg_stk_addr_only:")
+		}
+		code += utils.Format("mov rdi, rbx")
+		code += utils.Format("call _debug_print_hex64")
+		if !optimize.Release {
+			code += utils.Format("._dbg_stk_next:")
+		}
+		code += utils.Format("mov r12, [r12]")
+		code += utils.Format("inc r13")
+		code += utils.Format("jmp ._dbg_stk_loop")
+		code += utils.Format("._dbg_stk_done:")
+		code += utils.Format("pop r15")
+		code += utils.Format("pop r14")
+		code += utils.Format("pop r13")
+		code += utils.Format("pop r12")
+		code += utils.Format("pop rbx")
+		code += utils.Format("pop rbp")
+		code += utils.Format("ret")
+
+		// hex printer: rdi=value
+		code += utils.Format("section .text._debug_print_hex64 progbits alloc exec nowrite align=1")
+		code += utils.Format("_debug_print_hex64:")
+		code += utils.Format("push rbp")
+		code += utils.Format("mov rbp, rsp")
+		code += utils.Format("push rbx")
+		code += utils.Format("push r12")
+		code += utils.Format("sub rsp, 32")
+		code += utils.Format("mov r12, rdi")
+		code += utils.Format("mov byte [rsp], 48")
+		code += utils.Format("mov byte [rsp+1], 120")
+		code += utils.Format("mov rcx, 16")
+		code += utils.Format("lea rbx, [rsp+17]")
+		code += utils.Format("._dbg_hex_loop:")
+		code += utils.Format("mov rax, r12")
+		code += utils.Format("and rax, 15")
+		code += utils.Format("cmp rax, 10")
+		code += utils.Format("jb ._dbg_hex_digit")
+		code += utils.Format("add rax, 87")
+		code += utils.Format("jmp ._dbg_hex_store")
+		code += utils.Format("._dbg_hex_digit:")
+		code += utils.Format("add rax, 48")
+		code += utils.Format("._dbg_hex_store:")
+		code += utils.Format("mov [rbx], al")
+		code += utils.Format("dec rbx")
+		code += utils.Format("shr r12, 4")
+		code += utils.Format("dec rcx")
+		code += utils.Format("jnz ._dbg_hex_loop")
+		code += utils.Format("mov byte [rsp+18], 10")
+		code += utils.Format("mov rax, 1")
+		code += utils.Format("mov rdi, 2")
+		code += utils.Format("lea rsi, [rsp]")
+		code += utils.Format("mov rdx, 19")
+		code += utils.Format("syscall")
+		code += utils.Format("add rsp, 32")
+		code += utils.Format("pop r12")
+		code += utils.Format("pop rbx")
+		code += utils.Format("pop rbp")
+		code += utils.Format("ret")
+
+		if !optimize.Release {
+			// resolve symbol: rdi=addr -> rax=nameptr or 0, rdx=offset
+			code += utils.Format("section .text._debug_resolve_sym64 progbits alloc exec nowrite align=1")
+			code += utils.Format("_debug_resolve_sym64:")
+			code += utils.Format("push rbp")
+			code += utils.Format("mov rbp, rsp")
+			code += utils.Format("push rbx")
+			code += utils.Format("push r12")
+			code += utils.Format("push r13")
+			code += utils.Format("mov r12, rdi")
+			code += utils.Format("xor rax, rax")
+			code += utils.Format("xor rdx, rdx")
+			code += utils.Format("lea rbx, [rel _dbg_syms]")
+			code += utils.Format("xor r13, r13")
+			code += utils.Format("._dbg_res_loop:")
+			code += utils.Format("mov rcx, [rbx]")
+			code += utils.Format("test rcx, rcx")
+			code += utils.Format("jz ._dbg_res_done")
+			code += utils.Format("mov r8, [rbx+8]")
+			code += utils.Format("cmp rcx, r12")
+			code += utils.Format("ja ._dbg_res_next")
+			code += utils.Format("cmp rcx, r13")
+			code += utils.Format("jb ._dbg_res_next")
+			code += utils.Format("mov r13, rcx")
+			code += utils.Format("mov rax, r8")
+			code += utils.Format("._dbg_res_next:")
+			code += utils.Format("add rbx, 16")
+			code += utils.Format("jmp ._dbg_res_loop")
+			code += utils.Format("._dbg_res_done:")
+			code += utils.Format("test rax, rax")
+			code += utils.Format("jz ._dbg_res_ret")
+			code += utils.Format("mov rdx, r12")
+			code += utils.Format("sub rdx, r13")
+			code += utils.Format("._dbg_res_ret:")
+			code += utils.Format("pop r13")
+			code += utils.Format("pop r12")
+			code += utils.Format("pop rbx")
+			code += utils.Format("pop rbp")
+			code += utils.Format("ret")
+
+			code += utils.Format("section .text._debug_strlen64 progbits alloc exec nowrite align=1")
+			code += utils.Format("_debug_strlen64:")
+			code += utils.Format("xor rax, rax")
+			code += utils.Format("._dbg_strlen_loop:")
+			code += utils.Format("cmp byte [rdi+rax], 0")
+			code += utils.Format("je ._dbg_strlen_done")
+			code += utils.Format("inc rax")
+			code += utils.Format("jmp ._dbg_strlen_loop")
+			code += utils.Format("._dbg_strlen_done:")
+			code += utils.Format("ret")
+		}
+	} else {
+		// x86: 地址打印（release 仅地址；debug 当前同样先打印地址）
+		code += utils.Format("push ebp")
+		code += utils.Format("mov ebp, esp")
+		code += utils.Format("push ebx")
+		code += utils.Format("push esi")
+		code += utils.Format("push edi")
+		code += utils.Format("mov esi, [ebp+8]")
+		code += utils.Format("test esi, esi")
+		code += utils.Format("jz ._dbg_stk_done")
+		code += utils.Format("mov esi, [esi]")
+		code += utils.Format("mov eax, 4")
+		code += utils.Format("mov ebx, 2")
+		code += utils.Format("mov ecx, _dbg_stack_msg")
+		code += utils.Format("mov edx, 13")
+		code += utils.Format("int 0x80")
+		code += utils.Format("xor edi, edi")
+		code += utils.Format("._dbg_stk_loop:")
+		code += utils.Format("cmp edi, 32")
+		code += utils.Format("jge ._dbg_stk_done")
+		code += utils.Format("test esi, esi")
+		code += utils.Format("jz ._dbg_stk_done")
+		code += utils.Format("cmp esi, 4096")
+		code += utils.Format("jb ._dbg_stk_done")
+		code += utils.Format("mov ebx, [esi+4]")
+		code += utils.Format("test ebx, ebx")
+		code += utils.Format("jz ._dbg_stk_done")
+		code += utils.Format("mov eax, 4")
+		code += utils.Format("mov ebx, 2")
+		code += utils.Format("mov ecx, _dbg_at_msg")
+		code += utils.Format("mov edx, 5")
+		code += utils.Format("int 0x80")
+		code += utils.Format("push ebx")
+		code += utils.Format("mov eax, [esi+4]")
+		code += utils.Format("push eax")
+		code += utils.Format("call _debug_print_hex32")
+		code += utils.Format("add esp, 4")
+		code += utils.Format("pop ebx")
+		code += utils.Format("mov esi, [esi]")
+		code += utils.Format("inc edi")
+		code += utils.Format("jmp ._dbg_stk_loop")
+		code += utils.Format("._dbg_stk_done:")
+		code += utils.Format("pop edi")
+		code += utils.Format("pop esi")
+		code += utils.Format("pop ebx")
+		code += utils.Format("pop ebp")
+		code += utils.Format("ret")
+
+		code += utils.Format("section .text._debug_print_hex32 progbits alloc exec nowrite align=1")
+		code += utils.Format("_debug_print_hex32:")
+		code += utils.Format("push ebp")
+		code += utils.Format("mov ebp, esp")
+		code += utils.Format("push ebx")
+		code += utils.Format("push esi")
+		code += utils.Format("push edi")
+		code += utils.Format("sub esp, 20")
+		code += utils.Format("mov esi, [ebp+8]")
+		code += utils.Format("mov byte [esp], 48")
+		code += utils.Format("mov byte [esp+1], 120")
+		code += utils.Format("mov ecx, 8")
+		code += utils.Format("lea ebx, [esp+9]")
+		code += utils.Format("._dbg_hex32_loop:")
+		code += utils.Format("mov eax, esi")
+		code += utils.Format("and eax, 15")
+		code += utils.Format("cmp eax, 10")
+		code += utils.Format("jb ._dbg_hex32_digit")
+		code += utils.Format("add eax, 87")
+		code += utils.Format("jmp ._dbg_hex32_store")
+		code += utils.Format("._dbg_hex32_digit:")
+		code += utils.Format("add eax, 48")
+		code += utils.Format("._dbg_hex32_store:")
+		code += utils.Format("mov [ebx], al")
+		code += utils.Format("dec ebx")
+		code += utils.Format("shr esi, 4")
+		code += utils.Format("dec ecx")
+		code += utils.Format("jnz ._dbg_hex32_loop")
+		code += utils.Format("mov byte [esp+10], 10")
+		code += utils.Format("mov eax, 4")
+		code += utils.Format("mov ebx, 2")
+		code += utils.Format("mov ecx, esp")
+		code += utils.Format("mov edx, 11")
+		code += utils.Format("int 0x80")
+		code += utils.Format("add esp, 20")
+		code += utils.Format("pop edi")
+		code += utils.Format("pop esi")
 		code += utils.Format("pop ebx")
 		code += utils.Format("pop ebp")
 		code += utils.Format("ret")
@@ -2025,6 +2351,7 @@ func (c *Compiler) funcHandle(funcBlock *parser.FuncBlock, node *parser.Node) (c
 	}()
 
 	name := funcBlock.MangledName()
+	c.debugSyms = append(c.debugSyms, debugSym{Label: name, Name: funcBlock.Name.String()})
 
 	// build link：函数以链接名输出为全局符号（如 __string_len），
 	// 同时保留原函数名标签（供包内/跨包直接调用），两个标签指向同一实现。

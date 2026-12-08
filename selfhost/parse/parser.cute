@@ -59,24 +59,58 @@ fn Parser.next(&self) bool {
 	if unsafe.cast[uint](self.Reporter) != 0 {
 		if self.Reporter.HasPanic { ret true }
 	}
-	tok := self.Lexer.prefetch()
+	tok := self.Lexer.peek()
 	//console.println(tok.string())
 	if tok.Type == lexer.KEYWORD {
 		switch tok.Value {
 			case "fn":
 				f := &FnBlock{}
 				f.parse(self)
+				self.Lexer.setPosAsPfPos()
+				ret false
 			case "if":
 				i := &IfBlock{}
 				i.parse(self)
+				self.Lexer.setPosAsPfPos()
+				ret false
 			case "var", "const", "let":
 				v := &VarBlock{}
 				v.parse(self)
+				self.Lexer.setPosAsPfPos()
+				ret false
+			case "import":
+				ib := &ImportBlock{}
+				ib.parse(self)
+				self.Lexer.setPosAsPfPos()
+				ret false
+			case "ret", "return":
+				rb := &RetBlock{}
+				rb.parse(self)
+				self.Lexer.setPosAsPfPos()
+				ret false
+			case "break", "continue":
+				self.Lexer.next()
+				self.Lexer.setPosAsPfPos()
+				ret false
+			case "for":
+				fb := &ForBlock{}
+				fb.parse(self)
+				self.Lexer.setPosAsPfPos()
+				ret false
+			case "struct":
+				sb := &StructBlock{}
+				sb.parse(self)
+				self.Lexer.setPosAsPfPos()
+				ret false
+			case "type":
+				self.parseTypeDecl()
+				self.Lexer.setPosAsPfPos()
+				ret false
 		}
 	}
 	if tok.Type == lexer.NAME {
 		var name: Name = self.parseName(false)
-		var nt: *lexer.Token = self.Lexer.prefetch()
+		var nt: *lexer.Token = self.Lexer.peek()
 		var v: string = nt.Value
 		if nt.Type == lexer.NONE || nt.isSemiOrNewline() {
 			errorDiag(self, "E1002", name.string())
@@ -91,9 +125,38 @@ fn Parser.next(&self) bool {
 			// 其它情况按表达式处理：从已解析的 name 开始构造表达式
 			var e: *Expression = self.parseExpFromName(name, -1)
 			if unsafe.cast[uint](e) != 0 {
-				self.ThisBlock.addChild(newNode(e))
+				self.ThisBlock.addChild(newNodeLabeled(e, "Expr"))
 			}
 		}
+		self.Lexer.setPosAsPfPos()
+		ret false
+	}
+	if tok.Type == lexer.DELIMITER && tok.isSemiOrNewline() {
+		self.Lexer.next()
+		self.Lexer.setPosAsPfPos()
+		ret false
+	}
+	if tok.is(lexer.DELIMITER, "}") {
+		// 结束当前块
+		self.Lexer.next()
+		if unsafe.cast[uint](self.ThisBlock) != 0 && unsafe.cast[uint](self.ThisBlock.Father) != 0 {
+			self.ThisBlock = self.ThisBlock.Father
+		}
+		self.Lexer.setPosAsPfPos()
+		ret false
+	}
+	if tok.is(lexer.DELIMITER, "{") {
+		// 匿名块/未识别块，跳过
+		self.Lexer.next()
+		var depth: int = 1
+		for depth > 0 {
+			var t: *lexer.Token = self.Lexer.next()
+			if t.is(lexer.DELIMITER, "{") { depth = depth + 1 }
+			if t.is(lexer.DELIMITER, "}") { depth = depth - 1 }
+			if t.Type == lexer.NONE { break }
+		}
+		self.Lexer.setPosAsPfPos()
+		ret false
 	}
 	self.Lexer.setPosAsPfPos()
 	ret tok.Type == lexer.NONE

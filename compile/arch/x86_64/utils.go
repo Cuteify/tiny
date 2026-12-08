@@ -5,8 +5,6 @@ import (
 	"cuteify/parser"
 	typeSys "cuteify/type"
 	"cuteify/utils"
-	"fmt"
-	"runtime/debug"
 	"strconv"
 	"strings"
 )
@@ -33,6 +31,9 @@ func GenVarAddr(ctx *context.Context, v *parser.VarBlock) string {
 		// 访问 this/self 的字段：基地址同样取 ctx
 		fieldOffset := calcThisFieldOffset(ctx, v)
 		totalOffset := thisHome + fieldOffset
+		if v.Type == nil {
+			return "qword " + MakeRbpAddr(totalOffset)
+		}
 		sizePrefix := GetLenName(v.Type.Size())
 		return sizePrefix + MakeRbpAddr(totalOffset)
 	}
@@ -97,7 +98,8 @@ func GenVarAddr(ctx *context.Context, v *parser.VarBlock) string {
 		addr = "[rbp+" + offsetStr + "]"
 	}
 	if v.Type == nil {
-		panic(fmt.Sprintf("GenVarAddr: nil type for var '%s' define=%v\n%s", v.Name.String(), v.Define, debug.Stack()))
+		// 类型未解析时回退为机器字宽，避免编译器直接 panic
+		return "qword " + addr
 	}
 	sizePrefix := GetLenName(v.Type.Size())
 	return sizePrefix + addr

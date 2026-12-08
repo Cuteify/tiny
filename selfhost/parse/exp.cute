@@ -185,7 +185,7 @@ fn Parser.parseExp(&self, stopPos: int) *Expression {
 
 fn Parser.parseExpFromName(&self, name: Name, stopPos: int) *Expression {
     var nodeName: *Expression = nil
-    var lp: *lexer.Token = self.Lexer.prefetch()
+    var lp: *lexer.Token = self.Lexer.peek()
     if lp.is(lexer.DELIMITER, "(") {
         var args: []*Expression = self.parseCallArgs()
         nodeName = newCallExpr(name, args)
@@ -203,7 +203,7 @@ fn Parser.parseExpLoop(&self, stopPos: int, root0: *Expression, top0: *Expressio
     var done: bool = false
 
     for !done {
-        var tok: *lexer.Token = self.Lexer.prefetch()
+        var tok: *lexer.Token = self.Lexer.peek()
         if stopPos >= 0 && tok.Pos >= stopPos {
             done = true
         }
@@ -227,7 +227,7 @@ fn Parser.parseExpLoop(&self, stopPos: int, root0: *Expression, top0: *Expressio
             } else {
                 var name: Name = self.parseName(false)
                 var nodeName: *Expression = nil
-                var lp: *lexer.Token = self.Lexer.prefetch()
+                var lp: *lexer.Token = self.Lexer.peek()
                 if lp.is(lexer.DELIMITER, "(") {
                     var args: []*Expression = self.parseCallArgs()
                     nodeName = newCallExpr(name, args)
@@ -340,7 +340,7 @@ fn Parser.parseCallArgs(&self) []*Expression {
     if !open.is(lexer.DELIMITER, "(") {
         panic("need '('")
     }
-    var t: *lexer.Token = self.Lexer.prefetch()
+    var t: *lexer.Token = self.Lexer.peek()
     if t.is(lexer.DELIMITER, ")") {
         self.Lexer.next()
         ret args
@@ -350,10 +350,10 @@ fn Parser.parseCallArgs(&self) []*Expression {
         if unsafe.cast[uint](e) != 0 {
             slices.push(&args, e)
         }
-        var sep: *lexer.Token = self.Lexer.prefetch()
+        var sep: *lexer.Token = self.Lexer.peek()
         if sep.is(lexer.DELIMITER, ",") {
             self.Lexer.next()
-            var next: *lexer.Token = self.Lexer.prefetch()
+            var next: *lexer.Token = self.Lexer.peek()
             if next.is(lexer.DELIMITER, ")") {
                 self.Lexer.next()
                 break
