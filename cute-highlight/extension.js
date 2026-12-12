@@ -434,11 +434,13 @@ function inlayHintsProvider() {
     provideInlayHints(document, range) {
       const hints = [];
       const source = typeof document.getText === 'function' ? document.getText() : '';
+      const masked = maskCommentsAndStrings(source).split(/\r?\n/);
       const lines = source.split(/\r?\n/);
       const start = range && range.start ? range.start.line : 0;
       const end = range && range.end ? Math.min(range.end.line, lines.length - 1) : lines.length - 1;
       for (let i = start; i <= end; i++) {
-        const line = lines[i];
+        const line = masked[i] || '';
+        const rawLine = lines[i] || '';
         // var/const/let name: Type = ...
         let m = line.match(/^\s*(?:var|let|const)\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([A-Za-z_][A-Za-z0-9_\*\[\]]*)\s*=/);
         if (m) {
@@ -450,7 +452,9 @@ function inlayHintsProvider() {
         if (m) {
           const name = m[2];
           if (KEYWORD_NAMES.has(name)) continue;
-          const expr = m[4].trim();
+          // 从原始行取表达式，避免字符串被 mask 后无法识别
+          const rawMatch = rawLine.match(/^(\s*(?:var|let|const)?\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*:=\s*)(.+)$/);
+          const expr = ((rawMatch ? rawMatch[4] : m[4]) || '').trim();
           let inferred = null;
           if (/^".*"$/.test(expr) || /^`.*`$/.test(expr) || /^'.*'$/.test(expr)) inferred = 'string';
           else if (/^(true|false)\b/.test(expr)) inferred = 'bool';
@@ -696,6 +700,41 @@ const KEYWORD_NAMES = new Set(KEYWORDS.map(item => item[0]).filter(name => /^[A-
 const TYPE_NAMES = new Set(TYPES.map(item => item[0]).filter(name => /^[A-Za-z_]/.test(name)));
 const KNOWN_NON_CALL_NAMES = new Set(['return', 'ret', 'if', 'for', 'while', 'switch']);
 
+function maskCommentsAndStrings(text) {
+  const s = String(text || '');
+  let out = '';
+  let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    const n = s[i + 1];
+    if (c === '/' && n === '/') {
+      while (i < s.length && s[i] !== '\n') { out += s[i] === '\n' ? '\n' : ' '; i++; }
+      continue;
+    }
+    if (c === '/' && n === '*') {
+      out += '  '; i += 2;
+      while (i < s.length) {
+        if (s[i] === '*' && s[i + 1] === '/') { out += '  '; i += 2; break; }
+        out += s[i] === '\n' ? '\n' : ' '; i++;
+      }
+      continue;
+    }
+    if (c === '"' || c === "'" || c === '`') {
+      const q = c; out += ' '; i++;
+      while (i < s.length) {
+        const cur = s[i];
+        if (q !== '`' && cur === '\\') { out += '  '; i += 2; continue; }
+        if ((q === '`' && cur === '`') || (q !== '`' && cur === q)) { out += ' '; i++; break; }
+        if (q !== '`' && (cur === '\n' || cur === '\r')) { out += cur; i++; break; }
+        out += cur === '\n' ? '\n' : ' '; i++;
+      }
+      continue;
+    }
+    out += c; i++;
+  }
+  return out;
+}
+
 function collectKnownNames(source, extraSources) {
   const names = new Set([...BUILTIN_CALL_NAMES, ...KEYWORD_NAMES, ...TYPE_NAMES, 'main']);
   const all = [String(source || '')].concat(extraSources || []);
@@ -738,7 +777,9 @@ function readSiblingSources(document) {
 
 function undefinedFunctionDiagnostics(source, extraSources) {
   const text = String(source || '');
-  const lines = text.split(/\r?\n/);
+  const masked = maskCommentsAndStrings(text);
+  const lines = masked.split(/\r?\n/);
+  const sourceLines = text.split(/\r?\n/);
   const known = collectKnownNames(text, extraSources);
   const result = [];
   const seen = new Set();
@@ -763,7 +804,7 @@ function undefinedFunctionDiagnostics(source, extraSources) {
         index,
         `定义检查：未定义函数 \`${name}(...)\`（请先定义 fn、检查拼写，或确认是否应作为方法/外部函数）`,
         vscode.DiagnosticSeverity.Error,
-        line,
+        sourceLines[lineNumber] || line,
         'undefined-function',
         { name, line: lineNumber, character: index, length: name.length }
       ));
