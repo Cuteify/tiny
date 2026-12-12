@@ -332,6 +332,232 @@ function symbolProvider() {
   };
 }
 
+const BUILTIN_SIGNATURES = new Map([
+  ['len', { label: 'len(x)', params: ['x: string|list|map'], doc: '返回 string/list/map 长度。' }],
+  ['cap', { label: 'cap(x)', params: ['x: string|list'], doc: '返回 string/list 容量。' }],
+  ['copy', { label: 'copy(dst, src)', params: ['dst', 'src'], doc: '复制元素并返回数量。' }],
+  ['new', { label: 'new(T, v...)', params: ['T: type', 'v...: init values'], doc: '堆分配并返回 *T。' }],
+  ['newRC', { label: 'newRC(T, v...)', params: ['T: type', 'v...: init values'], doc: 'RC 分配并返回 *T。' }],
+  ['sizeof', { label: 'sizeof[T]()', params: [], doc: '返回类型大小；必须写成 sizeof[T]()。' }],
+  ['unsafe.cast', { label: 'unsafe.cast[T](x)', params: ['T: target type', 'x: value'], doc: '位级重解释，不是数值转换。' }],
+  ['print', { label: 'print(s)', params: ['s'], doc: '输出到控制台。' }],
+  ['println', { label: 'println(s)', params: ['s'], doc: '输出一行。' }],
+  ['panic', { label: 'panic(msg)', params: ['msg'], doc: '终止并报告错误。' }],
+  ['int', { label: 'int(x)', params: ['x: number'], doc: '显式数值转换为 int。' }],
+  ['i8', { label: 'i8(x)', params: ['x: number'], doc: '显式数值转换。' }],
+  ['i16', { label: 'i16(x)', params: ['x: number'], doc: '显式数值转换。' }],
+  ['i32', { label: 'i32(x)', params: ['x: number'], doc: '显式数值转换。' }],
+  ['i64', { label: 'i64(x)', params: ['x: number'], doc: '显式数值转换。' }],
+  ['u8', { label: 'u8(x)', params: ['x: number'], doc: '显式数值转换。' }],
+  ['u16', { label: 'u16(x)', params: ['x: number'], doc: '显式数值转换。' }],
+  ['u32', { label: 'u32(x)', params: ['x: number'], doc: '显式数值转换。' }],
+  ['u64', { label: 'u64(x)', params: ['x: number'], doc: '显式数值转换。' }],
+  ['uint', { label: 'uint(x)', params: ['x: number'], doc: '显式数值转换。' }],
+  ['f32', { label: 'f32(x)', params: ['x: number'], doc: '显式数值转换。' }],
+  ['f64', { label: 'f64(x)', params: ['x: number'], doc: '显式数值转换。' }],
+  ['byte', { label: 'byte(x)', params: ['x: number'], doc: '显式数值转换。' }]
+]);
+
+function parseFunctionSignatures(source) {
+  const sigs = new Map();
+  const text = String(source || '');
+  const re = /^\s*fn\s+([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)\s*(\[[^\]]*\])?\s*\(([^)]*)\)\s*([^\{]*)/gm;
+  let m;
+  while ((m = re.exec(text))) {
+    const name = m[1];
+    const generic = m[2] || '';
+    const paramsRaw = (m[3] || '').trim();
+    const ret = (m[4] || '').trim();
+    const params = paramsRaw ? paramsRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const label = `fn ${name}${generic}(${params.join(', ')})${ret ? ' ' + ret : ''}`;
+    const sig = { label, params, doc: ret ? `返回 ${ret}` : '无返回值声明' };
+    sigs.set(name, sig);
+    const short = name.includes('.') ? name.split('.').pop() : name;
+    if (!sigs.has(short)) sigs.set(short, sig);
+  }
+  return sigs;
+}
+
+function signatureAtPosition(document, position) {
+  const line = document.lineAt ? document.lineAt(position.line).text : '';
+  const prefix = line.slice(0, position.character);
+  // 找最近的未闭合调用
+  let depth = 0;
+  let nameEnd = -1;
+  for (let i = prefix.length - 1; i >= 0; i--) {
+    const ch = prefix[i];
+    if (ch === ')') depth++;
+    else if (ch === '(') {
+      if (depth === 0) { nameEnd = i; break; }
+      depth--;
+    }
+  }
+  if (nameEnd < 0) return null;
+  const before = prefix.slice(0, nameEnd);
+  const m = before.match(/([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)\s*$/);
+  if (!m) return null;
+  const name = m[1];
+  const argText = prefix.slice(nameEnd + 1);
+  let active = 0;
+  let inner = 0;
+  for (let i = 0; i < argText.length; i++) {
+    const ch = argText[i];
+    if (ch === '(' || ch === '[' || ch === '{') inner++;
+    else if (ch === ')' || ch === ']' || ch === '}') inner = Math.max(0, inner - 1);
+    else if (ch === ',' && inner === 0) active++;
+  }
+  return { name, active };
+}
+
+function signatureHelpProvider() {
+  return {
+    provideSignatureHelp(document, position) {
+      const call = signatureAtPosition(document, position);
+      if (!call) return undefined;
+      const source = typeof document.getText === 'function' ? document.getText() : '';
+      const sig = BUILTIN_SIGNATURES.get(call.name) || parseFunctionSignatures(source).get(call.name)
+        || BUILTIN_SIGNATURES.get(call.name.split('.').pop());
+      if (!sig) return undefined;
+      const info = new vscode.SignatureInformation(sig.label, sig.doc || '');
+      info.parameters = (sig.params || []).map(p => new vscode.ParameterInformation(p));
+      const help = new vscode.SignatureHelp();
+      help.signatures = [info];
+      help.activeSignature = 0;
+      help.activeParameter = Math.min(call.active, Math.max(0, (sig.params || []).length - 1));
+      return help;
+    }
+  };
+}
+
+function inlayHintsProvider() {
+  return {
+    provideInlayHints(document, range) {
+      const hints = [];
+      const source = typeof document.getText === 'function' ? document.getText() : '';
+      const lines = source.split(/\r?\n/);
+      const start = range && range.start ? range.start.line : 0;
+      const end = range && range.end ? Math.min(range.end.line, lines.length - 1) : lines.length - 1;
+      for (let i = start; i <= end; i++) {
+        const line = lines[i];
+        // var/const/let name: Type = ...
+        let m = line.match(/^\s*(?:var|let|const)\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([A-Za-z_][A-Za-z0-9_\*\[\]]*)\s*=/);
+        if (m) {
+          // 已有显式类型，不重复提示
+          continue;
+        }
+        // var name := expr  (无显式类型)
+        m = line.match(/^(\s*(?:var|let|const)?\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*:=\s*)(.+)$/);
+        if (m) {
+          const name = m[2];
+          if (KEYWORD_NAMES.has(name)) continue;
+          const expr = m[4].trim();
+          let inferred = null;
+          if (/^".*"$/.test(expr) || /^`.*`$/.test(expr) || /^'.*'$/.test(expr)) inferred = 'string';
+          else if (/^(true|false)\b/.test(expr)) inferred = 'bool';
+          else if (/^-?\d+\.\d+/.test(expr)) inferred = 'f64';
+          else if (/^-?0x[0-9a-fA-F_]+$/.test(expr) || /^-?0b[01_]+$/.test(expr) || /^-?0o[0-7_]+$/.test(expr) || /^-?\d[\d_]*$/.test(expr)) inferred = 'int';
+          else if (/^\[\]/.test(expr)) inferred = 'slice';
+          if (inferred) {
+            const col = m[1].length + name.length;
+            const hint = new vscode.InlayHint(new vscode.Position(i, col), `: ${inferred}`, vscode.InlayHintKind && vscode.InlayHintKind.Type);
+            hint.paddingLeft = false;
+            hint.paddingRight = true;
+            hints.push(hint);
+          }
+        }
+      }
+      return hints;
+    }
+  };
+}
+
+function codeActionProvider() {
+  return {
+    provideCodeActions(document, _range, context) {
+      const actions = [];
+      const diagnostics = (context && context.diagnostics) || [];
+      const source = typeof document.getText === 'function' ? document.getText() : '';
+      const lines = source.split(/\r?\n/);
+      const known = collectKnownNames(source, readSiblingSources(document));
+
+      for (const d of diagnostics) {
+        if (!d || d.source !== DIAGNOSTIC_SOURCE) continue;
+        const code = d.code;
+        const data = d.data || {};
+
+        if (code === 'unclosed-bracket' && data.close) {
+          const action = new vscode.CodeAction(`补上缺失的 ${data.close}`, vscode.CodeActionKind && vscode.CodeActionKind.QuickFix);
+          const edit = new vscode.WorkspaceEdit();
+          const lineText = lines[data.line] || '';
+          const pos = new vscode.Position(data.line, lineText.length);
+          edit.insert(document.uri, pos, data.close);
+          action.edit = edit;
+          action.diagnostics = [d];
+          actions.push(action);
+        }
+
+        if (code === 'unterminated-string' && data.quote) {
+          const action = new vscode.CodeAction(`补上缺失的引号 ${data.quote}`, vscode.CodeActionKind && vscode.CodeActionKind.QuickFix);
+          const edit = new vscode.WorkspaceEdit();
+          const lineText = lines[data.line] || '';
+          edit.insert(document.uri, new vscode.Position(data.line, lineText.length), data.quote);
+          action.edit = edit;
+          action.diagnostics = [d];
+          actions.push(action);
+        }
+
+        if (code === 'extra-close') {
+          const action = new vscode.CodeAction(`删除多余的 ${data.ch || ''}`.trim(), vscode.CodeActionKind && vscode.CodeActionKind.QuickFix);
+          const edit = new vscode.WorkspaceEdit();
+          edit.delete(document.uri, new vscode.Range(d.range.start.line, d.range.start.character, d.range.start.line, d.range.start.character + 1));
+          action.edit = edit;
+          action.diagnostics = [d];
+          actions.push(action);
+        }
+
+        if (code === 'undefined-name' || code === 'undefined-function') {
+          const name = data.name || '';
+          const candidates = [];
+          for (const k of known) {
+            if (!k || k === name) continue;
+            if (Math.abs(k.length - name.length) > 3) continue;
+            let common = 0;
+            const a = k.toLowerCase(); const b = name.toLowerCase();
+            for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] === b[i]) common++;
+            if (common >= Math.max(2, Math.min(a.length, b.length) - 2)) candidates.push(k);
+          }
+          for (const candidate of candidates.slice(0, 3)) {
+            const action = new vscode.CodeAction(`替换为 \`${candidate}\``, vscode.CodeActionKind && vscode.CodeActionKind.QuickFix);
+            const edit = new vscode.WorkspaceEdit();
+            const len = data.length || name.length || 1;
+            edit.replace(document.uri, new vscode.Range(d.range.start.line, d.range.start.character, d.range.start.line, d.range.start.character + len), candidate);
+            action.edit = edit;
+            action.diagnostics = [d];
+            actions.push(action);
+          }
+        }
+
+        if (code === 'type-mismatch' && data.expected) {
+          const lineText = lines[d.range.start.line] || '';
+          // 尝试替换显式类型声明 `: actual`
+          const actual = data.actual;
+          const expected = data.expected;
+          if (actual && lineText.includes(': ' + actual)) {
+            const action = new vscode.CodeAction(`将声明类型改为 ${expected}`, vscode.CodeActionKind && vscode.CodeActionKind.QuickFix);
+            const edit = new vscode.WorkspaceEdit();
+            const idx = lineText.indexOf(': ' + actual);
+            edit.replace(document.uri, new vscode.Range(d.range.start.line, idx + 2, d.range.start.line, idx + 2 + actual.length), expected);
+            action.edit = edit;
+            action.diagnostics = [d];
+            actions.push(action);
+          }
+        }
+      }
+      return actions;
+    }
+  };
+}
+
 // ---------------------------------------------------------------------------
 // 诊断：本地语法完整性 + 调用真实编译器的类型/定义检查
 // ---------------------------------------------------------------------------
@@ -347,12 +573,14 @@ function stripAnsi(text) {
   return String(text || '').replace(/\x1b\[[0-9;]*m/g, '');
 }
 
-function diag(line, character, message, severity, lineText) {
+function diag(line, character, message, severity, lineText, code, data) {
   const start = Math.max(0, character);
   const limit = typeof lineText === 'string' ? lineText.length : start + 1;
   const end = Math.min(start + 1, Math.max(start, limit));
   const diagnostic = new vscode.Diagnostic(new vscode.Range(line, start, line, end), message, severity);
   diagnostic.source = DIAGNOSTIC_SOURCE;
+  if (code) diagnostic.code = code;
+  if (data) diagnostic.data = data;
   return diagnostic;
 }
 
@@ -363,13 +591,14 @@ function syntaxCompletenessDiagnostics(source) {
   const result = [];
   const stack = [];
   const openerFor = { ')': '(', ']': '[', '}': '{' };
+  const closerFor = { '(': ')', '[': ']', '{': '}' };
   let line = 0;
   let col = 0;
   let i = 0;
   const n = text.length;
 
-  function push(ln, ch, message) {
-    result.push(diag(ln, ch, message, vscode.DiagnosticSeverity.Error, lines[ln] || ''));
+  function push(ln, ch, message, code, data) {
+    result.push(diag(ln, ch, message, vscode.DiagnosticSeverity.Error, lines[ln] || '', code, data));
   }
 
   while (i < n) {
@@ -394,7 +623,7 @@ function syntaxCompletenessDiagnostics(source) {
         else if (text[i] === '\r') { i++; }
         else { i++; col++; }
       }
-      if (!closed) push(startLine, startCol, '未闭合的块注释 /*');
+      if (!closed) push(startLine, startCol, '语法不完整：块注释 /* 没有闭合，补上 */', 'unterminated-comment', { close: '*/', line: startLine, col: startCol });
       continue;
     }
 
@@ -420,7 +649,7 @@ function syntaxCompletenessDiagnostics(source) {
         if (cur === '\n' || cur === '\r') break;
         i++; col++;
       }
-      if (!closed) push(startLine, startCol, `未闭合的字符串 ${quote}`);
+      if (!closed) push(startLine, startCol, `语法不完整：字符串 ${quote} 没有闭合，补上对应引号`, 'unterminated-string', { quote, line: startLine, col: startCol });
       continue;
     }
 
@@ -429,7 +658,8 @@ function syntaxCompletenessDiagnostics(source) {
     } else if (c === '}' || c === ')' || c === ']') {
       const top = stack[stack.length - 1];
       if (!top || top.ch !== openerFor[c]) {
-        push(line, col, top ? `多余的 ${c}，此处应闭合 ${top.ch}` : `多余的 ${c}`);
+        const expect = top ? `；这里更可能应先闭合 ${top.ch}（用 ${closerFor[top.ch]}）` : '';
+        push(line, col, `语法错误：多余的 ${c}${expect}`, 'extra-close', { ch: c, line, col });
       } else {
         stack.pop();
       }
@@ -437,9 +667,112 @@ function syntaxCompletenessDiagnostics(source) {
     i++; col++;
   }
 
-  for (const open of stack) push(open.line, open.col, `未闭合的 ${open.ch}`);
+  for (const open of stack) {
+    const close = closerFor[open.ch] || '';
+    push(open.line, open.col, `语法不完整：${open.ch} 没有闭合，补上 ${close}`, 'unclosed-bracket', { open: open.ch, close, line: open.line, col: open.col });
+  }
   return result;
 }
+
+function friendlyCompilerMessage(kind, detail, lineText) {
+  const undef = detail.match(/undefined name\s+([A-Za-z_][A-Za-z0-9_.]*)/);
+  if (undef) return `定义检查：未定义的名称 \`${undef[1]}\`（请先声明/导入，或检查拼写）`;
+  const typeMismatch = detail.match(/need type\s+(.+?),\s*not\s+(.+)/i);
+  if (typeMismatch) return `类型错误：这里需要 ${typeMismatch[1]}，但实际是 ${typeMismatch[2]}（请修改类型或显式转换）`;
+  if (/unexpected|expected|missing/i.test(detail)) return `语法错误：${detail}`;
+  return `${kind}: ${detail}`;
+}
+
+function compilerDiagnosticData(kind, detail) {
+  const undef = detail.match(/undefined name\s+([A-Za-z_][A-Za-z0-9_.]*)/);
+  if (undef) return { code: 'undefined-name', name: undef[1] };
+  const typeMismatch = detail.match(/need type\s+(.+?),\s*not\s+(.+)/i);
+  if (typeMismatch) return { code: 'type-mismatch', expected: typeMismatch[1].trim(), actual: typeMismatch[2].trim() };
+  return { code: 'compiler-error' };
+}
+
+const BUILTIN_CALL_NAMES = new Set(BUILTINS.map(item => item[0]));
+const KEYWORD_NAMES = new Set(KEYWORDS.map(item => item[0]).filter(name => /^[A-Za-z_]/.test(name)));
+const TYPE_NAMES = new Set(TYPES.map(item => item[0]).filter(name => /^[A-Za-z_]/.test(name)));
+const KNOWN_NON_CALL_NAMES = new Set(['return', 'ret', 'if', 'for', 'while', 'switch']);
+
+function collectKnownNames(source, extraSources) {
+  const names = new Set([...BUILTIN_CALL_NAMES, ...KEYWORD_NAMES, ...TYPE_NAMES, 'main']);
+  const all = [String(source || '')].concat(extraSources || []);
+  const patterns = [
+    /^\s*fn\s+([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)/gm,
+    /^\s*(?:type|struct|interface|enum)\s+([A-Za-z_][A-Za-z0-9_]*)/gm,
+    /^\s*(?:var|const|let)\s+([A-Za-z_][A-Za-z0-9_]*)/gm,
+    /^\s*import\s+"[^"]*"\s+as\s+([A-Za-z_][A-Za-z0-9_]*)/gm
+  ];
+  for (const text of all) {
+    for (const re of patterns) {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(text))) {
+        const full = m[1];
+        names.add(full);
+        if (full.includes('.')) names.add(full.split('.').pop());
+      }
+    }
+  }
+  return names;
+}
+
+function readSiblingSources(document) {
+  const out = [];
+  const sourcePath = document && document.fileName;
+  if (!sourcePath || sourcePath === 'Untitled' || !fs.existsSync(sourcePath)) return out;
+  try {
+    const dir = path.dirname(sourcePath);
+    for (const entry of fs.readdirSync(dir)) {
+      if (!/\.cute$/i.test(entry)) continue;
+      const src = path.join(dir, entry);
+      if (src === sourcePath) continue;
+      if (!fs.statSync(src).isFile()) continue;
+      out.push(fs.readFileSync(src, 'utf8'));
+    }
+  } catch (_) { /* ignore */ }
+  return out;
+}
+
+function undefinedFunctionDiagnostics(source, extraSources) {
+  const text = String(source || '');
+  const lines = text.split(/\r?\n/);
+  const known = collectKnownNames(text, extraSources);
+  const result = [];
+  const seen = new Set();
+
+  for (let lineNumber = 0; lineNumber < lines.length; lineNumber++) {
+    const line = lines[lineNumber];
+    const re = /(^|[^A-Za-z0-9_\.])([A-Za-z_][A-Za-z0-9_]*)\s*\(/g;
+    let m;
+    while ((m = re.exec(line))) {
+      const name = m[2];
+      const index = m.index + m[1].length;
+      const before = line.slice(0, index).trimEnd();
+      if (before.endsWith('.')) continue;
+      if (/\b(?:fn|type|struct|interface|enum|for|if|switch|while)\s*$/.test(before)) continue;
+      if (KNOWN_NON_CALL_NAMES.has(name)) continue;
+      if (known.has(name)) continue;
+      const key = `${lineNumber}:${index}:${name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push(diag(
+        lineNumber,
+        index,
+        `定义检查：未定义函数 \`${name}(...)\`（请先定义 fn、检查拼写，或确认是否应作为方法/外部函数）`,
+        vscode.DiagnosticSeverity.Error,
+        line,
+        'undefined-function',
+        { name, line: lineNumber, character: index, length: name.length }
+      ));
+    }
+  }
+  return result;
+}
+
+
 
 // 编译器遇到首个错误就 panic，因此每次只解析第一条错误。
 function parseCompilerDiagnostics(output, targetFile, sourceLines) {
@@ -460,15 +793,28 @@ function parseCompilerDiagnostics(output, targetFile, sourceLines) {
     let line = Math.max(0, parseInt(loc[2], 10) - 1);
     let character = Math.max(0, parseInt(loc[3], 10));
     const lineText = sourceLines[line] || '';
+    const data = compilerDiagnosticData(kind, detail);
 
     // undefined name 的行列常常是 0，用名字本身定位更准。
-    const undef = detail.match(/undefined name\s+([A-Za-z_][A-Za-z0-9_.]*)/);
-    if (undef) {
-      const idx = lineText.indexOf(undef[1]);
-      if (idx >= 0) character = idx;
+    if (data.name) {
+      const idx = lineText.indexOf(data.name);
+      if (idx >= 0) {
+        character = idx;
+        data.line = line;
+        data.character = idx;
+        data.length = data.name.length;
+      }
     }
 
-    result.push(diag(line, character, `${kind}: ${detail}`, vscode.DiagnosticSeverity.Error, lineText));
+    result.push(diag(
+      line,
+      character,
+      friendlyCompilerMessage(kind, detail, lineText),
+      vscode.DiagnosticSeverity.Error,
+      lineText,
+      data.code,
+      data
+    ));
     break;
   }
   return result;
@@ -598,18 +944,20 @@ function checkDocument(document, collection) {
   const text = typeof document.getText === 'function' ? document.getText() : '';
   const sourceLines = text.split(/\r?\n/);
   const local = syntaxCompletenessDiagnostics(text);
-  collection.set(document.uri, local);
+  const extraSources = readSiblingSources(document);
+  const fnHints = local.length === 0 ? undefinedFunctionDiagnostics(text, extraSources) : [];
+  collection.set(document.uri, local.concat(fnHints));
 
   // 残缺语法先报本地错误，不调用编译器（编译器可能死循环）。
   if (local.length > 0 || !/\.cute$/i.test(document.fileName || '')) {
-    return Promise.resolve(local);
+    return Promise.resolve(local.concat(fnHints));
   }
 
   let prepared;
   try {
     prepared = prepareTempPackage(document, text);
   } catch (_) {
-    return Promise.resolve(local);
+    return Promise.resolve(local.concat(fnHints));
   }
 
   const compiler = findCompiler();
@@ -617,8 +965,14 @@ function checkDocument(document, collection) {
   return runCompiler(compiler, prepared.tempDir, root).then(result => {
     removeTempDir(prepared.tempDir);
     if (result.unavailable) warnMissingCompiler();
-    if (checkGenerations.get(key) !== generation) return local;
-    const all = local.concat(parseCompilerDiagnostics(result.output, prepared.target, sourceLines));
+    if (checkGenerations.get(key) !== generation) return local.concat(fnHints);
+    const compilerDiags = parseCompilerDiagnostics(result.output, prepared.target, sourceLines);
+    // 编译器已报 undefined name 时，去掉重复的本地未定义函数提示
+    const compilerUndefined = new Set(compilerDiags
+      .filter(item => item && item.data && item.data.name)
+      .map(item => item.data.name));
+    const filteredHints = fnHints.filter(item => !(item.data && compilerUndefined.has(item.data.name)));
+    const all = local.concat(compilerDiags, filteredHints);
     collection.set(document.uri, all);
     return all;
   });
@@ -642,6 +996,9 @@ function activate(context) {
     vscode.languages.registerCompletionItemProvider(language, completionProvider(), '.', ':', '&'),
     vscode.languages.registerHoverProvider(language, hoverProvider()),
     vscode.languages.registerDocumentSymbolProvider(language, symbolProvider()),
+    vscode.languages.registerSignatureHelpProvider(language, signatureHelpProvider(), '(', ','),
+    vscode.languages.registerCodeActionsProvider(language, codeActionProvider()),
+    vscode.languages.registerInlayHintsProvider(language, inlayHintsProvider()),
     vscode.workspace.onDidOpenTextDocument(document => {
       if (isCuteDocument(document)) scheduleCheck(document, collection);
     }),
@@ -675,6 +1032,7 @@ module.exports = {
   _internals: {
     KEYWORDS, TYPES, BUILTINS, SNIPPETS,
     completionProvider, hoverProvider, symbolProvider, documentSymbols,
-    syntaxCompletenessDiagnostics, parseCompilerDiagnostics, checkDocument, stripAnsi
+    syntaxCompletenessDiagnostics, parseCompilerDiagnostics, checkDocument, stripAnsi,
+    undefinedFunctionDiagnostics, parseFunctionSignatures, signatureHelpProvider, inlayHintsProvider, codeActionProvider
   }
 };
