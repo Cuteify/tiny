@@ -282,8 +282,39 @@ function documentSymbols(document) {
   return symbols;
 }
 
+function symbolsFromSource(source, detailPrefix) {
+  const fake = { getText() { return String(source || ''); } };
+  return documentSymbols(fake).map(symbol => ({ symbol, detailPrefix: detailPrefix || '包内' }));
+}
+
+function packageSymbols(document) {
+  const out = [];
+  const seen = new Set();
+  for (const symbol of documentSymbols(document)) {
+    seen.add(symbol.name);
+    out.push({ symbol, detailPrefix: '当前文档' });
+  }
+  const sourcePath = document && document.fileName;
+  if (!sourcePath || sourcePath === 'Untitled' || !fs.existsSync(sourcePath)) return out;
+  try {
+    const dir = path.dirname(sourcePath);
+    for (const entry of fs.readdirSync(dir)) {
+      if (!/\.cute$/i.test(entry)) continue;
+      const src = path.join(dir, entry);
+      if (src === sourcePath || !fs.statSync(src).isFile()) continue;
+      const text = fs.readFileSync(src, 'utf8');
+      for (const item of symbolsFromSource(text, `包内: ${entry}`)) {
+        if (seen.has(item.symbol.name)) continue;
+        seen.add(item.symbol.name);
+        out.push(item);
+      }
+    }
+  } catch (_) { /* ignore */ }
+  return out;
+}
+
 function documentCompletions(document) {
-  return documentSymbols(document).map(symbol => {
+  return packageSymbols(document).map(({ symbol, detailPrefix }) => {
     let kind = vscode.CompletionItemKind.Variable;
     if (symbol.kind === vscode.SymbolKind.Function) kind = vscode.CompletionItemKind.Function;
     else if (symbol.kind === vscode.SymbolKind.Constant) kind = vscode.CompletionItemKind.Constant;
@@ -293,7 +324,10 @@ function documentCompletions(document) {
       symbol.kind === vscode.SymbolKind.Enum ||
       symbol.kind === vscode.SymbolKind.Interface
     ) kind = vscode.CompletionItemKind.Class;
-    return makeCompletion(symbol.name, kind, `当前文档: ${symbol.detail || symbol.name}`);
+    const detail = detailPrefix === '当前文档'
+      ? `当前文档: ${symbol.detail || symbol.name}`
+      : `${detailPrefix}: ${symbol.detail || symbol.name}`;
+    return makeCompletion(symbol.name, kind, detail);
   });
 }
 
@@ -318,8 +352,16 @@ function hoverProvider() {
       const word = document.getText(range);
       const shortName = word.includes('.') ? word.split('.').pop() : word;
       const contents = HOVER.get(word) || HOVER.get(shortName);
-      if (!contents) return undefined;
-      return new vscode.Hover(new vscode.MarkdownString(contents), range);
+      if (contents) return new vscode.Hover(new vscode.MarkdownString(contents), range);
+
+      const source = typeof document.getText === 'function' ? document.getText() : '';
+      const sig = parseFunctionSignatures(source).get(word) || parseFunctionSignatures(source).get(shortName);
+      if (sig) return new vscode.Hover(new vscode.MarkdownString(`**Cuteify function**\n\n\`${sig.label}\``), range);
+      for (const extra of readSiblingSources(document)) {
+        const found = parseFunctionSignatures(extra).get(word) || parseFunctionSignatures(extra).get(shortName);
+        if (found) return new vscode.Hover(new vscode.MarkdownString(`**Cuteify function**\n\n\`${found.label}\``), range);
+      }
+      return undefined;
     }
   };
 }
@@ -415,8 +457,14 @@ function signatureHelpProvider() {
       const call = signatureAtPosition(document, position);
       if (!call) return undefined;
       const source = typeof document.getText === 'function' ? document.getText() : '';
-      const sig = BUILTIN_SIGNATURES.get(call.name) || parseFunctionSignatures(source).get(call.name)
-        || BUILTIN_SIGNATURES.get(call.name.split('.').pop());
+      const localSigs = parseFunctionSignatures(source);
+      let sig = BUILTIN_SIGNATURES.get(call.name) || localSigs.get(call.name) || BUILTIN_SIGNATURES.get(call.name.split('.').pop());
+      if (!sig) {
+        for (const extra of readSiblingSources(document)) {
+          const found = parseFunctionSignatures(extra).get(call.name) || parseFunctionSignatures(extra).get(call.name.split('.').pop());
+          if (found) { sig = found; break; }
+        }
+      }
       if (!sig) return undefined;
       const info = new vscode.SignatureInformation(sig.label, sig.doc || '');
       info.parameters = (sig.params || []).map(p => new vscode.ParameterInformation(p));
@@ -938,18 +986,26 @@ function runCompiler(compiler, tempDir, root) {
     const finish = (output, unavailable) => {
       if (!done) { done = true; resolve({ output, unavailable }); }
     };
-    try {
-      childProcess.execFile(compiler, ['-S', tempDir], {
-        cwd: tempDir,
-        env,
-        timeout: COMPILER_TIMEOUT_MS,
-        maxBuffer: 1024 * 1024
-      }, (error, stdout, stderr) => {
-        finish((stdout || '') + '\n' + (stderr || ''), !!error && error.code === 'ENOENT');
-      });
-    } catch (_) {
-      finish('', true);
-    }
+    const run = (args, retried) => {
+      try {
+        childProcess.execFile(compiler, args, {
+          cwd: tempDir,
+          env,
+          timeout: COMPILER_TIMEOUT_MS,
+          maxBuffer: 1024 * 1024
+        }, (error, stdout, stderr) => {
+          const output = (stdout || '') + '\n' + (stderr || '');
+          if (!retried && /flag provided but not defined: -check/.test(output)) {
+            run(['-S', tempDir], true);
+            return;
+          }
+          finish(output, !!error && error.code === 'ENOENT');
+        });
+      } catch (_) {
+        finish('', true);
+      }
+    };
+    run(['-check', tempDir], false);
   });
 }
 
