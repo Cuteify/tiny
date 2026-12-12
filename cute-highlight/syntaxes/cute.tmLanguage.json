@@ -1,1 +1,168 @@
-{"name": "cute", "scopeName": "source.cute", "fileTypes": ["cute"], "patterns": [{"name": "comment.line.double-slash.cute", "match": "//.*$"}, {"name": "string.quoted.raw.cute", "begin": "`", "end": "`"}, {"name": "string.quoted.double.cute", "begin": "\"", "end": "\"", "patterns": [{"name": "constant.character.escape.cute", "match": "\\\\\\\\(n|t|r|0|\\\\\"|\\\\\\\\|\\\\x[0-9a-fA-F]{2})"}]}, {"name": "string.quoted.single.cute", "begin": "'", "end": "'", "patterns": [{"name": "constant.character.escape.cute", "match": "\\\\\\\\(n|t|r|0|\\\\\\\\|\\\\x[0-9a-fA-F]{2})"}]}, {"name": "constant.numeric.cute", "match": "\\b(0[xX][0-9a-fA-F]+|0[bB][01]+|[0-9]+(\\.[0-9]+)?)\\b"}, {"name": "constant.language.boolean.cute", "match": "\\b(true|false)\\b"}, {"name": "keyword.control.cute", "match": "\\b(if|while|for|ret|break|continue|else|switch|case|try|except|finally)\\b"}, {"name": "keyword.declaration.cute", "match": "\\b(var|let|const|fn|build)\\b"}, {"name": "storage.type.cute", "match": "\\b(type|struct|interface)\\b"}, {"name": "storage.type.primitive.cute", "match": "\\b(u8|u16|u32|u64|i8|i16|i32|i64|f32|f64|bool|string|char|list|void)\\b"}, {"name": "meta.function.cute", "begin": "\\b(fn)\\s+([a-zA-Z_][a-zA-Z0-9_.]*)\\b", "beginCaptures": {"1": {"name": "keyword.declaration.cute"}, "2": {"name": "entity.name.function.cute"}}, "end": "(?=\\{|$)", "patterns": [{"name": "storage.type.cute", "match": "\\b(uint|u8|u16|u32|u64|int|i8|i16|i32|i64|f32|f64|bool|string|char|list|void)\\b"}]}, {"name": "meta.function-call.cute", "match": "\\b([a-zA-Z_][a-zA-Z0-9_.]*)\\s*(?=\\()(?!\\b(if|while|for|switch|case|build)\\b)", "captures": {"1": {"name": "entity.name.function.call.cute"}}}]}
+{
+  "name": "Cuteify",
+  "scopeName": "source.cute",
+  "fileTypes": ["cute"],
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#numbers" },
+    { "include": "#function-declaration" },
+    { "include": "#type-declaration" },
+    { "include": "#receiver" },
+    { "include": "#keywords" },
+    { "include": "#function-call" },
+    { "include": "#types" },
+    { "include": "#operators" },
+    { "include": "#punctuation" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.cute",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.cute",
+          "begin": "/\\*",
+          "end": "\\*/",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.comment.begin.cute" }
+          },
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.comment.end.cute" }
+          }
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.raw.cute",
+          "begin": "`",
+          "end": "`",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.cute" }
+          },
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.cute" }
+          }
+        },
+        {
+          "name": "string.quoted.double.cute",
+          "begin": "\"",
+          "end": "\"",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.cute" }
+          },
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.cute" }
+          },
+          "patterns": [
+            {
+              "name": "constant.character.escape.cute",
+              "match": "\\\\(?:[nrt0]|[\"'\\\\]|x[0-9a-fA-F]{2})"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.cute",
+          "begin": "'",
+          "end": "'",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.cute" }
+          },
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.cute" }
+          },
+          "patterns": [
+            {
+              "name": "constant.character.escape.cute",
+              "match": "\\\\(?:[nrt0]|[\"'\\\\]|x[0-9a-fA-F]{2})"
+            }
+          ]
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.integer.cute",
+          "match": "\\b(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|[0-9_]+)\\b(?![\\.eE])"
+        },
+        {
+          "name": "constant.numeric.float.cute",
+          "match": "(?:\\b[0-9_]+(?:\\.[0-9_]+)?|\\.[0-9_]+)(?:[eE][+-]?[0-9_]+)?\\b"
+        }
+      ]
+    },
+    "function-declaration": {
+      "match": "\\b(fn)\\s+([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)?)",
+      "captures": {
+        "1": { "name": "keyword.declaration.cute" },
+        "2": { "name": "entity.name.function.cute" }
+      }
+    },
+    "type-declaration": {
+      "match": "\\b(type|struct|interface|enum)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\[[^\\]\\n]+\\])?",
+      "captures": {
+        "1": { "name": "storage.type.cute" },
+        "2": { "name": "entity.name.type.cute" }
+      }
+    },
+    "receiver": {
+      "name": "variable.language.receiver.cute",
+      "match": "&self|\\bself\\b"
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.cute",
+          "match": "\\b(?:if|else|for|while|switch|case|default|fallthrough|break|continue|ret|return|range|defer|try|except|finally)\\b"
+        },
+        {
+          "name": "keyword.declaration.cute",
+          "match": "\\b(?:fn|var|const|let)\\b"
+        },
+        {
+          "name": "storage.type.cute",
+          "match": "\\b(?:type|struct|interface|enum)\\b"
+        },
+        {
+          "name": "keyword.other.import.cute",
+          "match": "\\bimport\\b"
+        },
+        {
+          "name": "keyword.other.build.cute",
+          "match": "\\bbuild\\b"
+        },
+        {
+          "name": "constant.language.boolean.cute",
+          "match": "\\b(?:true|false)\\b"
+        },
+        {
+          "name": "constant.language.nil.cute",
+          "match": "\\bnil\\b"
+        }
+      ]
+    },
+    "function-call": {
+      "match": "\\b([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*)\\s*(?=\\(|\\[[^\\]\\n]*\\]\\s*\\()",
+      "captures": {
+        "1": { "name": "entity.name.function.call.cute" }
+      }
+    },
+    "types": {
+      "name": "storage.type.primitive.cute",
+      "match": "\\b(?:int8|int16|int32|int64|int|uint8|uint16|uint32|uint64|uint|i8|i16|i32|i64|u8|u16|u32|u64|f32|f64|byte|bool|string|ptr|error|rune)\\b"
+    },
+    "operators": {
+      "name": "keyword.operator.cute",
+      "match": "\\.\\.\\.|<<=|>>=|<<|>>|==|!=|<=|>=|\\+\\+|--|->|:=|\\+=|-=|\\*=|/=|%=|\\^=|&=|\\|=|&&|\\|\\||[-+*/%<>=!&|^~.]"
+    },
+    "punctuation": {
+      "name": "punctuation.separator.cute",
+      "match": "[{}\\[\\](),;:@?~]"
+    }
+  }
+}

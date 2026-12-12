@@ -1,22 +1,47 @@
 {
   "name": "cute-highlight",
-  "displayName": "Cute Language Highlight",
-  "description": "临时语法高亮插件：cute 语言 (cuteify 编译器)",
+  "displayName": "Cuteify Language Highlight",
+  "description": "Cuteify 语言语法高亮；源文件扩展名仍为 .cute",
   "version": "0.1.0",
   "publisher": "local",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Cuteify/tiny.git"
+  },
+  "main": "./extension.js",
+  "activationEvents": ["onLanguage:cute"],
   "engines": {
     "vscode": "^1.70.0"
   },
   "categories": [
     "Programming Languages"
   ],
+  "devDependencies": {
+    "@vscode/vsce": "latest"
+  },
   "contributes": {
+    "configuration": {
+      "title": "Cuteify",
+      "properties": {
+        "cuteify.compilerPath": {
+          "type": "string",
+          "default": "",
+          "description": "cuteify2 编译器可执行文件路径；留空则自动查找（CUTEIFY_COMPILER、工作区、PATH）。"
+        },
+        "cuteify.root": {
+          "type": "string",
+          "default": "",
+          "description": "CUTE_ROOT：包含 pkg 标准库的根目录；留空则按编译器位置自动推导。"
+        }
+      }
+    },
     "languages": [
       {
         "id": "cute",
         "aliases": [
-          "cute",
-          "Cute"
+          "Cuteify",
+          "cuteify",
+          "cute"
         ],
         "extensions": [
           ".cute"
@@ -33,6 +58,6 @@
     ]
   },
   "scripts": {
-    "build": "vsix package"
+    "build": "vsce package"
   }
 }
