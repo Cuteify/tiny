@@ -100,7 +100,7 @@ fn Lexer.handleNumber(&self) *Token {
     var plen: int = len(text)
     var i: int = self.pfPos
 
-    // 进制前缀：0x / 0b / 0o（数字内允许下划线）
+    // 进制前缀：先识别并跳过 0x/0b/0o，剩余部分交给 stdlib 按 base 解析
     var base: int = numberBase(text, i)
     if base != 0 {
         var e: int = i + 2
@@ -118,13 +118,13 @@ fn Lexer.handleNumber(&self) *Token {
         ret self.makeToken(&Token{Type: NAME, Value: text[i:i+2], Pos: i, EndPos: i + 2})
     }
 
-    // 十进制：整数 / 小数 / 科学计数法
+    // 十进制/浮点/科学计数法：扫描到不再属于数字字面量为止，交给 stdlib 解析
     var e: int = i
     for e < plen && (strings.isDigit(text[e]) || text[e] == '_') {
         e = e + 1
     }
     if e < plen && text[e] == '.' && e + 1 < plen && strings.isDigit(text[e + 1]) {
-        e = e + 2
+        e = e + 1
         for e < plen && (strings.isDigit(text[e]) || text[e] == '_') {
             e = e + 1
         }
@@ -135,11 +135,10 @@ fn Lexer.handleNumber(&self) *Token {
             m = m + 1
         }
         if m < plen && strings.isDigit(text[m]) {
-            m = m + 1
-            for m < plen && (strings.isDigit(text[m]) || text[m] == '_') {
-                m = m + 1
+            e = m + 1
+            for e < plen && (strings.isDigit(text[e]) || text[e] == '_') {
+                e = e + 1
             }
-            e = m
         }
     }
     var num: f64 = 0.0
