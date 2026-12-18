@@ -181,13 +181,13 @@ fn numberBase(text string, i int) int {
         ret 0
     }
     var c: byte = text[i + 1]
-    if c == 120 || c == 88 {
+    if c == 'x' || c == 'X' {
         ret 16
     }
-    if c == 98 || c == 66 {
+    if c == 'b' || c == 'B' {
         ret 2
     }
-    if c == 111 || c == 79 {
+    if c == 'o' || c == 'O' {
         ret 8
     }
     ret 0
