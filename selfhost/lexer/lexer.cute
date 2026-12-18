@@ -173,21 +173,21 @@ fn Lexer.makeToken(&self, t: *Token) *Token {
 }
 
 // numberBase 返回数字进制前缀对应的 base，不是进制前缀则返回 0。
-fn numberBase(text string, i int) uint {
-    if i + 1 >= unsafe.cast[int](len(text)) {
+fn numberBase(text string, i int) int {
+    if i + 1 >= len(text) {
         ret 0
     }
-    if unsafe.cast[int](text[unsafe.cast[uint](i)]) != 48 {
+    if text[i] != 48 {
         ret 0
     }
-    var c: byte = text[unsafe.cast[uint](i + 1)]
-    if unsafe.cast[int](c) == 120 || unsafe.cast[int](c) == 88 {
+    var c: byte = text[i + 1]
+    if c == 120 || c == 88 {
         ret 16
     }
-    if unsafe.cast[int](c) == 98 || unsafe.cast[int](c) == 66 {
+    if c == 98 || c == 66 {
         ret 2
     }
-    if unsafe.cast[int](c) == 111 || unsafe.cast[int](c) == 79 {
+    if c == 111 || c == 79 {
         ret 8
     }
     ret 0
