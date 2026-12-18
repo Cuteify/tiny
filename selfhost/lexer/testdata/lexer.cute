@@ -121,14 +121,14 @@ fn Lexer.handleNumber(&self) *Token {
     var plen: int = len(text)
     var i: int = self.pfPos
 
+    // 1) 前缀识别：去掉进制标记，确定解析 base/能力
     var base: int = numberBase(text, i)
     var start: int = i
     if base != 0 {
         start = i + 2
     }
-    var allowFloat: bool = base == 0
 
-    // 1) 按前缀能力扫描数字片段
+    // 2) 扫描并切出数字字面量片段
     var e: int = start
     var seenDot: bool = false
     var seenExp: bool = false
@@ -138,12 +138,12 @@ fn Lexer.handleNumber(&self) *Token {
             e = e + 1
             continue
         }
-        if allowFloat && !seenDot && !seenExp && c == '.' {
+        if base == 0 && !seenDot && !seenExp && c == '.' {
             seenDot = true
             e = e + 1
             continue
         }
-        if allowFloat && !seenExp && (c == 'e' || c == 'E') {
+        if base == 0 && !seenExp && (c == 'e' || c == 'E') {
             var m: int = e + 1
             if m < plen && (text[m] == '+' || text[m] == '-') {
                 m = m + 1
@@ -156,8 +156,6 @@ fn Lexer.handleNumber(&self) *Token {
         }
         break
     }
-
-    // 2) 数字后紧跟字母/数字/下划线/点，说明是非法数字字面量
     if e < plen {
         var c: byte = text[e]
         if strings.isAlpha(c) || strings.isDigit(c) || c == '_' || c == '.' {
@@ -165,24 +163,23 @@ fn Lexer.handleNumber(&self) *Token {
         }
     }
 
+    // 3) 统一交给 stdlib 解析并生成 token
     var raw: string = strings.replaceAll(text[start:e], "_", "")
-    if base != 0 {
-        if len(raw) == 0 {
-            ret self.makeToken(&Token{Type: NAME, Value: text[i:i+2], Pos: i, EndPos: i + 2})
-        }
-        v, ok := strings.parseUint(raw, base)
-        if ok {
-            ret self.makeToken(&Token{Type: NUMBER, Value: text[i:e], Number: f64(v), Pos: i, EndPos: e})
-        }
-        self.report(errors.Level.ERROR, "E0004", "invalid number literal")
-        ret self.makeToken(&Token{Type: NUMBER, Value: text[i:e], Number: 0.0, Pos: i, EndPos: e})
+    if base != 0 && len(raw) == 0 {
+        ret self.makeToken(&Token{Type: NAME, Value: text[i:i+2], Pos: i, EndPos: i + 2})
     }
-
     var num: f64 = 0.0
-    v, ok := strings.parseFloat(raw)
-    if ok {
-        num = v
+    var ok: bool = false
+    if base != 0 {
+        var v: int = 0
+        v, ok = strings.parseUint(raw, base)
+        if ok {
+            num = f64(v)
+        }
     } else {
+        num, ok = strings.parseFloat(raw)
+    }
+    if !ok {
         self.report(errors.Level.ERROR, "E0004", "invalid number literal")
     }
     ret self.makeToken(&Token{Type: NUMBER, Value: text[i:e], Number: num, Pos: i, EndPos: e})
