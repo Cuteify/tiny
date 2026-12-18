@@ -125,32 +125,28 @@ fn Lexer.handleNumber(&self) *Token {
     var base: int = numberBase(text, i)
     if base != 0 {
         var e: int = i + 2
-        for ; e < plen && (strings.isIntDigit(text[e], base) || text[e] == '_'); {
+        for e < plen && (strings.isIntDigit(text[e], base) || text[e] == '_') {
             e = e + 1
         }
-        var rawText: string = strings.replaceAll(text[i+2:e], "_", "")
-        if len(rawText) != 0 {
-            vu, vok := strings.parseUint(rawText, base)
-            if vok {
-                var numStr: string = text[i:e]
-                ret self.makeToken(&Token{Type: NUMBER, Value: numStr, Number: f64(vu),
-                    Pos: i, EndPos: e})
+        var raw: string = strings.replaceAll(text[i+2:e], "_", "")
+        if len(raw) != 0 {
+            v, ok := strings.parseUint(raw, base)
+            if ok {
+                ret self.makeToken(&Token{Type: NUMBER, Value: text[i:e], Number: f64(v), Pos: i, EndPos: e})
             }
         }
-        // 前缀后无有效数字：退回 NAME（如 0x），与 Go 参考一致（只取前缀两个字节）
-        var nm: string = text[i:i+2]
-        ret self.makeToken(&Token{Type: NAME, Value: nm,
-            Pos: i, EndPos: i + 2})
+        // 前缀后无有效数字：退回 NAME（如 0x）
+        ret self.makeToken(&Token{Type: NAME, Value: text[i:i+2], Pos: i, EndPos: i + 2})
     }
 
     // 十进制：整数 / 小数 / 科学计数法
     var e: int = i
-    for ; e < plen && (strings.isDigit(text[e]) || text[e] == '_'); {
+    for e < plen && (strings.isDigit(text[e]) || text[e] == '_') {
         e = e + 1
     }
     if e < plen && text[e] == '.' && e + 1 < plen && strings.isDigit(text[e + 1]) {
         e = e + 2
-        for ; e < plen && (strings.isDigit(text[e]) || text[e] == '_'); {
+        for e < plen && (strings.isDigit(text[e]) || text[e] == '_') {
             e = e + 1
         }
     }
@@ -161,21 +157,18 @@ fn Lexer.handleNumber(&self) *Token {
         }
         if m < plen && strings.isDigit(text[m]) {
             m = m + 1
-            for ; m < plen && (strings.isDigit(text[m]) || text[m] == '_'); {
+            for m < plen && (strings.isDigit(text[m]) || text[m] == '_') {
                 m = m + 1
             }
             e = m
         }
     }
-    var s: string = strings.replaceAll(text[i:e], "_", "")
     var num: f64 = 0.0
-    vf, vok := strings.parseFloat(s)
-    if vok {
-        num = vf
+    v, ok := strings.parseFloat(strings.replaceAll(text[i:e], "_", ""))
+    if ok {
+        num = v
     }
-    var numStr: string = text[i:e]
-    ret self.makeToken(&Token{Type: NUMBER, Value: numStr, Number: num,
-        Pos: i, EndPos: e})
+    ret self.makeToken(&Token{Type: NUMBER, Value: text[i:e], Number: num, Pos: i, EndPos: e})
 }
 
 // handleComment 处理 // 与 /* */ 注释
