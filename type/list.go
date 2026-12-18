@@ -9,7 +9,7 @@ type ListType struct {
 	shape *StructType
 }
 
-// Shape 返回容器形状视图：data: *T@0 / len: uint / cap: uint（P8/P11，Go 序）。
+// Shape 返回容器形状视图：data: *T@0 / len: int / cap: int（P8/P11，Go 序）。
 // 布局由 StructType.Layout 依 typeSys 元数据自然计算：x64 = 0/8/16，
 // x86 cdecl（指针 4B）= 0/4/8 —— 与编译器既有算术布局逐位一致。
 func (l *ListType) Shape() *StructType {
@@ -22,8 +22,8 @@ func (l *ListType) Shape() *StructType {
 		}
 		l.shape = NewStruct("sliceHdr", StructFileds{
 			{Name: "data", Type: ptrT},
-			{Name: "len", Type: GetSystemType("uint")},
-			{Name: "cap", Type: GetSystemType("uint")},
+			{Name: "len", Type: GetSystemType("int")},
+			{Name: "cap", Type: GetSystemType("int")},
 		})
 	}
 	return l.shape
