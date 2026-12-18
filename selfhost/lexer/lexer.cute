@@ -202,11 +202,11 @@ fn Lexer.handleNumber(&self) *Token {
     var base: int = numberBase(text, i)
     var start: int = i
     if base != 0 {
-        start = i + 2 // 跳过 0x/0b/0o
+        start = i + 2
     }
     var allowFloat: bool = base == 0
 
-    // 1) 按前缀选择允许的数字特性，扫描到不再属于数字字面量的位置
+    // 1) 按前缀能力扫描数字片段
     var e: int = start
     var seenDot: bool = false
     var seenExp: bool = false
@@ -216,7 +216,7 @@ fn Lexer.handleNumber(&self) *Token {
             e = e + 1
             continue
         }
-        if allowFloat && !seenDot && !seenExp && c == '.' && e + 1 < plen && strings.isDigit(text[e + 1]) {
+        if allowFloat && !seenDot && !seenExp && c == '.' {
             seenDot = true
             e = e + 1
             continue
@@ -235,25 +235,35 @@ fn Lexer.handleNumber(&self) *Token {
         break
     }
 
-    // 2) 只保留合法数字部分；前缀数无有效数字时回退为 NAME（如 0x）
-    var raw: string = strings.replaceAll(text[start:e], "_", "")
-    if len(raw) != 0 {
-        if base != 0 {
-            v, ok := strings.parseUint(raw, base)
-            if ok {
-                ret self.makeToken(&Token{Type: NUMBER, Value: text[i:e], Number: f64(v), Pos: i, EndPos: e})
-            }
-        } else {
-            v, ok := strings.parseFloat(raw)
-            if ok {
-                ret self.makeToken(&Token{Type: NUMBER, Value: text[i:e], Number: v, Pos: i, EndPos: e})
-            }
+    // 2) 数字后紧跟字母/数字/下划线/点，说明是非法数字字面量
+    if e < plen {
+        var c: byte = text[e]
+        if strings.isAlpha(c) || strings.isDigit(c) || c == '_' || c == '.' {
+            self.report(errors.Level.ERROR, "E0004", "invalid number literal")
         }
     }
+
+    var raw: string = strings.replaceAll(text[start:e], "_", "")
     if base != 0 {
-        ret self.makeToken(&Token{Type: NAME, Value: text[i:i+2], Pos: i, EndPos: i + 2})
+        if len(raw) == 0 {
+            ret self.makeToken(&Token{Type: NAME, Value: text[i:i+2], Pos: i, EndPos: i + 2})
+        }
+        v, ok := strings.parseUint(raw, base)
+        if ok {
+            ret self.makeToken(&Token{Type: NUMBER, Value: text[i:e], Number: f64(v), Pos: i, EndPos: e})
+        }
+        self.report(errors.Level.ERROR, "E0004", "invalid number literal")
+        ret self.makeToken(&Token{Type: NUMBER, Value: text[i:e], Number: 0.0, Pos: i, EndPos: e})
     }
-    ret self.makeToken(&Token{Type: NUMBER, Value: text[i:e], Number: 0.0, Pos: i, EndPos: e})
+
+    var num: f64 = 0.0
+    v, ok := strings.parseFloat(raw)
+    if ok {
+        num = v
+    } else {
+        self.report(errors.Level.ERROR, "E0004", "invalid number literal")
+    }
+    ret self.makeToken(&Token{Type: NUMBER, Value: text[i:e], Number: num, Pos: i, EndPos: e})
 }
 
 // handleComment 处理 // 与 /* */ 注释
