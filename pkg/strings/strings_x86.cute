@@ -6,25 +6,25 @@ build arch("x86")
 // x86 布局：12B 三槽 4B——p@0 / n@4 / c@8（= 编译器内建 string 容器 Go 序；type 不写偏移字面量，宽度由 arch 决定）
 type strView struct {
     p: ptr
-    n: uint
-    c: uint
+    n: int
+    c: int
 }
 
 // 字符串容器槽位（x86 三槽各 4 字节）：ptr+0 / len+4 / cap+8
-// len/cap/toCstring 返回 uint（平台原生字宽，x86 为 4 字节）。
-// uint 与 i32/u32/u64 同为数值类型可隐式转换：作 u64 形参实参时由实参扩展（高 32 补 0）处理。
+// len/cap/toCstring 返回 int（平台原生字宽，x86 为 4 字节）。
+// int 与 i32/u32/u64 同为数值类型可隐式转换：作 u64 形参实参时由实参扩展（高 32 补 0）处理。
 
-fn len(s: string) uint {
+fn len(s: string) int {
     build link("__string_len")
     var p: ptr = &s
-    var _p1: *uint = p + 4
+    var _p1: *int = p + 4
     ret *_p1
 }
 
-fn cap(s: string) uint {
+fn cap(s: string) int {
     build link("__string_cap")
     var p: ptr = &s
-    var _p2: *uint = p + 8
+    var _p2: *int = p + 8
     ret *_p2
 }
 
@@ -45,87 +45,87 @@ fn ne(s: string, t: string) bool {
     ret false
 }
 
-fn toCstring(s: string) uint {
+fn toCstring(s: string) int {
     build link("__string_toCstring")
     // C interop 边界：始终返回 NUL 终止副本，兼容切片/子串（p+n 不保证 \x00）。
     // 调用方持有返回缓冲区所有权（memory.free）。
-    var n: uint = len(s)
-    var bufN: uint = n + 1
+    var n: int = len(s)
+    var bufN: int = n + 1
     var buf: ptr = memory.malloc(bufN)
     var src: *u8 = unsafe.cast[*u8](s)
-    var i: uint = 0
+    var i: int = 0
     for ; i < n; {
         var _dst: *u8 = buf + i
         var _src: *u8 = src + i
-        var _ch: uint = *_src
+        var _ch: int = *_src
         *_dst = unsafe.cast[u8](_ch)
         i = i + 1
     }
     var _tail: *u8 = buf + n
     *_tail = unsafe.cast[u8](0)
-    var r: uint = 0
-    var rp: *uint = &r
-    *rp = unsafe.cast[uint](buf)
+    var r: int = 0
+    var rp: *int = &r
+    *rp = unsafe.cast[int](buf)
     ret r
 }
-// toU64 int→u64 位模式桥（语言层无 int↔uint 转换，地址/位模式拷贝实现）
-// 缺陷⑬绕行（x86 生成器）：`ret *_p12` 的 uint→u64 返回转换会走坏的 u64-mul
+// toU64 int→u64 位模式桥（语言层无 int↔int 转换，地址/位模式拷贝实现）
+// 缺陷⑬绕行（x86 生成器）：`ret *_p12` 的 int→u64 返回转换会走坏的 u64-mul
 // 内建模板（空源 `mov ebx, ; a.lo`），第一版 struct shim（u64Box 半字拼装）也已废：
 // 缺陷⑯定谳 = x86 生成器对 u64 返回签名走双 dword 接收装配，但栈分配只按 4B 推游标，
 // hi 半字踩上邻槽（toString.neg / builderWrite.n0 全踩实，gdb eax=0x20 现场）。
-// 绕行 = x86 文件全链去 u64：域内消费点值域恒 <2^32（char/段数/digit），uint 语义等价。
+// 绕行 = x86 文件全链去 u64：域内消费点值域恒 <2^32（char/段数/digit），int 语义等价。
 // x86_64 版保持原生 u64 不动（rc=42 已验证）。build link 只别名挂接，签名可变。
-fn toU64(n: int) uint {
+fn toU64(n: int) int {
     build link("__string_toU64")
     var p: ptr = &n
-    var _p12: *uint = p
-    var lo: uint = *_p12
+    var _p12: *int = p
+    var lo: int = *_p12
     ret lo
 }
 
-// fromI64 u64→int 位模式桥（x86 特化版：形参 uint 化绕缺陷⑯——x86 下 u64 形参/返回
+// fromI64 u64→int 位模式桥（x86 特化版：形参 int 化绕缺陷⑯——x86 下 u64 形参/返回
 // 装配不安全；x86 域内不存在真 64 位源值，位模式直传等价。x86_64 版 u64 原生不动）
-fn fromI64(n: uint) int {
+fn fromI64(n: int) int {
     build link("__string_fromI64")
     var x: int = 0
     var p: ptr = &x
-    var _p13: *uint = p
+    var _p13: *int = p
     *_p13 = n
     ret x
 }
 
 // toString 整数转字符串（2-62 进制，负数带负号）
-fn toString(n: int, base: uint) string {
+fn toString(n: int, base: int) string {
     build link("__string_toString")
     var neg: bool = false
-    var num: uint = 0
+    var num: int = 0
     if n < 0 {
         neg = true
         num = toU64(0 - n)
     } else {
         num = toU64(n)
     }
-    var digits: uint = 1
-    var tmp: uint = num
+    var digits: int = 1
+    var tmp: int = num
     for tmp >= base {
         tmp = tmp / base
         digits = digits + 1
     }
-    var total: uint = digits
+    var total: int = digits
     if neg {
         total = total + 1
     }
-    var bufN: uint = total + 1
+    var bufN: int = total + 1
     var buf: ptr = memory.malloc(bufN)
-    var v: uint = num
+    var v: int = num
     if v == 0 {
         var _p14: *u8 = buf
         *_p14 = unsafe.cast[u8](48)
     } else {
-        var i: uint = 0
+        var i: int = 0
         for v > 0 {
-            var digit: uint = v % base
-            var ch: uint = 0
+            var digit: int = v % base
+            var ch: int = 0
             if digit < 10 {
                 ch = digit + 48
             } else if digit < 36 {
@@ -147,28 +147,28 @@ fn toString(n: int, base: uint) string {
     *_p17 = unsafe.cast[u8](0)
     var s: string
     var p: ptr = &s
-    var b: uint = buf
-    var _p18: *uint = p
-    *_p18 = unsafe.cast[uint](b)
-    var _p19: *uint = p + 4
-    *_p19 = unsafe.cast[uint](total)
-    var _p20: *uint = p + 8
-    *_p20 = unsafe.cast[uint](total)
+    var b: int = buf
+    var _p18: *int = p
+    *_p18 = unsafe.cast[int](b)
+    var _p19: *int = p + 4
+    *_p19 = unsafe.cast[int](total)
+    var _p20: *int = p + 8
+    *_p20 = unsafe.cast[int](total)
     ret s
 }
 
 // parse 字符串转整数（2-62 进制，支持负号；非法字符停止解析）
-fn parse(s: string, base: uint) int {
+fn parse(s: string, base: int) int {
     build link("__string_parse")
     var p: ptr = &s
-    var _p21: *uint = p
+    var _p21: *int = p
     var ptrVal: ptr = *_p21
-    var _p22: *uint = p + 4
-    var n: uint = *_p22
-    var i: uint = 0
+    var _p22: *int = p + 4
+    var n: int = *_p22
+    var i: int = 0
     var neg: bool = false
     var _p23: *u8 = ptrVal
-    var c: uint = *_p23
+    var c: int = *_p23
     if c == 45 {
         neg = true
         i = 1
@@ -177,8 +177,8 @@ fn parse(s: string, base: uint) int {
     var bad: bool = false
     for i < n {
         var _p24: *u8 = ptrVal + i
-        var d: uint = *_p24
-        var v: uint = 0
+        var d: int = *_p24
+        var v: int = 0
         if d >= 48 && d <= 57 {
             v = d - 48
         } else if d >= 97 && d <= 122 {
@@ -200,11 +200,11 @@ fn parse(s: string, base: uint) int {
     ret r
 }
 
-// notFound 返回 uint 最大值，表示"未找到"
-fn notFound() uint {
+// notFound 返回 int 最大值，表示"未找到"
+fn notFound() int {
     var v: int = 0 - 1
     var p: ptr = &v
-    var _p25: *uint = p
+    var _p25: *int = p
     ret *_p25
 }
 
@@ -212,22 +212,22 @@ fn notFound() uint {
 // 不分配、不拥有、不跟踪底层缓冲；LLR 视返回值为“外部视图”，调用方自行管理 buf 生命周期。
 // 需要一份 GC 可跟踪的可写 string 时，用编译器内建 new(string, n)（返回 {ptr,len=cap=n} 三槽，
 // 底层 malloc 由 LLR 在帧尾释放；写入用 unsafe.cast[*u8](s) 取得数据指针）。
-fn view(ptr: ptr, length: uint, capVal: uint) string {
+fn view(ptr: ptr, length: int, capVal: int) string {
     var result: string
     var rp: ptr = &result
-    var _p26: *uint = rp
-    *_p26 = unsafe.cast[uint](ptr)
-    var _p27: *uint = rp + 4
-    *_p27 = unsafe.cast[uint](length)
-    var _p28: *uint = rp + 8
-    *_p28 = unsafe.cast[uint](capVal)
+    var _p26: *int = rp
+    *_p26 = unsafe.cast[int](ptr)
+    var _p27: *int = rp + 4
+    *_p27 = unsafe.cast[int](length)
+    var _p28: *int = rp + 8
+    *_p28 = unsafe.cast[int](capVal)
     ret result
 }
 
 // indexFrom 从 startPos 开始搜索 t，未找到返回 notFound（字符串标准：不暴露裸 ptr/len）
-fn indexFrom(s: string, t: string, startPos: uint) uint {
-    var sLen: uint = len(s)
-    var tLen: uint = len(t)
+fn indexFrom(s: string, t: string, startPos: int) int {
+    var sLen: int = len(s)
+    var tLen: int = len(t)
     if tLen == 0 {
         ret 0
     }
@@ -236,11 +236,11 @@ fn indexFrom(s: string, t: string, startPos: uint) uint {
     }
     var sPtr: *u8 = unsafe.cast[*u8](s)
     var tPtr: *u8 = unsafe.cast[*u8](t)
-    var i: uint = startPos
-    var limit: uint = sLen - tLen
+    var i: int = startPos
+    var limit: int = sLen - tLen
     for i <= limit {
         var found: bool = true
-        var j: uint = 0
+        var j: int = 0
         for j < tLen {
             var _p29: *u8 = sPtr + i + j
             var _p30: *u8 = tPtr + j
@@ -260,8 +260,8 @@ fn indexFrom(s: string, t: string, startPos: uint) uint {
 
 // index 返回 substr 在 s 中首次出现的位置，未找到返回 -1
 fn index(s: string, substr: string) int {
-    var nf: uint = notFound()
-    var r: uint = indexFrom(s, substr, 0)
+    var nf: int = notFound()
+    var r: int = indexFrom(s, substr, 0)
     if r == nf {
         ret 0 - 1
     }
@@ -278,8 +278,8 @@ fn contains(s: string, substr: string) bool {
 
 // hasPrefix 判断 s 是否以 prefix 开头
 fn hasPrefix(s: string, prefix: string) bool {
-    var sLen: uint = len(s)
-    var tLen: uint = len(prefix)
+    var sLen: int = len(s)
+    var tLen: int = len(prefix)
     if tLen > sLen {
         ret false
     }
@@ -288,7 +288,7 @@ fn hasPrefix(s: string, prefix: string) bool {
     }
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
     var tPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](prefix))
-    var i: uint = 0
+    var i: int = 0
     for i < tLen {
         var _p31: *u8 = sPtr + i
         var _p32: *u8 = tPtr + i
@@ -302,8 +302,8 @@ fn hasPrefix(s: string, prefix: string) bool {
 
 // hasSuffix 判断 s 是否以 suffix 结尾
 fn hasSuffix(s: string, suffix: string) bool {
-    var sLen: uint = len(s)
-    var tLen: uint = len(suffix)
+    var sLen: int = len(s)
+    var tLen: int = len(suffix)
     if tLen > sLen {
         ret false
     }
@@ -312,8 +312,8 @@ fn hasSuffix(s: string, suffix: string) bool {
     }
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
     var tPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](suffix))
-    var offset: uint = sLen - tLen
-    var i: uint = 0
+    var offset: int = sLen - tLen
+    var i: int = 0
     for i < tLen {
         var _p33: *u8 = sPtr + offset + i
         var _p34: *u8 = tPtr + i
@@ -328,13 +328,13 @@ fn hasSuffix(s: string, suffix: string) bool {
 // toUpper 返回 s 的大写副本
 fn toUpper(s: string) string {
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var sLen: uint = len(s)
-    var bufN: uint = sLen + 1
+    var sLen: int = len(s)
+    var bufN: int = sLen + 1
     var buf: ptr = memory.malloc(bufN)
-    var i: uint = 0
+    var i: int = 0
     for i < sLen {
         var _p35: *u8 = sPtr + i
-        var ch: uint = *_p35
+        var ch: int = *_p35
         if ch >= 97 && ch <= 122 {
             ch = ch - 32
         }
@@ -350,13 +350,13 @@ fn toUpper(s: string) string {
 // toLower 返回 s 的小写副本
 fn toLower(s: string) string {
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var sLen: uint = len(s)
-    var bufN: uint = sLen + 1
+    var sLen: int = len(s)
+    var bufN: int = sLen + 1
     var buf: ptr = memory.malloc(bufN)
-    var i: uint = 0
+    var i: int = 0
     for i < sLen {
         var _p38: *u8 = sPtr + i
-        var ch: uint = *_p38
+        var ch: int = *_p38
         if ch >= 65 && ch <= 90 {
             ch = ch + 32
         }
@@ -372,33 +372,33 @@ fn toLower(s: string) string {
 // trimSpace 返回去除两端空白字符的 s
 fn trimSpace(s: string) string {
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var sLen: uint = len(s)
-    var start: uint = 0
+    var sLen: int = len(s)
+    var start: int = 0
     for start < sLen {
         var _p41: *u8 = sPtr + start
-        var ch: uint = *_p41
+        var ch: int = *_p41
         if ch != 32 && ch != 9 && ch != 10 && ch != 13 {
             break
         }
         start = start + 1
     }
-    var end: uint = sLen
+    var end: int = sLen
     for end > start {
         var _p42: *u8 = sPtr + end - 1
-        var ch: uint = *_p42
+        var ch: int = *_p42
         if ch != 32 && ch != 9 && ch != 10 && ch != 13 {
             break
         }
         end = end - 1
     }
-    var newLen: uint = end - start
-    var bufN: uint = newLen + 1
+    var newLen: int = end - start
+    var bufN: int = newLen + 1
     var buf: ptr = memory.malloc(bufN)
-    var i: uint = 0
+    var i: int = 0
     for i < newLen {
         var _p43: *u8 = buf + i
         var _p44: *u8 = sPtr + start + i
-        var _pc_p44: uint = *_p44
+        var _pc_p44: int = *_p44
         *_p43 = unsafe.cast[u8](_pc_p44)
         i = i + 1
     }
@@ -411,16 +411,16 @@ fn trimSpace(s: string) string {
 fn trimPrefix(s: string, prefix: string) string {
     if hasPrefix(s, prefix) {
         var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-        var sLen: uint = len(s)
-        var tLen: uint = len(prefix)
-        var newLen: uint = sLen - tLen
-        var bufN: uint = newLen + 1
+        var sLen: int = len(s)
+        var tLen: int = len(prefix)
+        var newLen: int = sLen - tLen
+        var bufN: int = newLen + 1
         var buf: ptr = memory.malloc(bufN)
-        var i: uint = 0
+        var i: int = 0
         for i < newLen {
             var _p46: *u8 = buf + i
             var _p47: *u8 = sPtr + tLen + i
-            var _pc_p47: uint = *_p47
+            var _pc_p47: int = *_p47
             *_p46 = unsafe.cast[u8](_pc_p47)
             i = i + 1
         }
@@ -435,16 +435,16 @@ fn trimPrefix(s: string, prefix: string) string {
 fn trimSuffix(s: string, suffix: string) string {
     if hasSuffix(s, suffix) {
         var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-        var sLen: uint = len(s)
-        var tLen: uint = len(suffix)
-        var newLen: uint = sLen - tLen
-        var bufN: uint = newLen + 1
+        var sLen: int = len(s)
+        var tLen: int = len(suffix)
+        var newLen: int = sLen - tLen
+        var bufN: int = newLen + 1
         var buf: ptr = memory.malloc(bufN)
-        var i: uint = 0
+        var i: int = 0
         for i < newLen {
             var _p49: *u8 = buf + i
             var _p50: *u8 = sPtr + i
-            var _pc_p50: uint = *_p50
+            var _pc_p50: int = *_p50
             *_p49 = unsafe.cast[u8](_pc_p50)
             i = i + 1
         }
@@ -456,19 +456,19 @@ fn trimSuffix(s: string, suffix: string) string {
 }
 
 // repeat 返回 s 重复 count 次的新字符串
-fn repeat(s: string, count: uint) string {
+fn repeat(s: string, count: int) string {
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var sLen: uint = len(s)
-    var total: uint = sLen * count
-    var bufN: uint = total + 1
+    var sLen: int = len(s)
+    var total: int = sLen * count
+    var bufN: int = total + 1
     var buf: ptr = memory.malloc(bufN)
-    var i: uint = 0
+    var i: int = 0
     for i < count {
-        var j: uint = 0
+        var j: int = 0
         for j < sLen {
             var _p52: *u8 = buf + i * sLen + j
             var _p53: *u8 = sPtr + j
-            var _pc_p53: uint = *_p53
+            var _pc_p53: int = *_p53
             *_p52 = unsafe.cast[u8](_pc_p53)
             j = j + 1
         }
@@ -480,22 +480,22 @@ fn repeat(s: string, count: uint) string {
 }
 
 // replace 返回将 s 中前 n 个 old 替换为 new 的字符串（n=0 替换全部）
-fn replace(s: string, old: string, new: string, n: uint) string {
+fn replace(s: string, old: string, new: string, n: int) string {
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var sLen: uint = len(s)
+    var sLen: int = len(s)
     var oPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](old))
-    var oLen: uint = len(old)
+    var oLen: int = len(old)
     var nPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](new))
-    var nLen: uint = len(new)
-    var nf: uint = notFound()
+    var nLen: int = len(new)
+    var nf: int = notFound()
     if oLen == 0 {
         ret s
     }
-    var count: uint = 0
-    var scanPos: uint = 0
+    var count: int = 0
+    var scanPos: int = 0
     var scanning: bool = true
     for ; scanning; {
-        var idx: uint = indexFrom(s, old, scanPos)
+        var idx: int = indexFrom(s, old, scanPos)
         if idx == nf {
             break
         }
@@ -510,20 +510,20 @@ fn replace(s: string, old: string, new: string, n: uint) string {
     if count == 0 {
         ret s
     }
-    var newLen: uint = sLen + count * (nLen - oLen)
-    var bufN: uint = newLen + 1
+    var newLen: int = sLen + count * (nLen - oLen)
+    var bufN: int = newLen + 1
     var buf: ptr = memory.malloc(bufN)
-    var srcPos: uint = 0
-    var dstPos: uint = 0
-    var replaced: uint = 0
+    var srcPos: int = 0
+    var dstPos: int = 0
+    var replaced: int = 0
     for replaced < count {
-        var idx: uint = indexFrom(s, old, srcPos)
-        var segLen: uint = idx - srcPos
-        var k: uint = 0
+        var idx: int = indexFrom(s, old, srcPos)
+        var segLen: int = idx - srcPos
+        var k: int = 0
         for k < segLen {
             var _p55: *u8 = buf + dstPos + k
             var _p56: *u8 = sPtr + srcPos + k
-            var _pc_p56: uint = *_p56
+            var _pc_p56: int = *_p56
             *_p55 = unsafe.cast[u8](_pc_p56)
             k = k + 1
         }
@@ -532,7 +532,7 @@ fn replace(s: string, old: string, new: string, n: uint) string {
         for k < nLen {
             var _p57: *u8 = buf + dstPos + k
             var _p58: *u8 = nPtr + k
-            var _pc_p58: uint = *_p58
+            var _pc_p58: int = *_p58
             *_p57 = unsafe.cast[u8](_pc_p58)
             k = k + 1
         }
@@ -540,12 +540,12 @@ fn replace(s: string, old: string, new: string, n: uint) string {
         srcPos = idx + oLen
         replaced = replaced + 1
     }
-    var rest: uint = sLen - srcPos
-    var k: uint = 0
+    var rest: int = sLen - srcPos
+    var k: int = 0
     for k < rest {
         var _p59: *u8 = buf + dstPos + k
         var _p60: *u8 = sPtr + srcPos + k
-        var _pc_p60: uint = *_p60
+        var _pc_p60: int = *_p60
         *_p59 = unsafe.cast[u8](_pc_p60)
         k = k + 1
     }
@@ -562,13 +562,13 @@ fn join(strs: ptr, count: int, sep: string) string {
         ret view(nil, 0, 0)
     }
     var sepPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](sep))
-    var sepLen: uint = len(sep)
+    var sepLen: int = len(sep)
 
-    var totalLen: uint = 0
+    var totalLen: int = 0
     var i: int = 0
     for ; i < count; {
-        var _p62: *uint = strs + i * 12 + 4
-        var sLen: uint = *_p62
+        var _p62: *int = strs + i * 12 + 4
+        var sLen: int = *_p62
         totalLen = totalLen + sLen
         i = i + 1
     }
@@ -576,20 +576,20 @@ fn join(strs: ptr, count: int, sep: string) string {
         totalLen = totalLen + (count - 1) * sepLen
     }
 
-    var bufN: uint = totalLen + 1
+    var bufN: int = totalLen + 1
     var buf: ptr = memory.malloc(bufN)
-    var dstPos: uint = 0
+    var dstPos: int = 0
     var j: int = 0
     for ; j < count; {
-        var _p63: *uint = strs + j * 12
+        var _p63: *int = strs + j * 12
         var sPtr: ptr = *_p63
-        var _p64: *uint = strs + j * 12 + 4
-        var sLen2: uint = *_p64
-        var k: uint = 0
+        var _p64: *int = strs + j * 12 + 4
+        var sLen2: int = *_p64
+        var k: int = 0
         for ; k < sLen2; {
             var _p65: *u8 = buf + dstPos + k
             var _p66: *u8 = sPtr + k
-            var _pc_p66: uint = *_p66
+            var _pc_p66: int = *_p66
             *_p65 = unsafe.cast[u8](_pc_p66)
             k = k + 1
         }
@@ -599,7 +599,7 @@ fn join(strs: ptr, count: int, sep: string) string {
             for ; k < sepLen; {
                 var _p67: *u8 = buf + dstPos + k
                 var _p68: *u8 = sepPtr + k
-                var _pc_p68: uint = *_p68
+                var _pc_p68: int = *_p68
                 *_p67 = unsafe.cast[u8](_pc_p68)
                 k = k + 1
             }
@@ -615,21 +615,21 @@ fn join(strs: ptr, count: int, sep: string) string {
 // ===== Wave St：块内 staging helper（D4 v3 防则：typed cast 只在 fn 顶层）=====
 
 // _putByte 逐字节拷贝 helper：dst[i] = src[i]（stw01 pPutByte 终态形态）
-fn _putByte(dst: ptr, src: ptr, i: uint) {
+fn _putByte(dst: ptr, src: ptr, i: int) {
     var dAddr: ptr = dst + i
     var dP: *u8 = unsafe.cast[*u8](dAddr)
     var sAddr: ptr = src + i
     var sP: *u8 = unsafe.cast[*u8](sAddr)
-    var v: uint = *sP
+    var v: int = *sP
     *dP = unsafe.cast[u8](v)
     ret
 }
 
 // _byteAt 读 src+i 字节 helper（stw03 pByteAt 终态形态）
-fn _byteAt(src: ptr, i: uint) uint {
+fn _byteAt(src: ptr, i: int) int {
     var bAddr: ptr = src + i
     var bP: *u8 = unsafe.cast[*u8](bAddr)
-    var bV: uint = *bP
+    var bV: int = *bP
     ret bV
 }
 
@@ -637,21 +637,21 @@ fn _byteAt(src: ptr, i: uint) uint {
 
 // _putPiece 在 data 第 idx 个元素槽写入一段：独立 malloc 段 buffer（segLen+1、NUL 尾）
 // + 逐字节拷贝（经 _putByte）+ 三槽写入（stw01 pPutPiece 终态形态；无返回值 fn 省略返回类型、显式 ret）
-fn _putPiece(data: ptr, idx: uint, src: ptr, segLen: uint) {
-    var bufN: uint = segLen + 1
+fn _putPiece(data: ptr, idx: int, src: ptr, segLen: int) {
+    var bufN: int = segLen + 1
     var buf: ptr = memory.malloc(bufN)
-    var i: uint = 0
+    var i: int = 0
     for ; i < segLen; {
         _putByte(buf, src, i)
         i = i + 1
     }
-    var tailIdx: uint = segLen
+    var tailIdx: int = segLen
     var tailAddr: ptr = buf + tailIdx
     var tailP: *u8 = unsafe.cast[*u8](tailAddr)
-    var zeroU: uint = 0
+    var zeroU: int = 0
     *tailP = unsafe.cast[u8](zeroU)
-    var elemSize: uint = 12
-    var dstOff: uint = idx * elemSize
+    var elemSize: int = 12
+    var dstOff: int = idx * elemSize
     var cellAddr: ptr = data + dstOff
     var cell: *strView = unsafe.cast[*strView](cellAddr)
     cell.p = buf
@@ -668,9 +668,9 @@ fn _putPiece(data: ptr, idx: uint, src: ptr, segLen: uint) {
 // （stw01 pSplitN 终态形态 + D2：sepLen==0 走 byte-walk 分支）
 fn splitN(s: string, sep: string, n: int) ptr {
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var sLen: uint = len(s)
+    var sLen: int = len(s)
     var sepPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](sep))
-    var sepLen: uint = len(sep)
+    var sepLen: int = len(sep)
 
     // 缺陷⑭绕行（x86 生成器）：bool 直赋比较（var b: bool = cmp）生成 setl→movzx mem
     // 非法形态，改 if-dispatch（toString neg 形态既有先例）
@@ -678,7 +678,7 @@ fn splitN(s: string, sep: string, n: int) ptr {
     if n < 0 {
         nNeg = true
     }
-    var nMag: uint = 0
+    var nMag: int = 0
     if nNeg {
         var absN: int = 0 - n
         nMag = toU64(absN)
@@ -687,7 +687,7 @@ fn splitN(s: string, sep: string, n: int) ptr {
     }
 
     // pieces 推导（表达式先提局部变量；malloc 实参一律简单中转变量）
-    var totalPieces: uint = 0
+    var totalPieces: int = 0
     if sepLen > 0 {
         var numSeps: int = strings.count(s, sep)
         var withSelf: int = numSeps + 1
@@ -699,7 +699,7 @@ fn splitN(s: string, sep: string, n: int) ptr {
             totalPieces = sLen
         }
     }
-    var pieces: uint = totalPieces
+    var pieces: int = totalPieces
     if !nNeg {
         if pieces > nMag {
             pieces = nMag
@@ -708,8 +708,8 @@ fn splitN(s: string, sep: string, n: int) ptr {
 
     // 外头容器（12B 恒分配；data 仅 pieces>0 时分配）
     var outer: ptr = memory.malloc(12)
-    var elemSize: uint = 12
-    var dataSize: uint = 0
+    var elemSize: int = 12
+    var dataSize: int = 0
     if pieces > 0 {
         dataSize = pieces * elemSize
     }
@@ -722,40 +722,40 @@ fn splitN(s: string, sep: string, n: int) ptr {
     hdr.c = pieces
 
     // 输出各段（walk 循环 + 尾段；break 早退时 cellCount 校正段数）
-    var cellCount: uint = 0
+    var cellCount: int = 0
     if pieces > 0 {
-        var scanPos: uint = 0
-        var pieceI: uint = 0
-        var nf: uint = notFound()
+        var scanPos: int = 0
+        var pieceI: int = 0
+        var nf: int = notFound()
         if sepLen > 0 {
-            var limitM1: uint = pieces - 1
+            var limitM1: int = pieces - 1
             for ; pieceI < limitM1; {
-                var sIdx: uint = indexFrom(s, sep, scanPos)
+                var sIdx: int = indexFrom(s, sep, scanPos)
                 if sIdx == nf {
                     break
                 }
-                var segOff: uint = scanPos
+                var segOff: int = scanPos
                 var segSrc: ptr = sPtr + segOff
-                var segLenU: uint = sIdx - scanPos
+                var segLenU: int = sIdx - scanPos
                 _putPiece(data, pieceI, segSrc, segLenU)
                 scanPos = sIdx + sepLen
                 pieceI = pieceI + 1
             }
         } else {
             // sep=="" byte 级分段：每字节独立一段（D2 补丁分支）
-            var bsLimit: uint = pieces - 1
+            var bsLimit: int = pieces - 1
             for ; pieceI < bsLimit; {
-                var bOff: uint = scanPos
+                var bOff: int = scanPos
                 var bSrc: ptr = sPtr + bOff
-                var bLen: uint = 1
+                var bLen: int = 1
                 _putPiece(data, pieceI, bSrc, bLen)
                 scanPos = scanPos + 1
                 pieceI = pieceI + 1
             }
         }
-        var tailOff: uint = scanPos
+        var tailOff: int = scanPos
         var tailSrc: ptr = sPtr + tailOff
-        var tailLen: uint = sLen - scanPos
+        var tailLen: int = sLen - scanPos
         _putPiece(data, pieceI, tailSrc, tailLen)
         pieceI = pieceI + 1
         cellCount = pieceI
@@ -770,31 +770,31 @@ fn split(s: string, sep: string) ptr {
 }
 
 // splitLen 读容器段数（外头 n 槽）
-fn splitLen(r: ptr) uint {
+fn splitLen(r: ptr) int {
     var rAddr: ptr = unsafe.cast[ptr](r)
     var hdr: *strView = unsafe.cast[*strView](rAddr)
     ret hdr.n
 }
 
 // splitGet 读第 i 段 string 值（不复制、借用段 buffer：splitFree 之前有效；勿 free 其 p 槽）
-fn splitGet(r: ptr, i: uint) string {
+fn splitGet(r: ptr, i: int) string {
     var rAddr: ptr = unsafe.cast[ptr](r)
     var hdr: *strView = unsafe.cast[*strView](rAddr)
     var data: ptr = hdr.p
-    var elemSize: uint = 12
-    var off: uint = i * elemSize
+    var elemSize: int = 12
+    var off: int = i * elemSize
     var cellAddr: ptr = data + off
     var cell: *strView = unsafe.cast[*strView](cellAddr)
     ret view(cell.p, cell.n, cell.c)
 }
 
 // _cellP 读容器第 i 个 cell 的 p 字段 helper：typed staging 全顶层（D3/D4 v3：块内禁 cast）
-fn _cellP(r: ptr, i: uint) ptr {
+fn _cellP(r: ptr, i: int) ptr {
     var rAddrH: ptr = unsafe.cast[ptr](r)
     var hdrH: *strView = unsafe.cast[*strView](rAddrH)
     var dataH: ptr = hdrH.p
-    var elemH: uint = 12
-    var offH: uint = i * elemH
+    var elemH: int = 12
+    var offH: int = i * elemH
     var cellAddrH: ptr = dataH + offH
     var cellH: *strView = unsafe.cast[*strView](cellAddrH)
     var cellPH: ptr = cellH.p
@@ -805,10 +805,10 @@ fn _cellP(r: ptr, i: uint) ptr {
 fn splitFree(r: ptr) {
     var rAddr2: ptr = unsafe.cast[ptr](r)
     var hdr2: *strView = unsafe.cast[*strView](rAddr2)
-    var count0: uint = hdr2.n
+    var count0: int = hdr2.n
     var data2: ptr = hdr2.p
     if data2 != 0 {
-        var i2: uint = 0
+        var i2: int = 0
         for ; i2 < count0; {
             var cellP: ptr = _cellP(r, i2)
             if cellP != 0 {
@@ -830,20 +830,20 @@ fn splitFree(r: ptr) {
 // （stw03 pFields 终态形态：两遍扫描 + _byteAt/_putPiece helper，块内零 typed staging）
 fn fields(s: string) ptr {
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var sLen: uint = len(s)
+    var sLen: int = len(s)
 
     // pass1：数字段数
-    var fieldCount: uint = 0
-    var scanI: uint = 0
+    var fieldCount: int = 0
+    var scanI: int = 0
     for ; scanI < sLen; {
-        var ch0: uint = _byteAt(sPtr, scanI)
+        var ch0: int = _byteAt(sPtr, scanI)
         var isWs0: bool = strings.isSpace(ch0)
         if isWs0 {
             scanI = scanI + 1
         } else {
             fieldCount = fieldCount + 1
             for ; scanI < sLen; {
-                var ch1: uint = _byteAt(sPtr, scanI)
+                var ch1: int = _byteAt(sPtr, scanI)
                 var isWs1: bool = strings.isSpace(ch1)
                 if isWs1 {
                     break
@@ -855,10 +855,10 @@ fn fields(s: string) ptr {
 
     // 外头 + data（与 split 同构）
     var outerF: ptr = memory.malloc(12)
-    var elemSizeF: uint = 12
+    var elemSizeF: int = 12
     var dataF: ptr = 0
     if fieldCount > 0 {
-        var dataSizeF: uint = fieldCount * elemSizeF
+        var dataSizeF: int = fieldCount * elemSizeF
         dataF = memory.malloc(dataSizeF)
     }
     var hdrF: *strView = unsafe.cast[*strView](outerF)
@@ -866,26 +866,26 @@ fn fields(s: string) ptr {
     hdrF.c = fieldCount
 
     // pass2：输出各段（复用 _putPiece；判定逻辑与 pass1 同款保证一致）
-    var fieldI: uint = 0
-    var scanJ: uint = 0
+    var fieldI: int = 0
+    var scanJ: int = 0
     for ; scanJ < sLen; {
-        var ch2: uint = _byteAt(sPtr, scanJ)
+        var ch2: int = _byteAt(sPtr, scanJ)
         var isWs2: bool = strings.isSpace(ch2)
         if isWs2 {
             scanJ = scanJ + 1
         } else {
-            var startI: uint = scanJ
+            var startI: int = scanJ
             for ; scanJ < sLen; {
-                var ch3: uint = _byteAt(sPtr, scanJ)
+                var ch3: int = _byteAt(sPtr, scanJ)
                 var isWs3: bool = strings.isSpace(ch3)
                 if isWs3 {
                     break
                 }
                 scanJ = scanJ + 1
             }
-            var segOffF: uint = startI
+            var segOffF: int = startI
             var segSrcF: ptr = sPtr + segOffF
-            var segLenF: uint = scanJ - startI
+            var segLenF: int = scanJ - startI
             _putPiece(dataF, fieldI, segSrcF, segLenF)
             fieldI = fieldI + 1
         }
@@ -894,7 +894,7 @@ fn fields(s: string) ptr {
     ret outerF
 }
 
-// fieldsFunc 延期备案（缺陷⑨a 摘除）：fn 形参形态 `pred fn(ch uint) bool` 使 parser.ParseArgs
+// fieldsFunc 延期备案（缺陷⑨a 摘除）：fn 形参形态 `pred fn(ch int) bool` 使 parser.ParseArgs
 // 死循环挂死——探针 stw05/05a/05b 三形态挂证（parse 阶段烧 CPU 分钟级）。发布面 hang 不可接受，
 // R15 延期；fields 体间零调用不受牵连。待编译器修复 fn 类型形参后再落此函数。
 
@@ -903,34 +903,34 @@ fn fields(s: string) ptr {
 // string() 不调 bufToString（其 view-then-free 为悬空陷阱 R11）；自 malloc 新 buffer 收编。
 
 // builderNew 建一个容量 capacity 的字节 Builder；capacity<1 按 1 处理
-fn builderNew(capacity: uint) ptr {
+fn builderNew(capacity: int) ptr {
     var b: ptr = memory.malloc(12)
     var box: *strView = unsafe.cast[*strView](b)
-    var cap0: uint = capacity
+    var cap0: int = capacity
     if cap0 < 1 {
         cap0 = 1
     }
-    var bufN: uint = cap0
+    var bufN: int = cap0
     var buf0: ptr = memory.malloc(bufN)
     box.p = buf0
-    var zeroN: uint = 0
+    var zeroN: int = 0
     box.n = zeroN
     box.c = cap0
     ret b
 }
 
 // _bGrow 私有扩容曲线：n+need 超 cap 时按 P2 曲线扩容并迁移旧数据（slice grow 同款）
-fn _bGrow(b: ptr, need: uint) {
+fn _bGrow(b: ptr, need: int) {
     var box: *strView = unsafe.cast[*strView](b)
-    var n0: uint = box.n
-    var c0: uint = box.c
-    var total: uint = n0 + need
+    var n0: int = box.n
+    var c0: int = box.c
+    var total: int = n0 + need
     if total > c0 {
-        var ncap: uint = c0
+        var ncap: int = c0
         if c0 < 512 {
             ncap = c0 * 2
         } else {
-            var q: uint = c0 / 4
+            var q: int = c0 / 4
             ncap = c0 + q
         }
         if ncap < total {
@@ -938,7 +938,7 @@ fn _bGrow(b: ptr, need: uint) {
         }
         var oldData: ptr = box.p
         var nbuf: ptr = memory.malloc(ncap)
-        var moveN: uint = n0
+        var moveN: int = n0
         memory.memmove(nbuf, oldData, moveN)
         memory.free(oldData)
         box.p = nbuf
@@ -952,13 +952,13 @@ fn builderWrite(b: ptr, ch: int) {
     _bGrow(b, 1)
     var box: *strView = unsafe.cast[*strView](b)
     var data: ptr = box.p
-    var n0: uint = box.n
-    var chU: uint = toU64(ch)
+    var n0: int = box.n
+    var chU: int = toU64(ch)
     var wAddr: ptr = data + n0
     var wP: *u8 = unsafe.cast[*u8](wAddr)
     *wP = unsafe.cast[u8](chU)
-    var nNow: uint = box.n
-    var nNext: uint = nNow + 1
+    var nNow: int = box.n
+    var nNext: int = nNow + 1
     box.n = nNext
     ret
 }
@@ -966,24 +966,24 @@ fn builderWrite(b: ptr, ch: int) {
 // builderWriteString 追加字符串 s 的全部字节（s 为只读借用，R10）
 fn builderWriteString(b: ptr, s: string) {
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var sLen: uint = len(s)
+    var sLen: int = len(s)
     _bGrow(b, sLen)
     var box: *strView = unsafe.cast[*strView](b)
     var data: ptr = box.p
-    var nN: uint = box.n
+    var nN: int = box.n
     var dstBase: ptr = data + nN
-    var i: uint = 0
+    var i: int = 0
     for ; i < sLen; {
         _putByte(dstBase, sPtr, i)
         i = i + 1
     }
-    var nAfter: uint = nN + sLen
+    var nAfter: int = nN + sLen
     box.n = nAfter
     ret
 }
 
 // builderLen 读当前长度
-fn builderLen(b: ptr) uint {
+fn builderLen(b: ptr) int {
     var box: *strView = unsafe.cast[*strView](b)
     ret box.n
 }
@@ -991,19 +991,19 @@ fn builderLen(b: ptr) uint {
 // builderString 收编为新 string（malloc 新 buffer + 拷贝 + NUL；不消耗 builder、可重复调用）
 fn builderString(b: ptr) string {
     var box: *strView = unsafe.cast[*strView](b)
-    var n0: uint = box.n
+    var n0: int = box.n
     var data: ptr = box.p
-    var sizeN: uint = n0 + 1
+    var sizeN: int = n0 + 1
     var out: ptr = memory.malloc(sizeN)
-    var i: uint = 0
+    var i: int = 0
     for ; i < n0; {
         _putByte(out, data, i)
         i = i + 1
     }
-    var tailIdx: uint = n0
+    var tailIdx: int = n0
     var tailAddr: ptr = out + tailIdx
     var tailP: *u8 = unsafe.cast[*u8](tailAddr)
-    var zeroU: uint = 0
+    var zeroU: int = 0
     *tailP = unsafe.cast[u8](zeroU)
     ret view(out, n0, n0)
 }
