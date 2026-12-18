@@ -118,51 +118,50 @@ fn numberBase(text string, i int) int {
 // handleNumber 扫描数字 token（0x/0b/0o 进制前缀、十进制、小数、科学计数法）。
 fn Lexer.handleNumber(&self) *Token {
     var text: string = self.Text
-    var plen: uint = len(text)
-    var i: uint = unsafe.cast[uint](self.pfPos)
+    var plen: int = len(text)
+    var i: int = self.pfPos
 
     // 进制前缀：0x / 0b / 0o（数字内允许下划线）
-    var base: uint = numberBase(text, unsafe.cast[int](i))
+    var base: int = numberBase(text, i)
     if base != 0 {
-        var e: uint = i + 2
-        for ; e < plen && (strings.isIntDigit(text[e], base) || unsafe.cast[int](text[e]) == 95); {
+        var e: int = i + 2
+        for ; e < plen && (strings.isIntDigit(text[e], base) || text[e] == '_'); {
             e = e + 1
         }
         var rawText: string = strings.replaceAll(text[i+2:e], "_", "")
         if len(rawText) != 0 {
             vu, vok := strings.parseUint(rawText, base)
             if vok {
-                var xnum: uint = vu
-                var xstr: string = text[i:e]
-                ret self.makeToken(&Token{Type: NUMBER, Value: xstr, Number: f64(xnum),
-                    Pos: unsafe.cast[int](i), EndPos: unsafe.cast[int](e)})
+                var numStr: string = text[i:e]
+                ret self.makeToken(&Token{Type: NUMBER, Value: numStr, Number: f64(vu),
+                    Pos: i, EndPos: e})
             }
         }
         // 前缀后无有效数字：退回 NAME（如 0x），与 Go 参考一致（只取前缀两个字节）
         var nm: string = text[i:i+2]
         ret self.makeToken(&Token{Type: NAME, Value: nm,
-            Pos: unsafe.cast[int](i), EndPos: unsafe.cast[int](i + 2)})
+            Pos: i, EndPos: i + 2})
     }
 
     // 十进制：整数 / 小数 / 科学计数法
-    var e: uint = i
-    for ; e < plen && (strings.isDigit(text[e]) || unsafe.cast[int](text[e]) == 95); {
+    var e: int = i
+    for ; e < plen && (strings.isDigit(text[e]) || text[e] == '_'); {
         e = e + 1
     }
-    if e < plen && unsafe.cast[int](text[e]) == 46 && e + 1 < plen && strings.isDigit(text[e + 1]) {
+    if e < plen && text[e] == '.' && e + 1 < plen && strings.isDigit(text[e + 1]) {
         e = e + 2
-        for ; e < plen && (strings.isDigit(text[e]) || unsafe.cast[int](text[e]) == 95); {
+        for ; e < plen && (strings.isDigit(text[e]) || text[e] == '_'); {
             e = e + 1
         }
     }
-    if e < plen && (unsafe.cast[int](text[e]) == 101 || unsafe.cast[int](text[e]) == 69) {
-        var m: uint = e + 1
-        if m < plen && (unsafe.cast[int](text[m]) == 43 || unsafe.cast[int](text[m]) == 45) {
+    if e < plen && (text[e] == 'e' || text[e] == 'E') {
+        var m: int = e + 1
+        if m < plen && (text[m] == '+' || text[m] == '-') {
             m = m + 1
         }
         if m < plen && strings.isDigit(text[m]) {
             m = m + 1
-            for ; m < plen && (strings.isDigit(text[m]) || unsafe.cast[int](text[m]) == 95); {
+            for ; m < plen && (strings.isDigit(text[m]) || text[m] == '_'); {
                 m = m + 1
             }
             e = m
@@ -176,7 +175,7 @@ fn Lexer.handleNumber(&self) *Token {
     }
     var numStr: string = text[i:e]
     ret self.makeToken(&Token{Type: NUMBER, Value: numStr, Number: num,
-        Pos: unsafe.cast[int](i), EndPos: unsafe.cast[int](e)})
+        Pos: i, EndPos: e})
 }
 
 // handleComment 处理 // 与 /* */ 注释
