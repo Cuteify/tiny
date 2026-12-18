@@ -18,17 +18,20 @@ func main() {
 	startTime := time.Now()
 
 	// 定义命令行参数
-	genAST := flag.Bool("ast", false, "生成 AST 文本表示")
+	genAST := flag.Bool("ast", false, "生成 AST 文本表示 + ast.html")
+	genAstHTML := flag.Bool("asthtml", false, "输出 ast.html（默认不输出）")
 	asmOnly := flag.Bool("S", false, "仅编译生成汇编文件，不进行汇编和链接")
 	asmOnlyLong := flag.Bool("asm", false, "仅编译生成汇编文件（同 -S）")
 	objOnly := flag.Bool("c", false, "编译并汇编生成目标文件，不进行链接")
 	objOnlyLong := flag.Bool("obj", false, "编译并汇编生成目标文件（同 -c）")
 	output := flag.String("o", "", "指定输出文件路径")
-	gcReport := flag.Bool("gcreport", false, "打印 GC 分析报告（函数摘要 + LLR）")
+	gcAnalysis := flag.Bool("gc", false, "运行 GC/LLR 分析并输出 GC 摘要（默认关闭）")
+	gcReport := flag.Bool("gcreport", false, "打印 GC 分析报告（函数摘要 + LLR；隐含 -gc）")
 	nilCheck := flag.Bool("nilcheck", true, "在编译产物中插入 nil 指针检查（默认开启；可用 -nilcheck=false 关闭）")
 	hang := flag.Bool("hang", false, "主程序执行完后进入阻塞循环，不退出（用于泄漏/内存检查）")
 	release := flag.Bool("release", false, "启用 Release 模式（高级优化/跨函数传播/编译期求值）")
 	releaseLong := flag.Bool("O", false, "启用 Release 模式（同 -release）")
+	checkOnly := flag.Bool("check", false, "仅跑前端（解析+类型/定义检查），不生成汇编/目标文件")
 	flag.Parse()
 
 	// 获取路径参数
@@ -37,47 +40,35 @@ func main() {
 		path = flag.Arg(0)
 	}
 
+	// AST HTML 默认不输出；-ast / -asthtml 开启。
+	parser.GenAstHTML = *genAST || *genAstHTML
+
 	tmp, err := packageSys.GetPackage(path, true)
 	if err != nil {
 		panic(err)
 	}
 
-	// Release 模式：共享跨函数摘要 -> 优化 -> 完整 GC（LLR/释放计划）。
-	optimize.Release = *release || *releaseLong
-	rootNode := tmp.AST.(*parser.Node)
-	if optimize.Release {
-		gc.AnalyzeSummaries(rootNode)
-		optimize.Run(rootNode)
-		gc.Invalidate()
-		gc.Analyze(rootNode)
-	} else {
-		gc.Analyze(rootNode)
-	}
-	if *gcReport {
-		fmt.Println("\n=== GC 函数摘要 ===")
-		if err := gc.DumpAll(os.Stdout); err != nil {
-			panic(err)
-		}
-		fmt.Println("\n=== GC LLR 分析 ===")
-		fmt.Print(gc.DumpLLRs())
+	// 仅前端检查：用于编辑器诊断，不进入 codegen/asm。
+	if *checkOnly {
+		fmt.Println("OK: Check completed")
+		return
 	}
 
-	// 写入 GC 摘要文件到测试目录
-	gcDir := path
-	if err := os.MkdirAll(gcDir, 0755); err == nil {
-		// gc_summary.json — 全部函数摘要
-		if f, err := os.Create(gcDir + "/gc_summary.json"); err == nil {
-			gc.DumpAll(f)
-			f.Close()
-		}
-		// gc_llr.txt — LLR 分析结果
-		os.WriteFile(gcDir+"/gc_llr.txt", []byte(gc.DumpLLRs()), 0644)
-	}
+	// Release 模式：共享跨函数摘要 -> 优化 -> 完整 GC（LLR/释放计划）。
+	optimize.Release = *release || *releaseLong
+	runGC := *gcAnalysis || *gcReport || optimize.Release
+	compile.GCAnalysis = runGC
 
 	// AST 模式
 	if *genAST {
+		if runGC {
+			runGCAnalysis(tmp.AST.(*parser.Node), optimize.Release)
+		}
 		fmt.Println("\n=== Text AST ===")
 		pr(tmp.AST.(*parser.Node), 0)
+		if runGC {
+			dumpGCReports(path, *gcReport)
+		}
 		return
 	}
 
@@ -85,7 +76,11 @@ func main() {
 	compile.NilCheck = *nilCheck
 	compile.HangAfterExit = *hang
 	co := &compile.Compiler{}
-	code := co.Compile(tmp.AST.(*parser.Node))
+	rootNode := tmp.AST.(*parser.Node)
+	code := co.Compile(rootNode)
+	if runGC {
+		dumpGCReports(path, *gcReport)
+	}
 	code = peepholeAsm(code)
 
 	// 获取当前工作目录
@@ -140,6 +135,38 @@ func main() {
 	os.WriteFile(asmPath, []byte(code), 0644)
 	fmt.Println("\033[32mOK\033[0m: Compile completed in", time.Since(startTime))
 	fmt.Println("\033[32mOK\033[0m: Generated", asmPath)
+}
+
+func runGCAnalysis(root *parser.Node, release bool) {
+	if release {
+		gc.AnalyzeSummaries(root)
+		optimize.Run(root)
+		gc.Invalidate()
+		gc.Analyze(root)
+	} else {
+		gc.Analyze(root)
+	}
+}
+
+func dumpGCReports(path string, printReport bool) {
+	if printReport {
+		fmt.Println("\n=== GC 函数摘要 ===")
+		if err := gc.DumpAll(os.Stdout); err != nil {
+			panic(err)
+		}
+		fmt.Println("\n=== GC LLR 分析 ===")
+		fmt.Print(gc.DumpLLRs())
+	}
+
+	gcDir := path
+	if err := os.MkdirAll(gcDir, 0755); err != nil {
+		return
+	}
+	if f, err := os.Create(gcDir + "/gc_summary.json"); err == nil {
+		gc.DumpAll(f)
+		f.Close()
+	}
+	os.WriteFile(gcDir+"/gc_llr.txt", []byte(gc.DumpLLRs()), 0644)
 }
 
 func peepholeAsm(code string) string {

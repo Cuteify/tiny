@@ -1,0 +1,43 @@
+// Cuteify 自举 lexer（token 流对拍驱动）。
+//
+// 从命令行取源文件路径（argv[1]），按 Go 参考 main.go 的格式逐行输出
+// [TYPE]value；空白/注释不产生 token。空源文件也必须能正常读完并输出零 token。
+// 对拍（与 .want 逐字节比较）由 scripts/selfhost_test.sh 完成，本程序不自带断言。
+//
+// 运行（仓库根目录）：
+//   ./main selfhost/lexer/testdata/sample.cute
+// 期望：与 Go 参考 main.go 对 sample.cute 的输出逐字节一致（104 行 [TYPE]value）。
+import "std:console"
+import lex "../"
+import util "../../testutil"
+import "../../errors"
+
+fn main() int {
+    var path: string = util.arg1()
+    if len(path) == 0 {
+        console.println("LEXER_SELFTEST|USAGE: 需要一个源文件参数，例如 ./main selfhost/lexer/testdata/sample.cute")
+        ret 2
+    }
+    var sf: *util.SourceFile = util.loadSourceFile(path)
+    if !sf.Ok {
+        console.print("LEXER_SELFTEST|READ_FAIL|")
+        console.println(path)
+        ret 2
+    }
+    var cat: *errors.Catalog = errors.loadLocale("selfhost/errors/locales", errors.Lang.EN)
+    var rep: *errors.Reporter = errors.newReporter(errors.Lang.EN, cat)
+    var l: *lex.Lexer = lex.newLexer(sf.Src)
+    l.setReporter(rep, path)
+    for ; true; {
+        var t: *lex.Token = l.next()
+        if t.Type == lex.NONE {
+            break
+        }
+        console.println(t.string())
+    }
+    if rep.HasPanic {
+        console.print(rep.formatAll())
+        ret 1
+    }
+    ret 42
+}

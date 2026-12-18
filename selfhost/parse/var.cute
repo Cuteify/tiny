@@ -14,7 +14,7 @@ type VarBlock struct {
 }
 
 fn VarBlock.parseBody(&self, p: *Parser, hasKeyword: bool) {
-    var tok: *lexer.Token = p.Lexer.peek()
+    var tok: *lexer.Token = p.Lexer.front()
     // 类型注解: var x: T
     if tok.is(lexer.DELIMITER, ":") {
         if !hasKeyword {
@@ -22,11 +22,11 @@ fn VarBlock.parseBody(&self, p: *Parser, hasKeyword: bool) {
         }
         p.Lexer.next() // consume ':'
         self.typ = p.parseTypeRef()
-        tok = p.Lexer.peek()
+        tok = p.Lexer.front()
     }
 
     if tok.Type != lexer.DELIMITER {
-        panic("var parse error: expected delimiter after type")
+        panic("var parse error: expected delimiter after type got=" + tok.Value + " type=" + tok.Type.string())
     }
 
     switch tok.Value {
@@ -35,14 +35,14 @@ fn VarBlock.parseBody(&self, p: *Parser, hasKeyword: bool) {
         case "++", "--":
         case "+=", "-=", "*=", "/=", "^=", "|=", "&=", "%=":
         default:
-            panic("var parse error: bad operator")
+            panic("var parse error: bad operator got=" + tok.Value + " type=" + tok.Type.string())
     }
     p.Lexer.next() // consume operator
 
     // 计算表达式结束位置
     var stopPos: int = p.Lexer.Pos
     for true {
-        var pt: *lexer.Token = p.Lexer.peek()
+        var pt: *lexer.Token = p.Lexer.front()
         if pt.Type == lexer.NONE || pt.isSemiOrNewline() {
             stopPos = pt.Pos
             break
@@ -59,7 +59,7 @@ fn VarBlock.parseBody(&self, p: *Parser, hasKeyword: bool) {
 
 fn VarBlock.parseNames(&self, p: *Parser) bool {
     var hasKeyword: bool = false
-    var tok: *lexer.Token = p.Lexer.peek()
+    var tok: *lexer.Token = p.Lexer.front()
     if tok.Type == lexer.KEYWORD {
         switch tok.Value {
             case "var":
@@ -81,13 +81,13 @@ fn VarBlock.parseNames(&self, p: *Parser) bool {
     }
 
     for true {
-        var nt: *lexer.Token = p.Lexer.peek()
+        var nt: *lexer.Token = p.Lexer.front()
         if nt.isSemiOrNewline() || nt.Type == lexer.NONE {
             panic("var parse error: unexpected terminator in names")
         }
         var n: Name = p.parseName(false)
         slices.push(&self.names, n)
-        var sep: *lexer.Token = p.Lexer.peek()
+        var sep: *lexer.Token = p.Lexer.front()
         if sep.is(lexer.DELIMITER, ",") {
             p.Lexer.next()
             continue
@@ -107,12 +107,12 @@ fn VarBlock.parseWithFirstName(&self, p: *Parser, first: Name) {
     self.names = []Name{}
     slices.push(&self.names, first)
     // 继续解析更多左值 a, b = ...
-    var sep: *lexer.Token = p.Lexer.peek()
+    var sep: *lexer.Token = p.Lexer.front()
     for sep.is(lexer.DELIMITER, ",") {
         p.Lexer.next()
         var n: Name = p.parseName(false)
         slices.push(&self.names, n)
-        sep = p.Lexer.peek()
+        sep = p.Lexer.front()
     }
     self.parseBody(p, false)
 }

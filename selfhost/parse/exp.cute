@@ -183,9 +183,13 @@ fn Parser.parseExp(&self, stopPos: int) *Expression {
     ret self.parseExpLoop(stopPos, nil, nil, true)
 }
 
+fn Parser.parseNameOperand(&self) Name {
+    ret self.parseName(false)
+}
+
 fn Parser.parseExpFromName(&self, name: Name, stopPos: int) *Expression {
     var nodeName: *Expression = nil
-    var lp: *lexer.Token = self.Lexer.peek()
+    var lp: *lexer.Token = self.Lexer.front()
     if lp.is(lexer.DELIMITER, "(") {
         var args: []*Expression = self.parseCallArgs()
         nodeName = newCallExpr(name, args)
@@ -203,7 +207,7 @@ fn Parser.parseExpLoop(&self, stopPos: int, root0: *Expression, top0: *Expressio
     var done: bool = false
 
     for !done {
-        var tok: *lexer.Token = self.Lexer.peek()
+        var tok: *lexer.Token = self.Lexer.front()
         if stopPos >= 0 && tok.Pos >= stopPos {
             done = true
         }
@@ -225,9 +229,9 @@ fn Parser.parseExpLoop(&self, stopPos: int, root0: *Expression, top0: *Expressio
             if !expectOperand {
                 done = true
             } else {
-                var name: Name = self.parseName(false)
+                var name: Name = self.parseNameOperand()
                 var nodeName: *Expression = nil
-                var lp: *lexer.Token = self.Lexer.peek()
+                var lp: *lexer.Token = self.Lexer.front()
                 if lp.is(lexer.DELIMITER, "(") {
                     var args: []*Expression = self.parseCallArgs()
                     nodeName = newCallExpr(name, args)
@@ -340,7 +344,7 @@ fn Parser.parseCallArgs(&self) []*Expression {
     if !open.is(lexer.DELIMITER, "(") {
         panic("need '('")
     }
-    var t: *lexer.Token = self.Lexer.peek()
+    var t: *lexer.Token = self.Lexer.front()
     if t.is(lexer.DELIMITER, ")") {
         self.Lexer.next()
         ret args
@@ -350,10 +354,10 @@ fn Parser.parseCallArgs(&self) []*Expression {
         if unsafe.cast[uint](e) != 0 {
             slices.push(&args, e)
         }
-        var sep: *lexer.Token = self.Lexer.peek()
+        var sep: *lexer.Token = self.Lexer.front()
         if sep.is(lexer.DELIMITER, ",") {
             self.Lexer.next()
-            var next: *lexer.Token = self.Lexer.peek()
+            var next: *lexer.Token = self.Lexer.front()
             if next.is(lexer.DELIMITER, ")") {
                 self.Lexer.next()
                 break

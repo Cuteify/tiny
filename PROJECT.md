@@ -20,6 +20,7 @@
     旧 `main_s01/main_s02/main_s02f` 与 `run_e2e*.sh` 已随 /tmp 清理失存；
     HEAD 干净对拍=`/tmp/opencode/base_I0`（HEAD=`1306ddb` 树副本，`run_base.sh` 跑）
   - ast_html/ast 系文件=运行副产物，非资产；farm 跑完可能 M 态（不 commit）
+  - CLI 可选输出：`ast.html` 仅 `-ast` / `-asthtml`；GC/LLR 分析与 `gc_summary.json` / `gc_llr.txt` 仅 `-gc` / `-gcreport`（`-gcreport` 额外打印报告；`-release` 隐含 `-gc`；默认关闭）
 - 目标产物：.cute → NASM（x86_64: elf64 / x86: elf32 + gcc -m32 -no-pie）
 
 ## 1. e2e（唯一验证方式，恒 flock）

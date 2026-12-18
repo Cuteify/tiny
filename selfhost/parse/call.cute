@@ -21,7 +21,7 @@ fn CallBlock.parseArgs(&self, p:*Parser) {
     self.args = []*Arg{}
     p.Lexer.skipToken("(")
 
-    var t: *lexer.Token = p.Lexer.peek()
+    var t: *lexer.Token = p.Lexer.front()
     if t.is(lexer.DELIMITER, ")") {
         p.Lexer.next()
         ret
@@ -32,10 +32,10 @@ fn CallBlock.parseArgs(&self, p:*Parser) {
         var a: *Arg = &Arg{val: e}
         slices.push(&self.args, a)
 
-        var sep: *lexer.Token = p.Lexer.peek()
+        var sep: *lexer.Token = p.Lexer.front()
         if sep.is(lexer.DELIMITER, ",") {
             p.Lexer.next()
-            var next: *lexer.Token = p.Lexer.peek()
+            var next: *lexer.Token = p.Lexer.front()
             if next.is(lexer.DELIMITER, ")") {
                 p.Lexer.next()
                 break
@@ -52,7 +52,7 @@ fn CallBlock.parseArgs(&self, p:*Parser) {
 
 fn CallBlock.parseWithName(&self, p:*Parser, name: Name) {
     self.name = name
-    var tok: *lexer.Token = p.Lexer.peek()
+    var tok: *lexer.Token = p.Lexer.front()
     if tok.is(lexer.DELIMITER, "(") {
         self.parseArgs(p)
     }

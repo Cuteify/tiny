@@ -990,6 +990,9 @@ func NewParser(lexer *lexer.Lexer) *Parser {
 	return p
 }
 
+// GenAstHTML 控制是否在 Parse 时输出 ast.html（默认不输出）。
+var GenAstHTML bool
+
 // Parse 执行完整的语法分析，返回 AST 根节点
 func (p *Parser) Parse() *Node {
 	for {
@@ -997,10 +1000,14 @@ func (p *Parser) Parse() *Node {
 			if p.Block != p.ThisBlock {
 				p.Error.MissError("Syntax Error", p.Lexer.Cursor, "need '}'")
 			}
-			file, _ := os.OpenFile("ast.html", os.O_CREATE|os.O_WRONLY, 0644)
-			file.Truncate(0)
-			defer file.Close()
-			generateASTHTML(p.Block, file)
+			if GenAstHTML {
+				file, _ := os.OpenFile("ast.html", os.O_CREATE|os.O_WRONLY, 0644)
+				if file != nil {
+					file.Truncate(0)
+					defer file.Close()
+					generateASTHTML(p.Block, file)
+				}
+			}
 			break
 		}
 	}

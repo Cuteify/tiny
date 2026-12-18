@@ -9,3 +9,5 @@ test/*/gc_frees.txt
 pkg/**/test/gc_summary.json
 pkg/**/test/gc_llr.txt
 pkg/**/test/gc_frees.txt
+node_modules/**
+**/node_modules/**

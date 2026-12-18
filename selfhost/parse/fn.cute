@@ -18,7 +18,7 @@ fn FnBlock.parse(&self, p:*Parser) {
     }
 
     // 处理泛型（暂略，消费掉 [ ... ]）
-    var tok: *lexer.Token = p.Lexer.peek()
+    var tok: *lexer.Token = p.Lexer.front()
     if tok.is(lexer.DELIMITER, "[") {
         var depth: int = 0
         for true {
@@ -30,7 +30,7 @@ fn FnBlock.parse(&self, p:*Parser) {
             }
             if t.Type == lexer.NONE { panic("unexpected EOF in generic params") }
         }
-        tok = p.Lexer.peek()
+        tok = p.Lexer.front()
     }
 
     // 处理参数
@@ -38,35 +38,40 @@ fn FnBlock.parse(&self, p:*Parser) {
         self.parseArgs(p)
     }
 
+    // 返回类型（可选）：T 或 (T1, T2, ...)
+    tok = p.Lexer.front()
+    if !tok.is(lexer.DELIMITER, "{") && tok.Type != lexer.NONE {
+        if tok.is(lexer.DELIMITER, "(") {
+            p.Lexer.skipToken("(")
+            var rt: *lexer.Token = p.Lexer.front()
+            for !rt.is(lexer.DELIMITER, ")") && rt.Type != lexer.NONE {
+                if rt.is(lexer.DELIMITER, ",") {
+                    p.Lexer.skipToken(",")
+                } else {
+                    p.parseTypeRef()
+                }
+                rt = p.Lexer.front()
+            }
+            p.Lexer.skipToken(")")
+        } else {
+            p.parseTypeRef()
+        }
+    }
+
     // 插入并切换到当前块
     var n: *Node = newNodeLabeled(self, "Fn("+self.name.string()+")")
     p.ThisBlock.addChild(n)
     p.ThisBlock = n
 
-    console.print("Parse Function：" + self.name.string() + ", Args:")
-    var i: int = 0
-    var l: int = slices.len(&self.args)
-    for i < l {
-        var a: *Arg = self.args[i]
-        var ts: string = ""
-        if unsafe.cast[uint](a.typ) != 0 { ts = a.typ.string() }
-        console.print(a.name + "[" + ts + "] ")
-        i = i + 1
-    }
-    console.println("")
-
     // 只消费 '{'，函数体由主循环解析，遇到 '}' 时回到父节点
-    var bt: *lexer.Token = p.Lexer.peek()
-    if bt.is(lexer.DELIMITER, "{") {
-        p.Lexer.next()
-    }
+    p.Lexer.skipToken("{")
 }
 
 fn FnBlock.parseArgs(&self, p:*Parser) {
     self.args = []*Arg{}
     p.Lexer.skipToken("(")
 
-    var tok: *lexer.Token = p.Lexer.peek()
+    var tok: *lexer.Token = p.Lexer.front()
     if tok.is(lexer.DELIMITER, ")") {
         p.Lexer.next()
         ret

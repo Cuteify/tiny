@@ -469,7 +469,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	// parser.Parse() 会在 cwd 写 ast.html；换到临时目录避免污染仓库。
+	// parser.Parse() 可选输出 ast.html；仍切到临时目录避免污染仓库。
 	tmp, err := os.MkdirTemp("", "astdump")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

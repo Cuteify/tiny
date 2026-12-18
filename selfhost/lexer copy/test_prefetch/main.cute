@@ -1,0 +1,152 @@
+import "std:console"
+import lex "../"
+
+fn check(ok: bool, msg: string) {
+    if !ok {
+        console.println("PREFETCH_TEST_FAIL: " + msg)
+        panic(msg)
+    }
+}
+
+fn testFirstToken() {
+    var l: *lex.Lexer = lex.newLexer("a b")
+    var t: *lex.Token = l.prefetch()
+
+    check(unsafe.cast[uint](t) != 0, "prefetch returned nil")
+    check(t.Type == lex.NAME, "first token type NAME")
+    check(t.Value == "a", "first token value a")
+    check(t.Pos == 0, "token Pos starts at 0")
+    check(t.EndPos == 1, "token EndPos after a")
+    check(t.Line == 1, "token starts line 1")
+    check(t.Col == 1, "token starts col 1")
+    check(t.EndLine == 1, "token ends line 1")
+    check(t.EndCol == 2, "token ends col 2")
+
+    check(l.Pos == 0, "prefetch does not consume Pos")
+    check(l.Line == 1, "prefetch does not change host Line")
+    check(l.Col == 1, "prefetch does not change host Col")
+    check(l.pfPos == 1, "pfPos advances past first token")
+    check(!l.pfCache.isEmpty(), "prefetch writes pfCache")
+
+    var cached: *lex.Token = l.pfCache.front()
+    check(unsafe.cast[uint](cached) != 0, "cache front non-nil")
+    check(cached.Value == "a", "cache contains returned token")
+}
+
+fn testSkippedSeparators() {
+    var l: *lex.Lexer = lex.newLexer("a \t  b")
+    var a: *lex.Token = l.prefetch()
+    check(a.Value == "a", "skipped separators first token a")
+
+    var b: *lex.Token = l.prefetch()
+    check(b.Value == "b", "space and tab skipped before b")
+    check(b.Pos == 5, "space + tab source offsets preserved")
+    check(l.pfPos == 6, "pfPos after b")
+}
+
+fn testFifoPrefetch() {
+    var l: *lex.Lexer = lex.newLexer("a b")
+    var a: *lex.Token = l.prefetch()
+    var b: *lex.Token = l.prefetch()
+
+    check(a.Value == "a", "fifo returned a first")
+    check(b.Value == "b", "fifo returned b second")
+    check(a.Pos == 0, "a starts at 0")
+    check(b.Pos == 2, "b starts at 2")
+    check(b.EndPos == 3, "b ends at 3")
+    check(l.pfPos == 3, "pfPos scans past queued tokens")
+    check(l.Pos == 0, "multiple prefetch does not consume")
+
+    check(l.pfCache.ReadPos == 0, "cache read index starts at 0")
+    check(l.pfCache.WritePos == 2, "two tokens enqueued")
+    check(l.pfCache.isFull() == false, "cache not full")
+    check(l.pfCache.isEmpty() == false, "cache not empty")
+
+    var cachedA: *lex.Token = l.pfCache.read()
+    check(cachedA.Value == "a", "FIFO cache pops a first")
+    var cachedB: *lex.Token = l.pfCache.front()
+    check(cachedB.Value == "b", "FIFO cache front is b after popping a")
+    check(l.pfCache.ReadPos == 1, "cache read index advances one, not cleared")
+    check(l.pfCache.WritePos == 2, "cache write index unchanged")
+}
+
+fn testTokenKinds() {
+    var l: *lex.Lexer = lex.newLexer("fn a ( 1 \"x\"")
+
+    var kw: *lex.Token = l.prefetch()
+    check(kw.Type == lex.KEYWORD && kw.Value == "fn", "keyword fn")
+
+    var name: *lex.Token = l.prefetch()
+    check(name.Type == lex.NAME && name.Value == "a", "name a")
+
+    var open: *lex.Token = l.prefetch()
+    check(open.Type == lex.DELIMITER && open.Value == "(", "delimiter (")
+
+    var num: *lex.Token = l.prefetch()
+    check(num.Type == lex.NUMBER && num.Value == "1", "number 1")
+
+    var str: *lex.Token = l.prefetch()
+    check(str.Type == lex.STRING && str.Value == "x", "string x")
+}
+
+fn testLineColumns() {
+    var l: *lex.Lexer = lex.newLexer("a\nb")
+    var a: *lex.Token = l.prefetch()
+    check(a.Line == 1 && a.Col == 1, "a starts at line 1 col 1")
+    check(a.EndLine == 1 && a.EndCol == 2, "a ends at line 1 col 2")
+
+    var lf: *lex.Token = l.prefetch()
+    check(lf.Line == 1 && lf.Col == 2, "LF starts at line 1 col 2")
+    check(lf.EndLine == 2 && lf.EndCol == 1, "LF ends at line 2 col 1")
+
+    var b: *lex.Token = l.prefetch()
+    check(b.Line == 2 && b.Col == 1, "b starts at line 2 col 1")
+    check(b.EndLine == 2 && b.EndCol == 2, "b ends at line 2 col 2")
+}
+
+fn testRenderedLineBreaks() {
+    var l: *lex.Lexer = lex.newLexer("a\nb\rc\td")
+    var a: *lex.Token = l.prefetch()
+    check(a.Value == "a", "ordinary byte before LF")
+
+    var lf: *lex.Token = l.prefetch()
+    check(lf.Type == lex.DELIMITER && lf.Value == "\n", "LF token")
+    check(lf.string() == "[DELIMITER]\\n", "renderVisible escapes LF")
+
+    var b: *lex.Token = l.prefetch()
+    check(b.Value == "b", "ordinary byte after LF")
+
+    var cr: *lex.Token = l.prefetch()
+    check(cr.Type == lex.DELIMITER && cr.Value == "\r", "CR token")
+    check(cr.string() == "[DELIMITER]\\r", "renderVisible escapes CR")
+
+    var c: *lex.Token = l.prefetch()
+    check(c.Value == "c", "ordinary byte after CR")
+
+    var d: *lex.Token = l.prefetch()
+    check(d.Value == "d", "TAB skipped before ordinary byte after CR + TAB?")
+
+    var tabToken: *lex.Token = &lex.Token{Type: lex.DELIMITER, Value: "\t"}
+    check(tabToken.string() == "[DELIMITER]\\t", "renderVisible escapes TAB")
+}
+
+fn testEmptyEof() {
+    var l: *lex.Lexer = lex.newLexer("")
+    var t: *lex.Token = l.prefetch()
+    check(unsafe.cast[uint](t) != 0, "EOF token non-nil")
+    check(t.Type == lex.NONE, "empty input returns NONE")
+    check(t.Value == "", "EOF value empty")
+    check(l.pfCache.isEmpty(), "EOF does not enqueue")
+}
+
+fn main() int {
+    testFirstToken()
+    testSkippedSeparators()
+    testFifoPrefetch()
+    testTokenKinds()
+    testLineColumns()
+    testRenderedLineBreaks()
+    testEmptyEof()
+    console.println("PREFETCH_TEST_OK")
+    ret 42
+}

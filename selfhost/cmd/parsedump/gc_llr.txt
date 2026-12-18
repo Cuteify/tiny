@@ -686,11 +686,11 @@
   FREE string-concat [heap-ptr] scope=1
   FREE string-concat [heap-ptr]
   ASSIGN_TEMP_FREE $cond0 after=expr:string-concat flag=1
+  ASSIGN_TEMP_FREE $cond1 after=expr:string-concat flag=1
+  ASSIGN_TEMP_FREE $cond0 after=expr:string-concat flag=1
   ASSIGN_TEMP_FREE $cond0 after=expr:string-concat flag=1
   ASSIGN_TEMP_FREE $cond1 after=expr:string-concat flag=1
   ASSIGN_TEMP_FREE $cond2 after=call:/home/gx/Desktop/______/tiny/pkg/strings.itoa flag=1
-  ASSIGN_TEMP_FREE $cond0 after=expr:string-concat flag=1
-  ASSIGN_TEMP_FREE $cond1 after=expr:string-concat flag=1
 == /home/gx/Desktop/______/tiny/selfhost/errors.subStr
   obj[0] s site=param:s ESCAPED
   obj[1]  site=null_init ESCAPED
@@ -701,6 +701,11 @@
   obj[0] s site=param:s ESCAPED
   obj[1]  site=call:/home/gx/Desktop/______/tiny/selfhost/errors.subStr ESCAPED
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.consume
+== /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
+  obj[0] self site=param:self ESCAPED
+  obj[1] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.prefetch ESCAPED
+  obj[2] src site=null_init ESCAPED
+  obj[3] dst site=new ESCAPED
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.handleComment
   obj[0] self site=param:self ESCAPED
   obj[1] delimiter site=param:delimiter ESCAPED
@@ -714,16 +719,14 @@
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.handleNumber
   obj[0] self site=param:self ESCAPED
   obj[1] text site=null_init ESCAPED
-  obj[2] rawText site=call:/home/gx/Desktop/______/tiny/pkg/strings.replaceAll FRAME_OWN
+  obj[2] rawText site=null_init ESCAPED
   obj[3] xstr site=null_init ESCAPED
   obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.makeToken ESCAPED
   obj[5] nm site=null_init ESCAPED
   obj[6]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.makeToken ESCAPED
-  obj[7] s site=call:/home/gx/Desktop/______/tiny/pkg/strings.replaceAll FRAME_OWN
+  obj[7] s site=null_init ESCAPED
   obj[8] numStr site=null_init ESCAPED
   obj[9]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.makeToken ESCAPED
-  FREE rawText [string] scope=1
-  FREE s [string]
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.handleString
   obj[0] self site=param:self ESCAPED
   obj[1] delimiter site=param:delimiter ESCAPED
@@ -738,12 +741,8 @@
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next
   obj[0] self site=param:self ESCAPED
   obj[1] hit site=null_init ESCAPED
-  obj[2] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek ESCAPED
+  obj[2] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front ESCAPED
   obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.RingBuffer.read ESCAPED
-== /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
-  obj[0] self site=param:self ESCAPED
-  obj[1] hit site=null_init ESCAPED
-  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.prefetch ESCAPED
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.prefetch
   obj[0] self site=param:self ESCAPED
   obj[1]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.tokenCoord FRAME_OWN
@@ -753,7 +752,7 @@
   obj[5] delimiter site=null_init ESCAPED
   obj[6] head site=null_init ESCAPED
   obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.makeToken ESCAPED
-  obj[8]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek ESCAPED
+  obj[8]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front ESCAPED
   obj[9]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.handleString ESCAPED
   obj[10]  site=null_init ESCAPED
   obj[11]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.makeToken ESCAPED
@@ -782,20 +781,18 @@
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.setReporter
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.skipLineEnds
   obj[0] self site=param:self ESCAPED
-  obj[1] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[1] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   FREE t [unknown] scope=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.skipTerminators
   obj[0] self site=param:self ESCAPED
-  obj[1] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[1] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   FREE t [unknown] scope=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.skipToken
   obj[0] self site=param:self ESCAPED
   obj[1] t site=param:t ESCAPED
-  obj[2] nt site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[2] nt site=null_init ESCAPED
   obj[3]  site=string-concat ESCAPED
   obj[4]  site=string-concat ESCAPED
   obj[5]  site=string-concat ESCAPED
@@ -880,15 +877,15 @@
 == /home/gx/Desktop/______/tiny/selfhost/parse.CallBlock.parseArgs
   obj[0] self site=param:self ESCAPED
   obj[1] p site=param:p ESCAPED
-  obj[2] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[2] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   obj[4] e site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExp FRAME_OWN
   obj[5] a site=expr ESCAPED
-  obj[6] sep site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[8] next site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[9]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[10]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[6] sep site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[8] next site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[9]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[10]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   FREE t [unknown]
   FREE e [unknown] scope=1
   FREE sep [unknown] scope=1
@@ -897,14 +894,10 @@
   FIELD_FREE e.left [unknown]
   FIELD_FREE e.father [unknown]
   FIELD_FREE e.callArgs [list]
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
 == /home/gx/Desktop/______/tiny/selfhost/parse.CallBlock.parseWithName
   obj[0] self site=param:self ESCAPED
   obj[1] p site=param:p ESCAPED
-  obj[2] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
+  obj[2] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
   obj[3]  site=string-concat ESCAPED
   obj[4]  site=string-concat ESCAPED
   obj[5]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.string ESCAPED
@@ -914,51 +907,34 @@
 == /home/gx/Desktop/______/tiny/selfhost/parse.FnBlock.parse
   obj[0] self site=param:self ESCAPED
   obj[1] p site=param:p ESCAPED
-  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
-  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[4] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[5]  site=string-concat ESCAPED
-  obj[6]  site=string-concat ESCAPED
-  obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.string ESCAPED
-  obj[8] n site=call:/home/gx/Desktop/______/tiny/selfhost/parse.newNodeLabeled ESCAPED
-  obj[9]  site=string-concat FRAME_OWN
-  obj[10]  site=string-concat FRAME_OWN
-  obj[11]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.string FRAME_OWN
-  obj[12] a site=null_init ESCAPED
-  obj[13]  site=null_init ESCAPED
-  obj[14] ts site=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string FRAME_OWN
-  obj[15]  site=string-concat FRAME_OWN
-  obj[16]  site=string-concat FRAME_OWN
-  obj[17]  site=string-concat FRAME_OWN
-  obj[18] bt site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[19]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[20] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[21]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[22]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  FREE tok [unknown] scope=1
-  FREE ts [string] scope=2
-  FREE bt [unknown]
-  FREE t [unknown] scope=2
-  COND_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek flag=1
-  EXPR_TEMP_FREE $cond0 after=expr:string-concat flag=1
-  EXPR_TEMP_FREE $cond1 after=expr:string-concat flag=1
-  EXPR_TEMP_FREE $cond2 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.string flag=1
-  EXPR_TEMP_FREE $cond0 after=expr:string-concat flag=1
-  EXPR_TEMP_FREE $cond1 after=expr:string-concat flag=1
-  EXPR_TEMP_FREE $cond2 after=expr:string-concat flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
+  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
+  obj[3] t site=null_init ESCAPED
+  obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
+  obj[5] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[6]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
+  obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef FRAME_OWN
+  obj[8] rt site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[9]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef FRAME_OWN
+  obj[10]  site=string-concat ESCAPED
+  obj[11]  site=string-concat ESCAPED
+  obj[12]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.string ESCAPED
+  obj[13] n site=call:/home/gx/Desktop/______/tiny/selfhost/parse.newNodeLabeled ESCAPED
+  FREE tok [unknown]
+  FREE rt [unknown] scope=3
+  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef flag=1
+  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef flag=1
   ASSIGN_FREE tok [unknown] scope=0
-  ASSIGN_FREE ts [string] scope=1
+  ASSIGN_FREE tok [unknown] scope=1
+  ASSIGN_FREE rt [unknown] scope=2
 == /home/gx/Desktop/______/tiny/selfhost/parse.FnBlock.parseArgs
   obj[0] self site=param:self ESCAPED
   obj[1] p site=param:p ESCAPED
-  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
-  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next
+  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
+  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[4]  site=null_init ESCAPED
   obj[5] firstArg site=expr ESCAPED
-  obj[6] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[7] nt site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[6] tok site=null_init ESCAPED
+  obj[7] nt site=null_init ESCAPED
   obj[8] na site=expr ESCAPED
   obj[9] tr site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef ESCAPED
   obj[10] a site=null_init ESCAPED
@@ -967,41 +943,31 @@
   obj[13]  site=string-concat FRAME_OWN
   obj[14]  site=string-concat FRAME_OWN
   obj[15]  site=string-concat FRAME_OWN
-  obj[16]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.string FRAME_OWN
+  obj[16]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.string ESCAPED
   obj[17]  site=string-concat FRAME_OWN
-  obj[18]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.string FRAME_OWN
-  FREE tok [unknown] scope=1
-  FREE nt [unknown] scope=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
+  obj[18]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.string ESCAPED
   EXPR_TEMP_FREE $cond0 after=expr:string-concat flag=1
   EXPR_TEMP_FREE $cond1 after=expr:string-concat flag=1
   EXPR_TEMP_FREE $cond2 after=expr:string-concat flag=1
   EXPR_TEMP_FREE $cond3 after=expr:string-concat flag=1
-  EXPR_TEMP_FREE $cond4 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.string flag=1
   EXPR_TEMP_FREE $cond0 after=expr:string-concat flag=1
-  EXPR_TEMP_FREE $cond1 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.string flag=1
-  ASSIGN_FREE tok [unknown] scope=0
   ASSIGN_FREE tok [unknown] scope=0
 == /home/gx/Desktop/______/tiny/selfhost/parse.ForBlock.parse
   obj[0] self site=param:self ESCAPED
   obj[1] p site=param:p ESCAPED
-  obj[2] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[5]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[6]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[2] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[3] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[5]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[6]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   obj[7] n site=call:/home/gx/Desktop/______/tiny/selfhost/parse.newNodeLabeled ESCAPED
-  obj[8] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
   FREE tok [unknown]
-  FREE t [unknown] scope=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
+  FREE t [unknown] scope=2
 == /home/gx/Desktop/______/tiny/selfhost/parse.IfBlock.parse
   obj[0] self site=param:self ESCAPED
   obj[1] p site=param:p ESCAPED
   obj[2]  site=null_init ESCAPED
-  obj[3] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
+  obj[3] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
   obj[4] n site=call:/home/gx/Desktop/______/tiny/selfhost/parse.newNodeLabeled FRAME_OWN
   FREE tok [unknown] scope=1
   FREE n [unknown]
@@ -1011,139 +977,74 @@
 == /home/gx/Desktop/______/tiny/selfhost/parse.ImportBlock.parse
   obj[0] self site=param:self ESCAPED
   obj[1] p site=param:p ESCAPED
-  obj[2] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[4] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[5]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[6]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[2] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[4] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[5]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[6]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   obj[7] ib site=expr ESCAPED
   obj[8]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.newNodeLabeled ESCAPED
   obj[9]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.newNodeLabeled ESCAPED
   FREE tok [unknown]
   FREE t [unknown] scope=2
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
 == /home/gx/Desktop/______/tiny/selfhost/parse.ImportBlock.parseOne
   obj[0] self site=param:self ESCAPED
   obj[1] p site=param:p ESCAPED
-  obj[2] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
+  obj[2] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
   FREE tok [unknown]
 == /home/gx/Desktop/______/tiny/selfhost/parse.ImportBlock.parseOneFrom
   obj[0] self site=param:self ESCAPED
   obj[1]  site=param:tok ESCAPED
   obj[2] p site=param:p ESCAPED
   obj[3] saved site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.savePfPos FRAME_OWN
-  obj[4] t1 site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[5] t2 site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[6]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[7] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[8] s site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[4] t1 site=null_init ESCAPED
+  obj[5] t2 site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[6]  site=null_init ESCAPED
+  obj[7] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[8] s site=null_init ESCAPED
   FREE saved [unknown] scope=1
-  FREE t1 [unknown] scope=1
   FREE t2 [unknown] scope=1
   FREE tok [string] scope=1
-  FREE s [unknown] scope=1
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.check
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.eq
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.first
-  obj[0] self site=param:self ESCAPED
-  obj[1]  site=null_init ESCAPED
-  obj[2]  site=string-concat FRAME_OWN
-  obj[3] out site=string-concat ESCAPED
-  obj[2]  site=string-concat FRAME_OWN
-  FREE string-concat [heap-ptr] scope=2
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.fork
-  obj[0] self site=param:self ESCAPED
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.forkJoin
   obj[0] self site=param:self ESCAPED
   obj[1] other site=param:other ESCAPED
-== /home/gx/Desktop/______/tiny/selfhost/parse.Name.getSlice
-== /home/gx/Desktop/______/tiny/selfhost/parse.Name.hasSlice
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.isEmpty
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.isPath
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.isPrivate
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.join
+  obj[0] self site=param:self ESCAPED
+  obj[1] other site=param:other ESCAPED
+  obj[2] o site=null_init ESCAPED
+  obj[3]  site=string-concat FRAME_OWN
+  obj[4]  site=string-concat FRAME_OWN
+  ASSIGN_TEMP_FREE $cond0 after=expr:string-concat flag=1
+  ASSIGN_TEMP_FREE $cond0 after=expr:string-concat flag=1
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.last
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.length
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.match
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.nasm
   obj[0] self site=param:self ESCAPED
-  obj[1]  site=null_init ESCAPED
-  obj[2]  site=string-concat FRAME_OWN
-  obj[3]  site=string-concat FRAME_OWN
-  obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.NameSlice.string FRAME_OWN
-  obj[5]  site=string-concat FRAME_OWN
-  obj[6] raw site=string-concat ESCAPED
-  obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.toNASMName ESCAPED
-  obj[2]  site=string-concat FRAME_OWN
-  obj[5]  site=string-concat FRAME_OWN
-  FREE string-concat [heap-ptr] scope=2
-  FREE string-concat [heap-ptr] scope=2
-  ASSIGN_TEMP_FREE $cond0 after=expr:string-concat flag=1
-  ASSIGN_TEMP_FREE $cond1 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.NameSlice.string flag=1
+  obj[1]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.toNASMName ESCAPED
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.path
   obj[0] self site=param:self ESCAPED
-  obj[1]  site=null_init ESCAPED
-  obj[2]  site=string-concat FRAME_OWN
-  obj[3]  site=string-concat FRAME_OWN
-  obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.NameSlice.string FRAME_OWN
-  obj[5]  site=string-concat FRAME_OWN
-  obj[6] out site=string-concat ESCAPED
-  obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.toNASMName ESCAPED
-  obj[2]  site=string-concat FRAME_OWN
-  obj[5]  site=string-concat FRAME_OWN
-  FREE string-concat [heap-ptr] scope=2
-  FREE string-concat [heap-ptr] scope=2
-  ASSIGN_TEMP_FREE $cond0 after=expr:string-concat flag=1
-  ASSIGN_TEMP_FREE $cond1 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.NameSlice.string flag=1
+  obj[1]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.toNASMName ESCAPED
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.setFirst
   obj[0] self site=param:self ESCAPED
-  obj[1] out site=list_lit ESCAPED
+  obj[1]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.first ESCAPED
+  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.first ESCAPED
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.setPkgPath
   obj[0] self site=param:self ESCAPED
   obj[1] pkgPath site=param:pkgPath ESCAPED
-  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.fixPathName FRAME_OWN
-  obj[3] out site=list_lit ESCAPED
-  ASSIGN_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.fixPathName flag=1
-== /home/gx/Desktop/______/tiny/selfhost/parse.Name.setSlice
-  obj[0] self site=param:self ESCAPED
-  obj[1] start site=param:start ESCAPED
-  obj[2] end site=param:end ESCAPED
-  obj[3] step site=param:step ESCAPED
-== /home/gx/Desktop/______/tiny/selfhost/parse.Name.string
-  obj[0] self site=param:self ESCAPED
-  obj[1]  site=null_init ESCAPED
-  obj[2]  site=string-concat FRAME_OWN
+  obj[2] fixed site=call:/home/gx/Desktop/______/tiny/selfhost/parse.fixPathName ESCAPED
   obj[3]  site=string-concat FRAME_OWN
-  obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.NameSlice.string FRAME_OWN
-  obj[5]  site=string-concat FRAME_OWN
-  obj[6] out site=string-concat ESCAPED
-  obj[2]  site=string-concat FRAME_OWN
-  obj[5]  site=string-concat FRAME_OWN
-  FREE string-concat [heap-ptr] scope=2
-  FREE string-concat [heap-ptr] scope=2
+  obj[4]  site=string-concat FRAME_OWN
   ASSIGN_TEMP_FREE $cond0 after=expr:string-concat flag=1
-  ASSIGN_TEMP_FREE $cond1 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.NameSlice.string flag=1
-== /home/gx/Desktop/______/tiny/selfhost/parse.NameSlice.string
-  obj[0] self site=param:self ESCAPED
-  obj[1]  site=null_init ESCAPED
-  obj[2]  site=string-concat FRAME_OWN
-  obj[3]  site=string-concat FRAME_OWN
-  obj[4]  site=string-concat FRAME_OWN
-  obj[5]  site=string-concat FRAME_OWN
-  obj[6]  site=string-concat FRAME_OWN
-  obj[7] out site=string-concat ESCAPED
-  obj[2]  site=string-concat FRAME_OWN
-  obj[3]  site=string-concat FRAME_OWN
-  obj[4]  site=string-concat FRAME_OWN
-  obj[5]  site=string-concat FRAME_OWN
-  obj[6]  site=string-concat FRAME_OWN
-  FREE string-concat [heap-ptr] scope=1
-  FREE string-concat [heap-ptr] scope=1
-  FREE string-concat [heap-ptr] scope=2
-  FREE string-concat [heap-ptr] scope=1
-  FREE string-concat [heap-ptr] scope=1
+  ASSIGN_TEMP_FREE $cond0 after=expr:string-concat flag=1
+== /home/gx/Desktop/______/tiny/selfhost/parse.Name.string
 == /home/gx/Desktop/______/tiny/selfhost/parse.Node.addChild
 == /home/gx/Desktop/______/tiny/selfhost/parse.Node.addChildToSlice
 == /home/gx/Desktop/______/tiny/selfhost/parse.Node.replace
@@ -1154,28 +1055,25 @@
   obj[4] child site=null_init ESCAPED
 == /home/gx/Desktop/______/tiny/selfhost/parse.Parser.next
   obj[0] self site=param:self ESCAPED
-  obj[1] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[2] f site=expr FRAME_OWN
+  obj[1] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[2] f site=expr ESCAPED
   obj[3] i site=expr FRAME_OWN
   obj[4]  site=expr FRAME_OWN
   obj[5] ib site=expr FRAME_OWN
   obj[6] rb site=expr FRAME_OWN
-  obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   obj[8] fb site=expr FRAME_OWN
   obj[9] sb site=expr FRAME_OWN
-  obj[10] nt site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
+  obj[10] nt site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
   obj[11] v site=null_init ESCAPED
-  obj[12]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.string FRAME_OWN
+  obj[12]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.string ESCAPED
   obj[13] vb site=expr FRAME_OWN
-  obj[14] cb site=expr FRAME_OWN
+  obj[14] cb site=expr ESCAPED
   obj[15] e site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExpFromName ESCAPED
   obj[16]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.newNodeLabeled ESCAPED
-  obj[17]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[18]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[19]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[20] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[17]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[18] t site=null_init ESCAPED
   FREE tok [unknown]
-  FREE f [unknown] scope=1
   FREE i [unknown] scope=1
   FREE ib [unknown] scope=1
   FREE rb [unknown] scope=1
@@ -1183,46 +1081,33 @@
   FREE sb [unknown] scope=1
   FREE nt [unknown] scope=1
   FREE vb [string] scope=3
-  FREE cb [string] scope=4
-  FREE t [unknown] scope=2
-  FIELD_FREE f.args [list]
   FIELD_FREE i.cond [unknown]
   FIELD_FREE i.elses [list]
   FIELD_FREE rb.Values [list]
   FIELD_FREE fb.cond [unknown]
   FIELD_FREE sb.fields [list]
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.string flag=1
 == /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseCallArgs
   obj[0] self site=param:self ESCAPED
   obj[1] args site=list_lit ESCAPED
-  obj[2] open site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[3] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[2] open site=null_init ESCAPED
+  obj[3] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   obj[5] e site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExp ESCAPED
-  obj[6] sep site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[8] next site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[9]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[10]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  FREE open [unknown]
+  obj[6] sep site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[8] next site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[9]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[10]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   FREE t [unknown]
   FREE sep [unknown] scope=1
   FREE next [unknown] scope=2
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
 == /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExp
   obj[0] self site=param:self ESCAPED
   obj[1]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExpLoop ESCAPED
 == /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExpFromName
   obj[0] self site=param:self ESCAPED
   obj[1]  site=null_init ESCAPED
-  obj[2] lp site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
+  obj[2] lp site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
   obj[3] args site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseCallArgs ESCAPED
   obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.newCallExpr
   obj[5] nodeName site=call:/home/gx/Desktop/______/tiny/selfhost/parse.newLeafVar ESCAPED
@@ -1234,20 +1119,20 @@
   obj[1] root0 site=param:root0 ESCAPED
   obj[2] top0 site=param:top0 ESCAPED
   obj[3] stack site=list_lit FRAME_OWN
-  obj[4] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek ESCAPED
-  obj[5]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[4] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front ESCAPED
+  obj[5]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   obj[6] n site=call:/home/gx/Desktop/______/tiny/selfhost/parse.newLeafNum ESCAPED
   obj[7]  site=null_init ESCAPED
   obj[8]  site=null_init ESCAPED
   obj[9]  site=null_init ESCAPED
-  obj[10] lp site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
+  obj[10] lp site=null_init ESCAPED
   obj[11] args site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseCallArgs ESCAPED
   obj[12]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.newCallExpr
   obj[13] nodeName site=call:/home/gx/Desktop/______/tiny/selfhost/parse.newLeafVar ESCAPED
   obj[14]  site=null_init ESCAPED
   obj[15]  site=null_init ESCAPED
   obj[16] v site=null_init ESCAPED
-  obj[17]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[17]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   obj[18] sub site=null_init ESCAPED
   obj[19]  site=null_init ESCAPED
   obj[20]  site=null_init ESCAPED
@@ -1259,28 +1144,24 @@
   obj[26]  site=null_init ESCAPED
   obj[27] top site=new ESCAPED
   FREE stack [list]
-  FREE lp [string] scope=2
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
   ASSIGN_FREE nodeName [unknown] scope=2
   ASSIGN_FREE nodeName [unknown] scope=3
 == /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseFuncTypeRef
   obj[0] self site=param:self ESCAPED
   obj[1] args site=list_lit ESCAPED
-  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
-  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
+  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
+  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
   obj[4] at site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef ESCAPED
-  obj[5]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
+  obj[5]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
   obj[6] rets site=list_lit ESCAPED
-  obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
-  obj[8]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
-  obj[9]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[10]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
+  obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
+  obj[8]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
+  obj[9]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[10]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
   obj[11] rt site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef ESCAPED
-  obj[12] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
+  obj[12] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
   obj[13] rt1 site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef ESCAPED
   FREE tok [unknown] scope=2
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
   ASSIGN_FREE tok [unknown] scope=0
   ASSIGN_FREE tok [unknown] scope=2
   ASSIGN_FREE tok [unknown] scope=1
@@ -1290,81 +1171,62 @@
 == /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseGenericTypeArgs
   obj[0] self site=param:self ESCAPED
   obj[1] args site=list_lit ESCAPED
-  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
-  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
+  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
+  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
   obj[4] tr site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef ESCAPED
-  obj[5] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
+  obj[5] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
   FREE tok [unknown] scope=1
   ASSIGN_FREE tok [unknown] scope=0
   ASSIGN_FREE tok [unknown] scope=2
 == /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseName
   obj[0] self site=param:self ESCAPED
-  obj[1]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
-  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[3] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next
-  obj[5]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[6]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[7] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[1]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
+  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[3] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[4]  site=null_init ESCAPED
+  obj[5] ft site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[6]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[7] tok site=null_init ESCAPED
+  obj[8]  site=string-concat FRAME_OWN
+  obj[9]  site=string-concat FRAME_OWN
   FREE t [unknown] scope=2
-  FREE tok [unknown] scope=1
-  COND_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
+  FREE ft [unknown] scope=1
+  ASSIGN_TEMP_FREE $cond0 after=expr:string-concat flag=1
+  ASSIGN_TEMP_FREE $cond0 after=expr:string-concat flag=1
   ASSIGN_FREE t [unknown] scope=1
-  ASSIGN_FREE tok [unknown] scope=0
-== /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseNameSlice
+== /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseNameOperand
   obj[0] self site=param:self ESCAPED
-  obj[1]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next
-  obj[2] slice site=expr ESCAPED
-  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.savePos
-  obj[4] token site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
-  obj[5]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExp ESCAPED
-  obj[6]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.coordFromTokenEnd FRAME_OWN
-  obj[7] exp site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExp ESCAPED
-  obj[8]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.coordFromTokenEnd FRAME_OWN
-  obj[9] startCoord site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.savePos FRAME_OWN
-  FREE startCoord [unknown] scope=3
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.coordFromTokenEnd flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.coordFromTokenEnd flag=1
-  ASSIGN_FREE token [unknown] scope=0
-  ASSIGN_FREE startCoord [unknown] scope=0
 == /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeDecl
   obj[0] self site=param:self ESCAPED
-  obj[1] nameTok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[2] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[1] nameTok site=null_init ESCAPED
+  obj[2] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   obj[4] sb site=expr FRAME_OWN
-  obj[5] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[6] x site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  FREE nameTok [unknown]
+  obj[5] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[6] x site=null_init ESCAPED
+  obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   FREE tok [unknown]
   FREE sb [unknown] scope=1
   FREE t [unknown] scope=1
-  FREE x [unknown] scope=3
   FIELD_FREE sb.fields [list]
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
 == /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef
   obj[0] self site=param:self ESCAPED
-  obj[1]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
+  obj[1]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
   obj[2] elem site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef ESCAPED
   obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseFuncTypeRef ESCAPED
-  obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
+  obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
   obj[5] elem2 site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef ESCAPED
-  obj[6]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[6]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   obj[7] elem3 site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef ESCAPED
   obj[8]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.first ESCAPED
-  obj[9]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
+  obj[9]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
   obj[10] kt site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef ESCAPED
   obj[11] vt site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef ESCAPED
   obj[12] tr site=expr ESCAPED
-  obj[13] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
+  obj[13] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
   FREE tok [unknown]
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  ASSIGN_FREE tok [unknown] scope=0
   ASSIGN_FREE tok [unknown] scope=1
+  ASSIGN_FREE tok [unknown] scope=0
   ASSIGN_FREE tok [unknown] scope=1
 == /home/gx/Desktop/______/tiny/selfhost/parse.Parser.report
   obj[0] self site=param:self ESCAPED
@@ -1378,78 +1240,69 @@
 == /home/gx/Desktop/______/tiny/selfhost/parse.RetBlock.parse
   obj[0] self site=param:self ESCAPED
   obj[1] p site=param:p ESCAPED
-  obj[2] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[3] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[4] pt site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[5]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[2] tok site=null_init ESCAPED
+  obj[3] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[4] pt site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[5]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   obj[6] e site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExp ESCAPED
-  obj[7] sep site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[8]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[7] sep site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[8]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   obj[9]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.newNodeLabeled ESCAPED
-  FREE tok [unknown]
   FREE t [unknown] scope=1
   FREE pt [unknown] scope=2
   FREE sep [unknown] scope=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
 == /home/gx/Desktop/______/tiny/selfhost/parse.StructBlock.parse
   obj[0] self site=param:self ESCAPED
   obj[1] p site=param:p ESCAPED
-  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
-  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[4] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
+  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
+  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[4] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
   FREE tok [unknown] scope=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
   ASSIGN_FREE tok [unknown] scope=0
 == /home/gx/Desktop/______/tiny/selfhost/parse.StructBlock.parseBody
   obj[0] self site=param:self ESCAPED
   obj[1] p site=param:p ESCAPED
-  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
-  obj[3] t site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
+  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
+  obj[3] t site=null_init ESCAPED
+  obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
   obj[5]  site=string-concat ESCAPED
   obj[6]  site=string-concat ESCAPED
   obj[7] n1 site=call:/home/gx/Desktop/______/tiny/selfhost/parse.newNodeLabeled ESCAPED
   obj[8]  site=string-concat ESCAPED
   obj[9]  site=string-concat ESCAPED
   obj[10] n site=call:/home/gx/Desktop/______/tiny/selfhost/parse.newNodeLabeled ESCAPED
-  obj[11] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[12]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[11] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[12]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   obj[13] fname site=null_init ESCAPED
-  obj[14]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[15] t2 site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[16]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[14]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[15] t2 site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[16]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   obj[17] tr site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef ESCAPED
   obj[18] tr2 site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef ESCAPED
-  obj[19]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  FREE t [unknown] scope=2
+  obj[19]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   FREE tok [unknown] scope=1
   FREE t2 [unknown] scope=2
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
   ASSIGN_FREE tok [unknown] scope=0
   ASSIGN_FREE tok [unknown] scope=1
 == /home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string
   obj[0] self site=param:self ESCAPED
   obj[1]  site=null_init ESCAPED
   obj[2]  site=string-concat FRAME_OWN
-  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string FRAME_OWN
+  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string ESCAPED
   obj[4]  site=string-concat FRAME_OWN
   obj[5]  site=string-concat FRAME_OWN
   obj[6]  site=string-concat FRAME_OWN
-  obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string FRAME_OWN
+  obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string ESCAPED
   obj[8]  site=string-concat FRAME_OWN
   obj[9]  site=string-concat FRAME_OWN
   obj[10]  site=string-concat FRAME_OWN
-  obj[11]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string FRAME_OWN
+  obj[11]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string ESCAPED
   obj[12]  site=string-concat FRAME_OWN
   obj[13]  site=string-concat ESCAPED
-  obj[14]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.string FRAME_OWN
+  obj[14]  site=null_init ESCAPED
   obj[15]  site=string-concat FRAME_OWN
   obj[16]  site=string-concat FRAME_OWN
-  obj[17]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string FRAME_OWN
+  obj[17]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string ESCAPED
   obj[18]  site=string-concat FRAME_OWN
   obj[19] out site=string-concat ESCAPED
   obj[2]  site=string-concat FRAME_OWN
@@ -1459,7 +1312,6 @@
   obj[9]  site=string-concat FRAME_OWN
   obj[10]  site=string-concat FRAME_OWN
   obj[12]  site=string-concat FRAME_OWN
-  obj[14]  site=call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.string FRAME_OWN
   obj[15]  site=string-concat FRAME_OWN
   obj[16]  site=string-concat FRAME_OWN
   obj[18]  site=string-concat FRAME_OWN
@@ -1470,69 +1322,65 @@
   FREE string-concat [heap-ptr] scope=2
   FREE string-concat [heap-ptr] scope=4
   FREE string-concat [heap-ptr] scope=3
-  FREE call:/home/gx/Desktop/______/tiny/selfhost/parse.Name.string [heap-ptr]
   FREE string-concat [heap-ptr] scope=1
   FREE string-concat [heap-ptr] scope=3
   FREE string-concat [heap-ptr] scope=2
-  RET_FREE $ret0 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string flag=1
-  RET_FREE $ret1 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string flag=1
-  RET_FREE $ret2 after=expr:string-concat flag=1
-  RET_FREE $ret3 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string flag=1
+  RET_FREE $ret0 after=expr:string-concat flag=1
+  RET_FREE $ret1 after=expr:string-concat flag=1
+  RET_FREE $ret2 after=call:/home/gx/Desktop/______/tiny/pkg/strings.itoa flag=1
+  RET_FREE $ret3 after=expr:string-concat flag=1
   RET_FREE $ret4 after=expr:string-concat flag=1
-  RET_FREE $ret5 after=call:/home/gx/Desktop/______/tiny/pkg/strings.itoa flag=1
-  RET_FREE $ret6 after=expr:string-concat flag=1
-  RET_FREE $ret7 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string flag=1
-  RET_FREE $ret8 after=expr:string-concat flag=1
-  RET_FREE $ret9 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string flag=1
   ASSIGN_TEMP_FREE $cond0 after=expr:string-concat flag=1
-  ASSIGN_TEMP_FREE $cond1 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string flag=1
-  ASSIGN_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string flag=1
-  ASSIGN_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string flag=1
-  ASSIGN_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/parse.TypeRef.string flag=1
 == /home/gx/Desktop/______/tiny/selfhost/parse.VarBlock.parse
   obj[0] self site=param:self ESCAPED
   obj[1] p site=param:p ESCAPED
 == /home/gx/Desktop/______/tiny/selfhost/parse.VarBlock.parseBody
   obj[0] self site=param:self ESCAPED
   obj[1] p site=param:p ESCAPED
-  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
-  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[4] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[5]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[6] pt site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[7]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[8] node site=call:/home/gx/Desktop/______/tiny/selfhost/parse.newNodeLabeled ESCAPED
+  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
+  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[4] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[5]  site=string-concat FRAME_OWN
+  obj[6]  site=string-concat FRAME_OWN
+  obj[7]  site=string-concat FRAME_OWN
+  obj[8]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.TokenType.string ESCAPED
+  obj[9]  site=string-concat FRAME_OWN
+  obj[10]  site=string-concat FRAME_OWN
+  obj[11]  site=string-concat FRAME_OWN
+  obj[12]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.TokenType.string ESCAPED
+  obj[13]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[14] pt site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[15]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[16] node site=call:/home/gx/Desktop/______/tiny/selfhost/parse.newNodeLabeled ESCAPED
   FREE tok [unknown] scope=1
   FREE pt [unknown] scope=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
+  EXPR_TEMP_FREE $cond0 after=expr:string-concat flag=1
+  EXPR_TEMP_FREE $cond1 after=expr:string-concat flag=1
+  EXPR_TEMP_FREE $cond2 after=expr:string-concat flag=1
+  EXPR_TEMP_FREE $cond0 after=expr:string-concat flag=1
+  EXPR_TEMP_FREE $cond1 after=expr:string-concat flag=1
+  EXPR_TEMP_FREE $cond2 after=expr:string-concat flag=1
   ASSIGN_FREE tok [unknown] scope=0
 == /home/gx/Desktop/______/tiny/selfhost/parse.VarBlock.parseNames
   obj[0] self site=param:self ESCAPED
   obj[1] p site=param:p ESCAPED
-  obj[2] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[5]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[6] nt site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[7] sep site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
-  obj[8]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
+  obj[2] tok site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[4]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[5]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[6] nt site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[7] sep site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
+  obj[8]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
   FREE tok [unknown]
   FREE nt [unknown] scope=1
   FREE sep [unknown] scope=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
 == /home/gx/Desktop/______/tiny/selfhost/parse.VarBlock.parseWithFirstName
   obj[0] self site=param:self ESCAPED
   obj[1] p site=param:p ESCAPED
-  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
-  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next FRAME_OWN
-  obj[4] sep site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek FRAME_OWN
+  obj[2]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
+  obj[3]  site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next ESCAPED
+  obj[4] sep site=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front FRAME_OWN
   FREE sep [unknown] scope=1
-  EXPR_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next flag=1
   ASSIGN_FREE sep [unknown] scope=0
 == /home/gx/Desktop/______/tiny/selfhost/parse.attachOrRootInline
 == /home/gx/Desktop/______/tiny/selfhost/parse.checkName
@@ -1575,6 +1423,7 @@
   obj[0] e site=new ESCAPED
 == /home/gx/Desktop/______/tiny/selfhost/parse.newName
   obj[0] parts site=param:parts ESCAPED
+  obj[1] p site=null_init ESCAPED
 == /home/gx/Desktop/______/tiny/selfhost/parse.newNode
 == /home/gx/Desktop/______/tiny/selfhost/parse.newNodeLabeled
   obj[0] label site=param:label ESCAPED
@@ -1594,14 +1443,12 @@
   obj[5]  site=string-concat FRAME_OWN
   obj[6]  site=call:/home/gx/Desktop/______/tiny/pkg/strings.itoa FRAME_OWN
   obj[7]  site=string-concat ESCAPED
-  obj[8]  site=call:/home/gx/Desktop/______/tiny/pkg/strings.replaceAll FRAME_OWN
+  obj[8]  site=null_init ESCAPED
   obj[9] result site=string-concat ESCAPED
   obj[3]  site=string-concat FRAME_OWN
   obj[4]  site=string-concat FRAME_OWN
-  obj[8]  site=call:/home/gx/Desktop/______/tiny/pkg/strings.replaceAll FRAME_OWN
   FREE string-concat [heap-ptr] scope=2
   FREE string-concat [heap-ptr] scope=3
-  FREE call:/home/gx/Desktop/______/tiny/pkg/strings.replaceAll [heap-ptr] scope=1
   ASSIGN_TEMP_FREE $cond0 after=call:/home/gx/Desktop/______/tiny/pkg/strings.fromByte flag=1
   ASSIGN_TEMP_FREE $cond0 after=expr:string-concat flag=1
   ASSIGN_TEMP_FREE $cond1 after=call:/home/gx/Desktop/______/tiny/pkg/strings.itoa flag=1

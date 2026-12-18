@@ -59,8 +59,7 @@ fn Parser.next(&self) bool {
 	if unsafe.cast[uint](self.Reporter) != 0 {
 		if self.Reporter.HasPanic { ret true }
 	}
-	tok := self.Lexer.peek()
-	//console.println(tok.string())
+	tok := self.Lexer.front()
 	if tok.Type == lexer.KEYWORD {
 		switch tok.Value {
 			case "fn":
@@ -110,7 +109,7 @@ fn Parser.next(&self) bool {
 	}
 	if tok.Type == lexer.NAME {
 		var name: Name = self.parseName(false)
-		var nt: *lexer.Token = self.Lexer.peek()
+		var nt: *lexer.Token = self.Lexer.front()
 		var v: string = nt.Value
 		if nt.Type == lexer.NONE || nt.isSemiOrNewline() {
 			errorDiag(self, "E1002", name.string())
@@ -138,7 +137,7 @@ fn Parser.next(&self) bool {
 	}
 	if tok.is(lexer.DELIMITER, "}") {
 		// 结束当前块
-		self.Lexer.next()
+		self.Lexer.skipToken("}")
 		if unsafe.cast[uint](self.ThisBlock) != 0 && unsafe.cast[uint](self.ThisBlock.Father) != 0 {
 			self.ThisBlock = self.ThisBlock.Father
 		}
@@ -147,7 +146,7 @@ fn Parser.next(&self) bool {
 	}
 	if tok.is(lexer.DELIMITER, "{") {
 		// 匿名块/未识别块，跳过
-		self.Lexer.next()
+		self.Lexer.skipToken("{")
 		var depth: int = 1
 		for depth > 0 {
 			var t: *lexer.Token = self.Lexer.next()

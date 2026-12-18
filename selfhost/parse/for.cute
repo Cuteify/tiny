@@ -9,7 +9,7 @@ type ForBlock struct {
 fn ForBlock.parse(&self, p: *Parser) {
     p.Lexer.skipToken("for")
 
-    var tok: *lexer.Token = p.Lexer.peek()
+    var tok: *lexer.Token = p.Lexer.front()
     if !tok.is(lexer.DELIMITER, "{") {
         // scan to '{' to get stop pos (handles `for cond {` and `for i:=0; i<n; i++ {` minimally)
         var paren: int = 0
@@ -20,7 +20,7 @@ fn ForBlock.parse(&self, p: *Parser) {
         var sawToken: bool = false
         // find '{'
         for true {
-            var t: *lexer.Token = p.Lexer.peek()
+            var t: *lexer.Token = p.Lexer.front()
             if t.Type == lexer.NONE { panic("for parse error") }
             if t.is(lexer.DELIMITER, "(") || t.is(lexer.DELIMITER, "[") {
                 paren = paren + 1

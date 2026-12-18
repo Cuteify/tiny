@@ -98,9 +98,9 @@ fn Lexer.savePos(&self) *Coord {
     ret &Coord{Pos: self.Pos, Line: self.Line, Col: self.Col}
 }
 
-// savePfPos 保存预取光标（pfPos/pfLine/pfCol）当前值。
+// savePfPos 保存当前消费游标位置（新语义下 Pos/pfPos 在 next() 后同步）。
 fn Lexer.savePfPos(&self) *Coord {
-    ret &Coord{Pos: self.pfPos, Line: self.pfLine, Col: self.pfCol}
+    ret &Coord{Pos: self.Pos, Line: self.Line, Col: self.Col}
 }
 
 // setPos 以 *Coord 的绝对值更新 host 光标；不做任何算术、不读当前值。
@@ -122,10 +122,11 @@ fn Lexer.setPos(&self, c *Coord) {
 }
 
 fn Lexer.setPosAsPfPos(&self) {
+    // 新语义：next() 已将 pfPos 回拨到消费位置；此处仅清空预取缓存并保持同步
     self.pfCache.clear()
-    self.Pos = self.pfPos
-    self.Line = self.pfLine
-    self.Col = self.pfCol
+    self.pfPos = self.Pos
+    self.pfLine = self.Line
+    self.pfCol = self.Col
 }
 
 // restorePfPos 恢复预取光标到快照并清空预取缓存（使后续 prefetch/next 从快照处重新扫描）。
@@ -133,6 +134,9 @@ fn Lexer.restorePfPos(&self, c: *Coord) {
     if unsafe.cast[uint](c) == 0 {
         panic("Lexer.restorePfPos: nil Coord")
     }
+    self.Pos = c.Pos
+    self.Line = c.Line
+    self.Col = c.Col
     self.pfPos = c.Pos
     self.pfLine = c.Line
     self.pfCol = c.Col
@@ -317,12 +321,26 @@ fn Lexer.handleString(&self, delimiter string) *Token {
     ret te
 }
 
-// peek 查看下一个待消费 token（不推进消费游标）；缓存空时先 prefetch() 一个。
+// front 查看下一个待消费 token（不推进消费游标）；缓存空时先 prefetch() 一个。
 fn Lexer.front(&self) *Token {
     if self.pfCache.isEmpty() {
-        self.prefetch()
+        var t: *Token = self.prefetch()
+        if self.pfCache.isEmpty() {
+            ret t
+        }
     }
-    ret self.pfCache.front()
+    var src: *Token = self.pfCache.front()
+    var dst: *Token = new(Token)
+    dst.Type = src.Type
+    dst.Value = strings.clone(src.Value)
+    dst.Number = src.Number
+    dst.Pos = src.Pos
+    dst.EndPos = src.EndPos
+    dst.Line = src.Line
+    dst.Col = src.Col
+    dst.EndLine = src.EndLine
+    dst.EndCol = src.EndCol
+    ret dst
 }
 
 // Prefetch 预取：从 pfPos 扫描下一个 token，推进 pf 游标并入队（不推进消费游标）。
@@ -399,7 +417,7 @@ fn Lexer.prefetch(&self) *Token {
                     Pos: self.pfPos, EndPos: unsafe.cast[int](i)})
             }
             self.handleComment(delimiter)
-            ret self.peek()
+            ret self.front()
         }
 
         // 处理字符串
@@ -444,18 +462,23 @@ fn Lexer.next(&self) *Token {
     if !self.pfCache.isEmpty() {
         var hit: *Token = self.pfCache.read()
         if unsafe.cast[uint](hit) != 0 {
-            // 只推进 host 游标，不清空预取缓存、不回退 pfPos（保留前瞻 token）
+            // 正式消费：host 游标前进到 token 末尾，并把预取游标回拨到同一位置
             self.Pos = hit.EndPos
             self.Line = hit.EndLine
             self.Col = hit.EndCol
+            self.pfPos = hit.EndPos
+            self.pfLine = hit.EndLine
+            self.pfCol = hit.EndCol
+            self.pfCache.clear()
         }
         ret hit
     }
-    var tok: *Token = self.peek()
+    var tok: *Token = self.front()
     if unsafe.cast[uint](tok) == 0 || tok.Type == lexer.NONE {
         self.Pos = self.pfPos
         self.Line = self.pfLine
         self.Col = self.pfCol
+        self.pfCache.clear()
         ret tok
     }
     // prefetch() 已写入缓存；弹出这份副本作为 next() 的消费结果。
@@ -465,6 +488,10 @@ fn Lexer.next(&self) *Token {
     self.Pos = tok.EndPos
     self.Line = tok.EndLine
     self.Col = tok.EndCol
+    self.pfPos = tok.EndPos
+    self.pfLine = tok.EndLine
+    self.pfCol = tok.EndCol
+    self.pfCache.clear()
     ret tok
 }
 
@@ -506,7 +533,7 @@ fn Lexer.skipToken(&self, t:string) {
 // SkipLineEnds 吃掉换行/回车 token（LF/CR）；分号留给 Expect 消费。
 fn Lexer.skipLineEnds(&self) {
     for ; ; {
-        var t: *Token = self.peek()
+        var t: *Token = self.front()
         if !t.isLineEnd() {
             ret
         }
@@ -517,7 +544,7 @@ fn Lexer.skipLineEnds(&self) {
 // SkipTerminators 吃掉换行/回车/分号（语句边界容忍）。
 fn Lexer.skipTerminators(&self) {
     for ; ; {
-        var t: *Token = self.peek()
+        var t: *Token = self.front()
         if !t.isSemiOrNewline() {
             ret
         }

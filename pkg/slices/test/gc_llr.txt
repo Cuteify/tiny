@@ -1,10 +1,17 @@
 == /home/gx/Desktop/______/tiny/pkg/builtin.panic
-  obj[0] msg site=param:msg ESCAPED
 == /home/gx/Desktop/______/tiny/pkg/builtin.print
   obj[0] s site=param:s ESCAPED
 == /home/gx/Desktop/______/tiny/pkg/builtin.println
   obj[0] s site=param:s ESCAPED
   obj[1] q site=null_init ESCAPED
+== /home/gx/Desktop/______/tiny/pkg/debug.assert
+== /home/gx/Desktop/______/tiny/pkg/debug.checkNil
+== /home/gx/Desktop/______/tiny/pkg/debug.isNil
+== /home/gx/Desktop/______/tiny/pkg/debug.panic
+== /home/gx/Desktop/______/tiny/pkg/debug.printStack
+== /home/gx/Desktop/______/tiny/pkg/debug.putc
+== /home/gx/Desktop/______/tiny/pkg/debug.writeHex64
+== /home/gx/Desktop/______/tiny/pkg/debug.writeStderr
 == /home/gx/Desktop/______/tiny/pkg/maps._bytesEq
 == /home/gx/Desktop/______/tiny/pkg/maps._fnv1a
 == /home/gx/Desktop/______/tiny/pkg/maps._roundUpU
@@ -44,6 +51,9 @@
 == /home/gx/Desktop/______/tiny/pkg/memory.coalesce
 == /home/gx/Desktop/______/tiny/pkg/memory.commit
 == /home/gx/Desktop/______/tiny/pkg/memory.dropInc
+== /home/gx/Desktop/______/tiny/pkg/memory.dumpAllocator
+  obj[0] _pfp site=null_init ESCAPED
+  obj[1] _fp site=null_init ESCAPED
 == /home/gx/Desktop/______/tiny/pkg/memory.flagLoad
 == /home/gx/Desktop/______/tiny/pkg/memory.flagStore
 == /home/gx/Desktop/______/tiny/pkg/memory.free
@@ -90,6 +100,8 @@
 == /home/gx/Desktop/______/tiny/pkg/memory.rcSub
 == /home/gx/Desktop/______/tiny/pkg/memory.rcTryRelease
 == /home/gx/Desktop/______/tiny/pkg/memory.realloc
+== /home/gx/Desktop/______/tiny/pkg/memory.releaseAllLeakTracker
+== /home/gx/Desktop/______/tiny/pkg/memory.releaseLeakTracker
 == /home/gx/Desktop/______/tiny/pkg/memory.removeFreeList
 == /home/gx/Desktop/______/tiny/pkg/memory.reportAllAllocCount
 == /home/gx/Desktop/______/tiny/pkg/memory.reportAllFreeCount
@@ -114,7 +126,15 @@
 == /home/gx/Desktop/______/tiny/pkg/memory.trackAllocAll
 == /home/gx/Desktop/______/tiny/pkg/memory.trackFree
 == /home/gx/Desktop/______/tiny/pkg/memory.trackFreeAll
+== /home/gx/Desktop/______/tiny/pkg/memory.trim
 == /home/gx/Desktop/______/tiny/pkg/memory.untrackAll
+== /home/gx/Desktop/______/tiny/pkg/memory.wnl
+== /home/gx/Desktop/______/tiny/pkg/memory.ws
+== /home/gx/Desktop/______/tiny/pkg/memory.wu
+  obj[0]  site=null_init ESCAPED
+  obj[1] _b site=null_init ESCAPED
+  obj[2] _a site=null_init ESCAPED
+  obj[3] _c site=null_init ESCAPED
 == /home/gx/Desktop/______/tiny/pkg/slices._elemPtr
 == /home/gx/Desktop/______/tiny/pkg/slices.cap
 == /home/gx/Desktop/______/tiny/pkg/slices.cat
@@ -163,10 +183,6 @@
   obj[0] hdr site=null_init ESCAPED
 == /home/gx/Desktop/______/tiny/pkg/slices.pop
 == /home/gx/Desktop/______/tiny/pkg/slices.push
-  obj[0] s site=param:s ESCAPED
-  obj[1] val site=param:val ESCAPED
-  obj[2] hdr site=null_init ESCAPED
-  obj[3] valPtr site=null_init ESCAPED
 == /home/gx/Desktop/______/tiny/pkg/slices.remove
 == /home/gx/Desktop/______/tiny/pkg/slices.reverse
 == /home/gx/Desktop/______/tiny/pkg/slices.set
@@ -301,10 +317,11 @@
   obj[0] s site=param:s ESCAPED
   obj[1] old site=param:old ESCAPED
   obj[2] new site=param:new ESCAPED
-  obj[3] sU8 site=null_init ESCAPED
-  obj[4] nU8 site=null_init ESCAPED
-  obj[5] out site=null_init ESCAPED
-  obj[6]  site=call:/home/gx/Desktop/______/tiny/pkg/strings.view ESCAPED
+  obj[3]  site=call:/home/gx/Desktop/______/tiny/pkg/strings.clone ESCAPED
+  obj[4] sU8 site=null_init ESCAPED
+  obj[5] nU8 site=null_init ESCAPED
+  obj[6] out site=null_init ESCAPED
+  obj[7]  site=call:/home/gx/Desktop/______/tiny/pkg/strings.view ESCAPED
 == /home/gx/Desktop/______/tiny/pkg/strings.reverse
   obj[0] s site=param:s ESCAPED
   obj[1] _p54 site=null_init ESCAPED
@@ -426,3 +443,38 @@
   obj[4] sp site=null_init ESCAPED
   obj[5] sb site=null_init ESCAPED
   obj[6] j site=null_init ESCAPED
+== std_slices_cap__T__int
+== std_slices_clear__T__int
+== std_slices_clone__T__int
+  obj[0] s site=param:s ESCAPED
+  obj[1] hdr site=null_init ESCAPED
+  obj[2] dstHdr site=null_init ESCAPED
+== std_slices_contains__T__int
+== std_slices_copyOut__T__int
+== std_slices_copy__T__int
+== std_slices_elemPtr__T__int
+== std_slices_equal__T__int
+== std_slices_find__T__int
+== std_slices_free__T__int
+== std_slices_grow__T__int
+  obj[0] s site=param:s ESCAPED
+  obj[1] hdr site=null_init ESCAPED
+== std_slices_insert__T__int
+  obj[0] s site=param:s ESCAPED
+  obj[1] hdr site=null_init ESCAPED
+== std_slices_join__T__int
+  obj[0] a site=param:a ESCAPED
+  obj[1] sep site=param:sep ESCAPED
+  obj[2] b site=param:b ESCAPED
+  obj[3] aHdr site=null_init ESCAPED
+  obj[4] sHdr site=null_init ESCAPED
+  obj[5] bHdr site=null_init ESCAPED
+  obj[6] dstHdr site=null_init ESCAPED
+== std_slices_len__T__int
+== std_slices_make__T__int
+  obj[0] hdr site=null_init ESCAPED
+== std_slices_pop__T__int
+== std_slices_push__T__int
+== std_slices_remove__T__int
+== std_slices_reverse__T__int
+== std_slices_set__T__int

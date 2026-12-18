@@ -12,14 +12,14 @@ fn RetBlock.parse(&self, p: *Parser) {
     var tok: *lexer.Token = p.Lexer.next() // consume ret/return
     _ = tok
     for true {
-        var t: *lexer.Token = p.Lexer.peek()
+        var t: *lexer.Token = p.Lexer.front()
         if t.Type == lexer.NONE || t.isSemiOrNewline() || t.is(lexer.DELIMITER, "}") {
             break
         }
         // parse expression to end of line/semicolon/comma context
         var stopPos: int = p.Lexer.Pos
         for true {
-            var pt: *lexer.Token = p.Lexer.peek()
+            var pt: *lexer.Token = p.Lexer.front()
             if pt.Type == lexer.NONE || pt.isSemiOrNewline() || pt.is(lexer.DELIMITER, "}") {
                 stopPos = pt.Pos
                 break
@@ -36,7 +36,7 @@ fn RetBlock.parse(&self, p: *Parser) {
         if unsafe.cast[uint](e) != 0 {
             slices.push(&self.Values, e)
         }
-        var sep: *lexer.Token = p.Lexer.peek()
+        var sep: *lexer.Token = p.Lexer.front()
         if sep.is(lexer.DELIMITER, ",") {
             p.Lexer.next()
             continue

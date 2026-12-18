@@ -413,8 +413,10 @@ func (a *analyzer) updateRetSummary(fs *FnSummary, fb *parser.FuncBlock, body *p
 				}
 				o := a.exprOwnership(rv, fb, body)
 				if o.unknown {
+					// 不提前返回：exprOwnership 在 unknown 时也可能给出
+					// alias/borrow mask（如返回值来自参数内部指针）。
+					// 丢弃 mask 会让调用方把“仍被容器引用的返回值”当临时释放。
 					unknown = true
-					return
 				}
 				if o.fresh {
 					seenFresh = true

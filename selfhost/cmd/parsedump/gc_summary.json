@@ -3312,6 +3312,7 @@
   "retOwned": true,
   "retEscape": 1,
   "retKind": 4,
+  "retAliasMask": 1,
   "callsAny": null,
   "hasHeapAllocs": true
 }
@@ -4333,6 +4334,22 @@
   "retKind": 0,
   "callsAny": null
 }
+== /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front
+{
+  "name": "/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.front",
+  "params": [
+    {
+      "index": 0,
+      "mode": 4,
+      "escape": 2
+    }
+  ],
+  "retOwned": true,
+  "retEscape": 1,
+  "retKind": 4,
+  "callsAny": null,
+  "hasHeapAllocs": true
+}
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.handleComment
 {
   "name": "/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.handleComment",
@@ -4440,22 +4457,7 @@
   "retOwned": true,
   "retEscape": 1,
   "retKind": 4,
-  "callsAny": null,
-  "hasHeapAllocs": true
-}
-== /home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek
-{
-  "name": "/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.peek",
-  "params": [
-    {
-      "index": 0,
-      "mode": 4,
-      "escape": 2
-    }
-  ],
-  "retOwned": true,
-  "retEscape": 1,
-  "retKind": 4,
+  "retBorrowMask": 1,
   "callsAny": null,
   "hasHeapAllocs": true
 }
@@ -5045,8 +5047,8 @@
   "params": [
     {
       "index": 0,
-      "mode": 0,
-      "escape": 0
+      "mode": 4,
+      "escape": 1
     },
     {
       "index": 1,
@@ -5087,8 +5089,8 @@
   "params": [
     {
       "index": 0,
-      "mode": 0,
-      "escape": 0
+      "mode": 4,
+      "escape": 1
     },
     {
       "index": 1,
@@ -5128,8 +5130,8 @@
   "params": [
     {
       "index": 0,
-      "mode": 0,
-      "escape": 0
+      "mode": 4,
+      "escape": 1
     },
     {
       "index": 1,
@@ -5149,8 +5151,8 @@
   "params": [
     {
       "index": 0,
-      "mode": 0,
-      "escape": 0
+      "mode": 4,
+      "escape": 1
     },
     {
       "index": 1,
@@ -5175,8 +5177,8 @@
     },
     {
       "index": 1,
-      "mode": 4,
-      "escape": 2
+      "mode": 0,
+      "escape": 0
     }
   ],
   "retOwned": false,
@@ -5320,10 +5322,10 @@
     }
   ],
   "retOwned": true,
-  "retEscape": 3,
-  "retKind": 4,
-  "callsAny": null,
-  "hasHeapAllocs": true
+  "retEscape": 1,
+  "retKind": 3,
+  "retBorrowMask": 1,
+  "callsAny": null
 }
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.fork
 {
@@ -5331,15 +5333,14 @@
   "params": [
     {
       "index": 0,
-      "mode": 0,
-      "escape": 0
+      "mode": 4,
+      "escape": 2
     }
   ],
   "retOwned": false,
   "retEscape": 0,
   "retKind": 0,
-  "callsAny": null,
-  "hasHeapAllocs": true
+  "callsAny": null
 }
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.forkJoin
 {
@@ -5347,8 +5348,8 @@
   "params": [
     {
       "index": 0,
-      "mode": 0,
-      "escape": 0
+      "mode": 4,
+      "escape": 2
     },
     {
       "index": 1,
@@ -5361,36 +5362,6 @@
   "retKind": 0,
   "callsAny": null,
   "hasHeapAllocs": true
-}
-== /home/gx/Desktop/______/tiny/selfhost/parse.Name.getSlice
-{
-  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.getSlice",
-  "params": [
-    {
-      "index": 0,
-      "mode": 4,
-      "escape": 1
-    }
-  ],
-  "retOwned": true,
-  "retEscape": 3,
-  "retKind": 4,
-  "callsAny": null
-}
-== /home/gx/Desktop/______/tiny/selfhost/parse.Name.hasSlice
-{
-  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.hasSlice",
-  "params": [
-    {
-      "index": 0,
-      "mode": 0,
-      "escape": 0
-    }
-  ],
-  "retOwned": false,
-  "retEscape": 0,
-  "retKind": 0,
-  "callsAny": null
 }
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.isEmpty
 {
@@ -5443,8 +5414,8 @@
   "params": [
     {
       "index": 0,
-      "mode": 0,
-      "escape": 0
+      "mode": 4,
+      "escape": 2
     },
     {
       "index": 1,
@@ -5455,7 +5426,8 @@
   "retOwned": false,
   "retEscape": 0,
   "retKind": 0,
-  "callsAny": null
+  "callsAny": null,
+  "hasHeapAllocs": true
 }
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.last
 {
@@ -5470,6 +5442,7 @@
   "retOwned": true,
   "retEscape": 3,
   "retKind": 4,
+  "retBorrowMask": 1,
   "callsAny": null
 }
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.length
@@ -5513,13 +5486,14 @@
   "params": [
     {
       "index": 0,
-      "mode": 0,
-      "escape": 0
+      "mode": 4,
+      "escape": 1
     }
   ],
   "retOwned": true,
   "retEscape": 1,
   "retKind": 4,
+  "retAliasMask": 1,
   "callsAny": null,
   "hasHeapAllocs": true
 }
@@ -5529,13 +5503,14 @@
   "params": [
     {
       "index": 0,
-      "mode": 0,
-      "escape": 0
+      "mode": 4,
+      "escape": 1
     }
   ],
   "retOwned": true,
   "retEscape": 1,
   "retKind": 4,
+  "retAliasMask": 1,
   "callsAny": null,
   "hasHeapAllocs": true
 }
@@ -5576,68 +5551,21 @@
   "callsAny": null,
   "hasHeapAllocs": true
 }
-== /home/gx/Desktop/______/tiny/selfhost/parse.Name.setSlice
-{
-  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.setSlice",
-  "params": [
-    {
-      "index": 0,
-      "mode": 0,
-      "escape": 0
-    },
-    {
-      "index": 2,
-      "mode": 0,
-      "escape": 0
-    },
-    {
-      "index": 3,
-      "mode": 0,
-      "escape": 0
-    },
-    {
-      "index": 4,
-      "mode": 0,
-      "escape": 0
-    }
-  ],
-  "retOwned": false,
-  "retEscape": 0,
-  "retKind": 0,
-  "callsAny": null,
-  "hasHeapAllocs": true
-}
 == /home/gx/Desktop/______/tiny/selfhost/parse.Name.string
 {
   "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Name.string",
   "params": [
     {
       "index": 0,
-      "mode": 0,
-      "escape": 0
+      "mode": 4,
+      "escape": 1
     }
   ],
   "retOwned": true,
   "retEscape": 1,
-  "retKind": 1,
-  "callsAny": null,
-  "hasHeapAllocs": true
-}
-== /home/gx/Desktop/______/tiny/selfhost/parse.NameSlice.string
-{
-  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.NameSlice.string",
-  "params": [
-    {
-      "index": 0,
-      "mode": 0,
-      "escape": 0
-    }
-  ],
-  "retOwned": true,
-  "retEscape": 1,
-  "retKind": 4,
-  "callsAny": null,
-  "hasHeapAllocs": true
+  "retKind": 3,
+  "retBorrowMask": 1,
+  "callsAny": null
 }
 == /home/gx/Desktop/______/tiny/selfhost/parse.Node.addChild
 {
@@ -5792,6 +5720,7 @@
   "retOwned": true,
   "retEscape": 3,
   "retKind": 4,
+  "retAliasMask": 4,
   "callsAny": null,
   "hasHeapAllocs": true
 }
@@ -5843,19 +5772,19 @@
   "callsAny": null,
   "hasHeapAllocs": true
 }
-== /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseNameSlice
+== /home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseNameOperand
 {
-  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseNameSlice",
+  "name": "/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseNameOperand",
   "params": [
     {
       "index": 0,
-      "mode": 4,
-      "escape": 1
+      "mode": 0,
+      "escape": 0
     }
   ],
-  "retOwned": true,
-  "retEscape": 1,
-  "retKind": 1,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
   "callsAny": null,
   "hasHeapAllocs": true
 }
@@ -6027,13 +5956,14 @@
   "params": [
     {
       "index": 0,
-      "mode": 0,
-      "escape": 0
+      "mode": 4,
+      "escape": 1
     }
   ],
   "retOwned": true,
   "retEscape": 1,
   "retKind": 4,
+  "retBorrowMask": 1,
   "callsAny": null,
   "hasHeapAllocs": true
 }

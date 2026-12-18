@@ -15,11 +15,11 @@ type StructBlock struct {
 
 fn StructBlock.parse(&self, p: *Parser) {
     p.Lexer.skipToken("struct")
-    var tok: *lexer.Token = p.Lexer.peek()
+    var tok: *lexer.Token = p.Lexer.front()
     if tok.Type == lexer.NAME {
         self.name = tok.Value
         p.Lexer.next()
-        tok = p.Lexer.peek()
+        tok = p.Lexer.front()
     } else {
         self.name = ""
     }
@@ -27,7 +27,7 @@ fn StructBlock.parse(&self, p: *Parser) {
 }
 
 fn StructBlock.parseBody(&self, p: *Parser) {
-    var tok: *lexer.Token = p.Lexer.peek()
+    var tok: *lexer.Token = p.Lexer.front()
     // optional generic params
     if tok.is(lexer.DELIMITER, "[") {
         var depth: int = 0
@@ -40,7 +40,7 @@ fn StructBlock.parseBody(&self, p: *Parser) {
             }
             if t.Type == lexer.NONE { panic("struct generic parse error") }
         }
-        tok = p.Lexer.peek()
+        tok = p.Lexer.front()
     }
 
     if !tok.is(lexer.DELIMITER, "{") {
@@ -53,9 +53,10 @@ fn StructBlock.parseBody(&self, p: *Parser) {
     self.fields = []*Field{}
     var n: *Node = newNodeLabeled(self, "Struct(" + self.name + ")")
     p.ThisBlock.addChild(n)
+    p.ThisBlock = n
 
     for true {
-        tok = p.Lexer.peek()
+        tok = p.Lexer.front()
         if tok.is(lexer.DELIMITER, "}") || tok.Type == lexer.NONE {
             break
         }
@@ -67,7 +68,7 @@ fn StructBlock.parseBody(&self, p: *Parser) {
         if tok.Type == lexer.NAME {
             var fname: string = tok.Value
             p.Lexer.next()
-            var t2: *lexer.Token = p.Lexer.peek()
+            var t2: *lexer.Token = p.Lexer.front()
             if t2.is(lexer.DELIMITER, ":") {
                 p.Lexer.next()
                 var tr: *TypeRef = p.parseTypeRef()
@@ -78,14 +79,13 @@ fn StructBlock.parseBody(&self, p: *Parser) {
                     slices.push(&self.fields, &Field{name: fname, typ: tr2})
                 }
             } else {
-                // embedded name only
                 slices.push(&self.fields, &Field{name: fname, typ: nil})
             }
             continue
         }
         p.Lexer.next()
     }
-    p.Lexer.skipToken("}")
+    // 不消费 '}'，由主循环遇到 '}' 时回到父节点
 }
 
 fn Parser.parseTypeDecl(&self) {
@@ -94,7 +94,7 @@ fn Parser.parseTypeDecl(&self) {
     if nameTok.Type != lexer.NAME {
         panic("type need name")
     }
-    var tok: *lexer.Token = self.Lexer.peek()
+    var tok: *lexer.Token = self.Lexer.front()
     if tok.Type == lexer.KEYWORD && tok.Value == "struct" {
         self.Lexer.next()
         var sb: *StructBlock = &StructBlock{name: nameTok.Value}
@@ -103,7 +103,7 @@ fn Parser.parseTypeDecl(&self) {
     }
     // type alias/other: skip until line end
     for true {
-        var t: *lexer.Token = self.Lexer.peek()
+        var t: *lexer.Token = self.Lexer.front()
         if t.Type == lexer.NONE || t.isSemiOrNewline() { break }
         if t.is(lexer.DELIMITER, "{") {
             // skip block

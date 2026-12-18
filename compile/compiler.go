@@ -25,6 +25,10 @@ var NilCheck = true
 // 用于泄漏/内存检查时保持进程存活。
 var HangAfterExit = false
 
+// GCAnalysis 控制是否运行 GC/LLR 全程序分析（默认关闭）。
+// Release 模式为优化器启用时，Compile 会自动打开。
+var GCAnalysis bool
+
 func init() {
 	GoArch = typeSys.TargetArch()
 	if os.Getenv("CUTE_ARCH") != "" {
@@ -78,13 +82,15 @@ func (c *Compiler) Compile(node *parser.Node) (code string) {
 	// not in recursive calls.
 	isTop := !c.compiling
 	if isTop {
-		if optimize.Release {
-			gc.AnalyzeSummaries(node)
-			optimize.Run(node)
-			gc.Invalidate()
-			gc.Analyze(node)
-		} else {
-			gc.Analyze(node)
+		if GCAnalysis || optimize.Release {
+			if optimize.Release {
+				gc.AnalyzeSummaries(node)
+				optimize.Run(node)
+				gc.Invalidate()
+				gc.Analyze(node)
+			} else {
+				gc.Analyze(node)
+			}
 		}
 		resetGenericRegistry()
 		c.emittedFuncs = map[*parser.FuncBlock]bool{}

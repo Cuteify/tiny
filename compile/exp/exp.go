@@ -1114,6 +1114,58 @@ func (c *ECompiler) derefSet(exp *parser.Expression) string {
 		calleeName = c.arch.CalleeSaveReg()
 	}
 
+	ps := c.arch.PointerSize()
+	valType := exp.Left.Type
+	if valType == nil {
+		valType = exp.Right.Type
+		if valType != nil && valType.IsPointer() {
+			valType = valType.Elem()
+		}
+	}
+
+	// 多槽值（string / struct / 大数组等）需要整体拷贝；不能把首个 QWORD
+	// 误当成源地址。先求值目标指针，保存到 callee-save，再把源值渲染到
+	// rsp scratch，用 copySlots 拷贝所有 slots。
+	if valType != nil && valType.Size() > ps {
+		size := valType.Size()
+		scratchBytes := ((size + ps - 1) / ps) * ps
+		pReg := c.allocReg(exp.Right)
+		if pReg == nil {
+			pReg = &regmgr.Reg{Name: c.arch.ReturnReg(), RegIndex: 0}
+		}
+		code := c.generate(exp.Right, pReg.Name)
+		pTmpName := pReg.Name
+		if calleeName != "" {
+			pTmpName = calleeName
+			if ps == 8 {
+				// generated value rendering uses RBX/RAX scratch; preserve
+				// destination pointer in an otherwise unused callee-save.
+				pTmpName = "R14"
+			}
+			code += utils.Format("mov " + pTmpName + ", " + pReg.Name)
+			if calleeReg := c.getRegByName(pTmpName); calleeReg != nil {
+				c.ctx.Reg.Force(calleeReg, exp.Right)
+			}
+		}
+		c.ctx.Reg.Free(exp.Right)
+
+		code += utils.Format("sub rsp, " + strconv.Itoa(scratchBytes))
+		code += c.generate(exp.Left, "[rsp]")
+		code += c.copySlots(pTmpName, "rsp", size)
+		code += utils.Format("add rsp, " + strconv.Itoa(scratchBytes))
+
+		if calleeName != "" {
+			if calleeReg := c.getRegByName(pTmpName); calleeReg != nil {
+				c.ctx.Reg.Free(exp.Right)
+				calleeReg.Free = true
+				calleeReg.ExpID = 0
+				calleeReg.User = nil
+			}
+		}
+		c.ctx.Reg.Free(exp.Left)
+		return code
+	}
+
 	// 1. 计算值到 vReg
 	vReg := c.allocReg(exp.Left)
 	if vReg == nil {
@@ -1144,7 +1196,7 @@ func (c *ECompiler) derefSet(exp *parser.Expression) string {
 	// 3. 写入：[p] = v
 	prefix := c.derefPrefix(exp.Right.Type)
 	if prefix == "" {
-		prefix = c.arch.LengthName(c.arch.PointerSize())
+		prefix = c.arch.LengthName(ps)
 	}
 	code += c.derefStore(prefix, pReg.Name, vVal)
 
@@ -1914,6 +1966,71 @@ func (c *ECompiler) loadContainerPair(exp *parser.Expression, r0, r1 string) str
 	return ""
 }
 
+// pushContainerPair 把字符串/列表容器的 (ptr, len) 依次压栈。
+// 与 loadContainerPair 不同，它同一时刻只占用一个寄存器（常量甚至不占），
+// 因为在大表达式里 allocRegSecond 可能拿不到第二个空闲寄存器；此时若把
+// ptr/len 装进同一个寄存器会互相覆盖（曾导致字符串拼接读取地址 0/1 崩溃）。
+func (c *ECompiler) pushContainerPair(exp *parser.Expression, r0 string) string {
+	ps := c.arch.PointerSize()
+	ln := c.arch.LengthName(ps)
+	code := ""
+	if exp.IsConst() && isListLike(exp.Type) {
+		label := "0"
+		if exp.StringVal != "" {
+			label = c.getStringLabel(exp.StringVal)
+		}
+		slen := len(exp.StringVal)
+		code += utils.Format("push " + label)
+		code += utils.Format("push " + strconv.Itoa(slen))
+		return code
+	}
+	if exp.Var != nil && isListLike(exp.Var.Type) {
+		if isThisField(exp.Var) {
+			p2, addr2, reg2 := c.thisMem(exp.Var)
+			code += p2 + utils.Format("mov "+r0+", "+ln+" ["+addr2+"]") +
+				utils.Format("push "+r0) +
+				utils.Format("mov "+r0+", "+ln+" ["+addr2+"+"+strconv.Itoa(ps)+"]") +
+				utils.Format("push "+r0)
+			c.freeTmpReg(reg2)
+			return code
+		}
+		if needPtrMem(exp.Var) {
+			p3, addr3, reg3 := c.ptrMem(exp.Var)
+			code += p3 + utils.Format("mov "+r0+", "+ln+" ["+addr3+"]") +
+				utils.Format("push "+r0) +
+				utils.Format("mov "+r0+", "+ln+" ["+addr3+"+"+strconv.Itoa(ps)+"]") +
+				utils.Format("push "+r0)
+			c.freeTmpReg(reg3)
+			return code
+		}
+		src := stripOuterBrackets(c.arch.VarAddr(exp.Var))
+		code += utils.Format("mov "+r0+", "+ln+" ["+src+"]") +
+			utils.Format("push "+r0) +
+			utils.Format("mov "+r0+", "+ln+" ["+src+"+"+strconv.Itoa(ps)+"]") +
+			utils.Format("push "+r0)
+		return code
+	}
+	if exp.Call != nil {
+		if c.ctx.MonomorphizeCall != nil && exp.Call.Func != nil && len(exp.Call.Func.TypeParams) > 0 {
+			c.ctx.MonomorphizeCall(exp.Call)
+		}
+		retBase := c.arch.FramePtr() + strconv.Itoa(c.ctx.RetSlot)
+		code += c.arch.Call(exp.Call)
+		code += utils.Format("push "+ln+" ["+retBase+"]")
+		code += utils.Format("push "+ln+" ["+retBase+"+"+strconv.Itoa(ps)+"]")
+		return code
+	}
+	// 嵌套表达式（如字符串拼接链的内层）：递归编译到返回槽再压栈
+	if exp.Separator != "" {
+		retBase := c.arch.FramePtr() + strconv.Itoa(c.ctx.RetSlot)
+		code += c.generate(exp, "["+retBase+"]")
+		code += utils.Format("push "+ln+" ["+retBase+"]")
+		code += utils.Format("push "+ln+" ["+retBase+"+"+strconv.Itoa(ps)+"]")
+		return code
+	}
+	return code
+}
+
 // allocRegSecond 分配除 avoidName 外的另一个空闲寄存器（不记入 Record，需手动 Free）
 func (c *ECompiler) allocRegSecond(avoidNames ...string) *regmgr.Reg {
 	for _, reg := range c.ctx.Reg.Regs {
@@ -1941,35 +2058,23 @@ func (c *ECompiler) stringConcatExp(exp *parser.Expression, result string, ei *E
 	ln := c.arch.LengthName(ps)
 	code := ""
 
-	// 左容器 → 寄存器对 → 压栈（左ptr、左len）
+	// 左容器 → 压栈（左ptr、左len）
+	// 每次只持有一个寄存器：allocRegSecond 失败时不会再出现 ptr/len
+	// 挤进同一寄存器、后者覆盖前者的情况。
 	l0 := c.allocReg(exp.Left)
-	l1 := c.allocRegSecond(l0.Name)
 	if l0 == nil {
 		l0 = &regmgr.Reg{Name: c.arch.ReturnReg(), RegIndex: 0}
 	}
-	if l1 == nil {
-		l1 = &regmgr.Reg{Name: c.arch.ReturnReg(), RegIndex: 0}
-	}
-	code += c.loadContainerPair(exp.Left, l0.Name, l1.Name)
-	code += utils.Format("push " + l0.Name)
-	code += utils.Format("push " + l1.Name)
+	code += c.pushContainerPair(exp.Left, l0.Name)
 	c.ctx.Reg.Free(exp.Left)
-	l1.Free = true
 
-	// 右容器 → 寄存器对 → 压栈（右ptr、右len）
+	// 右容器 → 压栈（右ptr、右len）
 	r0 := c.allocReg(exp.Right)
-	r1 := c.allocRegSecond(r0.Name)
 	if r0 == nil {
 		r0 = &regmgr.Reg{Name: c.arch.ReturnReg(), RegIndex: 0}
 	}
-	if r1 == nil {
-		r1 = &regmgr.Reg{Name: c.arch.ReturnReg(), RegIndex: 0}
-	}
-	code += c.loadContainerPair(exp.Right, r0.Name, r1.Name)
-	code += utils.Format("push " + r0.Name)
-	code += utils.Format("push " + r1.Name)
+	code += c.pushContainerPair(exp.Right, r0.Name)
 	c.ctx.Reg.Free(exp.Right)
-	r1.Free = true
 
 	// 固定工作区（跨 call 安全）：
 	// x64：pop 到 callee-save R12-R15（malloc 会保存它们）

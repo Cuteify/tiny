@@ -1,0 +1,290 @@
+import "std:strings"
+import "../errors"
+
+// PREFETCH_CAP 预取 FIFO 队列的固定长度（8）。队列满时新 token 不入队。
+const PREFETCH_CAP: int = 24
+
+// Lexer 词法分析器。
+type Lexer struct {
+    Text: string
+    Pos: int    // 字节偏移光标
+    Line: int    // 行号
+    Col: int    // 列号
+    File: string
+
+    // 内部扫描游标；宿主使用 Pos/Line/Col。
+    pfPos: int
+    pfCol: int
+    pfLine: int
+    pfCache: *RingBuffer
+}
+
+// newLexer 以源文本创建词法分析器。
+fn newLexer(text string) *Lexer {
+    var l: *Lexer = new(Lexer)
+    l.Text = text
+    l.Line = 1
+    l.Col = 1
+    l.pfLine = 1
+    l.pfCol = 1
+    l.Pos = 0
+    l.pfPos = 0
+    l.pfCache = newRingBuffer(PREFETCH_CAP)
+    l.File = ""
+    l.Reporter = nil
+    ret l
+}
+
+// numberBase 返回数字进制前缀对应的 base，不是进制前缀则返回 0。
+fn numberBase(text string, i int) uint {
+    if i + 1 >= unsafe.cast[int](len(text)) {
+        ret 0
+    }
+    if unsafe.cast[int](text[unsafe.cast[uint](i)]) != 48 {
+        ret 0
+    }
+    var c: byte = text[unsafe.cast[uint](i + 1)]
+    if unsafe.cast[int](c) == 120 || unsafe.cast[int](c) == 88 {
+        ret 16
+    }
+    if unsafe.cast[int](c) == 98 || unsafe.cast[int](c) == 66 {
+        ret 2
+    }
+    if unsafe.cast[int](c) == 111 || unsafe.cast[int](c) == 79 {
+        ret 8
+    }
+    ret 0
+}
+
+fn Lexer.prefetch(&self) *Token { 
+    // 跳过 空白
+    for i:=self.pfPos; i < len(text); i++ {
+        if !strings.isSpaceByte(text[i]) {
+            break
+        }
+        self.pfCol = i
+    }
+
+    delimiterStart := self.findDelimiter()    
+    if delimiterStart - self.pfPos == 0 {
+        tok := self.handleDelimiter()
+        self.pfCache.push(tok)
+        ret tok
+    }
+
+    // ASCII 数字
+    if self.text[self.pfPos] >= 48 && self.text[self.pfPos] <= 57 {
+        ret self.handleNumber()
+    }
+
+    // TODO:
+    tok := &Token{
+        Type: NAME,
+        Value: text[self.pfPos-1:j],
+        Pos: unsafe.cast[int](self.pfPos-1),
+        EndPos: unsafe.cast[int](j),
+        Line: oldLine,
+        Col: oldCol,
+        EndLine: self.pfLine,
+        EndCol: self.pfCol + (j - self.pfPos),
+    }
+}
+
+// handleNumber 扫描数字 token（0x/0b/0o 进制前缀、十进制、小数、科学计数法）。
+fn Lexer.handleNumber(&self) *Token {
+    var text: string = self.Text
+    var plen: uint = len(text)
+    var i: uint = unsafe.cast[uint](self.pfPos)
+
+    // 进制前缀：0x / 0b / 0o（数字内允许下划线）
+    var base: uint = numberBase(text, unsafe.cast[int](i))
+    if base != 0 {
+        var e: uint = i + 2
+        for ; e < plen && (strings.isIntDigit(text[e], base) || unsafe.cast[int](text[e]) == 95); {
+            e = e + 1
+        }
+        var rawText: string = strings.replaceAll(text[i+2:e], "_", "")
+        if len(rawText) != 0 {
+            vu, vok := strings.parseUint(rawText, base)
+            if vok {
+                var xnum: uint = vu
+                var xstr: string = text[i:e]
+                ret self.makeToken(&Token{Type: NUMBER, Value: xstr, Number: f64(xnum),
+                    Pos: unsafe.cast[int](i), EndPos: unsafe.cast[int](e)})
+            }
+        }
+        // 前缀后无有效数字：退回 NAME（如 0x），与 Go 参考一致（只取前缀两个字节）
+        var nm: string = text[i:i+2]
+        ret self.makeToken(&Token{Type: NAME, Value: nm,
+            Pos: unsafe.cast[int](i), EndPos: unsafe.cast[int](i + 2)})
+    }
+
+    // 十进制：整数 / 小数 / 科学计数法
+    var e: uint = i
+    for ; e < plen && (strings.isDigit(text[e]) || unsafe.cast[int](text[e]) == 95); {
+        e = e + 1
+    }
+    if e < plen && unsafe.cast[int](text[e]) == 46 && e + 1 < plen && strings.isDigit(text[e + 1]) {
+        e = e + 2
+        for ; e < plen && (strings.isDigit(text[e]) || unsafe.cast[int](text[e]) == 95); {
+            e = e + 1
+        }
+    }
+    if e < plen && (unsafe.cast[int](text[e]) == 101 || unsafe.cast[int](text[e]) == 69) {
+        var m: uint = e + 1
+        if m < plen && (unsafe.cast[int](text[m]) == 43 || unsafe.cast[int](text[m]) == 45) {
+            m = m + 1
+        }
+        if m < plen && strings.isDigit(text[m]) {
+            m = m + 1
+            for ; m < plen && (strings.isDigit(text[m]) || unsafe.cast[int](text[m]) == 95); {
+                m = m + 1
+            }
+            e = m
+        }
+    }
+    var s: string = strings.replaceAll(text[i:e], "_", "")
+    var num: f64 = 0.0
+    vf, vok := strings.parseFloat(s)
+    if vok {
+        num = vf
+    }
+    var numStr: string = text[i:e]
+    ret self.makeToken(&Token{Type: NUMBER, Value: numStr, Number: num,
+        Pos: unsafe.cast[int](i), EndPos: unsafe.cast[int](e)})
+}
+
+// handleString 处理字符串、字符、裸串
+fn Lexer.handleString(&self, delimiter string) *Token {
+    // 跳过 引号
+    self.pfPos++
+
+    oldLine, oldCol := self.pfLine, self.pfCol
+
+    for j:=self.pfPos; j < len(text); j++ { 
+        switch text[j] {
+        case '\n':
+            if delimiter != '`' {
+                panic("unclosed string")
+            }
+            self.pfLine++
+            self.pfCol = 1
+        case '\"', '\'', '`':
+            if text[j] == delimiter {
+                tok := &Token{
+                    Type: STRING,
+                    Value: text[self.pfPos-1:j],
+                    Pos: unsafe.cast[int](self.pfPos-1),
+                    EndPos: unsafe.cast[int](j),
+                    Line: oldLine,
+                    Col: oldCol,
+                    EndLine: self.pfLine,
+                    EndCol: self.pfCol + (j - self.pfPos),
+                }
+                self.pfPos = j + 1
+                ret tok
+            } else {
+                self.pfCol++
+            }
+        default:
+            self.pfCol++
+        }
+    }
+}
+
+fn Lexer.handleDelimiter(&self) *Token {
+    // 贪婪匹配 标识符
+    j := self.pfPos
+    for ; j < len(text); j++ {
+        if !isDelimiter(text[j]) {
+            break
+        }
+    }
+
+    tokText := text[self.pfPos:j]
+    switch tokText {
+    case "//", "/*":
+        self.handleComment(tokText)
+        ret self.prefetch()
+    case "\"", "'", "`":
+        ret self.handleString(tokText)
+    default:
+        ret &Token{
+            Type: DELIMITER,
+            Value: tokText,
+            Pos: unsafe.cast[int](self.pfPos),
+            EndPos: unsafe.cast[int](j),
+            Line: self.pfLine,
+            Col: self.pfCol,
+            EndLine: self.pfLine,
+            EndCol: self.pfCol + (j - self.pfPos),
+        }
+    }
+}
+
+
+// 向后找第一个标识符，返回标识符起始位置和终止位置，需要匹配可能的多字标识符
+fn Lexer.findDelimiter(&self) uint { 
+    // 找到标识符起始位置
+    for i:=self.pfPos; i < len(text); i++ {
+        if !isDelimiter(text[i]) {
+            ret i - 1
+        }
+    }
+}
+
+fn Lexer.handleComment(&self, delimiter string) {
+    for i:=self.pfPos; i < len(text); i++ {
+        if text[i] == '\n' {
+            if delimiter == "//" {
+                ret
+            }
+            self.pfLine++
+            self.pfCol = 1
+        }
+        if i + 1 <= len(text) && text[i] == '*' && text[i + 1] == '/' {
+            self.pfPos++
+            self.pfCol++
+            ret
+        }
+        self.pfCol++
+        self.pfPos++
+    }
+    panic("unclosed comment")
+}
+
+
+
+fn Lexer.next(&self) *Token {
+    
+}
+
+fn Lexer.skipToken(&self, t:string) {
+    var nt: *Token = self.next()
+    if (nt.Type != KEYWORD && nt.Type != DELIMITER) || nt.Value != t {
+        self.report(errors.Level.PANIC, "E1001", "need '" + t + "', got '" + nt.string() + "'")
+        panic("need token \"" + t + "\", but miss \""+nt.string()+"\"")
+    }
+}
+
+// SkipLineEnds 吃掉换行/回车 token（LF/CR）；分号留给 Expect 消费。
+fn Lexer.skipLineEnds(&self) {
+    for ; ; {
+        var t: *Token = self.front()
+        if !t.isLineEnd() {
+            ret
+        }
+        self.next()
+    }
+}
+
+// SkipTerminators 吃掉换行/回车/分号（语句边界容忍）。
+fn Lexer.skipTerminators(&self) {
+    for ; ; {
+        var t: *Token = self.front()
+        if !t.isSemiOrNewline() {
+            ret
+        }
+        self.next()
+    }
+}

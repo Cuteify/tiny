@@ -1,0 +1,26 @@
+import "std:console"
+import lex "../"
+import util "../../testutil"
+
+fn main() int {
+    var sourcePath: string = "pkg/console/console.cute"
+    var src: *util.SourceFile = util.loadSourceFile(sourcePath)
+    if !src.Ok {
+        sourcePath = "../../../pkg/console/console.cute"
+        src = util.loadSourceFile(sourcePath)
+    }
+    if !src.Ok {
+        console.println("read failed: pkg/console/console.cute (also tried " + sourcePath + ")")
+        ret 1
+    }
+
+    var l: *lex.Lexer = lex.newLexer(src.Src)
+    for ; true; {
+        var t: *lex.Token = l.prefetch()
+        if t.Type == lex.NONE {
+            break
+        }
+        console.println(t.string())
+    }
+    ret 0
+}

@@ -1,0 +1,85 @@
+// RingBuffer 环形缓冲区（预取 FIFO 用）：固定容量，满后 write 返回 false。
+type RingBuffer struct {
+    buf: []*Token
+    ReadPos: int
+    WritePos: int
+    f: bool // f=true 代表缓冲区已满
+}
+
+fn newRingBuffer(size int) *RingBuffer {
+    if size <= 0 {
+        // Go panic("size must > 0")
+        panic("size must > 0")
+    }
+    var r: *RingBuffer = new(RingBuffer)
+    var arr: []*Token = new([]*Token, size, size)
+    r.buf = arr
+    ret r
+}
+
+// IsFull 是否满
+fn RingBuffer.isFull(&self) bool {
+    ret self.f
+}
+
+// IsEmpty 是否空
+fn RingBuffer.isEmpty(&self) bool {
+    ret !self.f && self.ReadPos == self.WritePos
+}
+
+// write 写入元素，成功返回true，满了返回false
+fn RingBuffer.write(&self, c:*Token) bool {
+    if self.isFull() {
+        ret false
+    }
+
+    // 先写当前位置
+    self.buf[self.WritePos] = c
+    // 移动写指针，取模环绕
+    self.WritePos = (self.WritePos + 1) % len(self.buf)
+
+    // 写完之后，如果写指针追上读指针 → 变满
+    if self.WritePos == self.ReadPos {
+        self.f = true
+    }
+    ret true
+}
+
+// front 只读地查看环首元素；空时返回零指针（不弹出）。
+fn RingBuffer.front(&self) *Token {
+    if self.isEmpty() {
+        ret 0
+    }
+    ret self.buf[self.ReadPos]
+}
+
+// read 读出一个元素；空时返回零指针（0）。
+// Go 的第二返回值（false/true）映射为 "返回零指针时表示空"。
+fn RingBuffer.read(&self) *Token {
+    if self.isEmpty() {
+        ret nil
+    }
+
+    var val: *Token = self.buf[self.ReadPos]
+    self.buf[self.ReadPos] = nil
+    // 移动读指针
+    self.ReadPos = (self.ReadPos + 1) % len(self.buf)
+
+    // 读完之后，肯定不再是满状态
+    self.f = false
+    ret val
+}
+
+// clear 重置读写下标与满标记，不释放 token。
+// Token 由 GC 管理；预取缓存 clear() 不应释放仍可能被外部持有的 *Token。
+fn RingBuffer.clear(&self) {
+    var n: int = len(self.buf)
+    var i: int = 0
+    for i < n {
+        self.buf[i] = nil
+        i = i + 1
+    }
+    self.ReadPos = 0
+    self.WritePos = 0
+    self.f = false
+}

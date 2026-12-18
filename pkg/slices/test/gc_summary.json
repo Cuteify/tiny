@@ -11,8 +11,7 @@
   "retOwned": false,
   "retEscape": 0,
   "retKind": 0,
-  "callsAny": null,
-  "hasHeapAllocs": true
+  "callsAny": null
 }
 == /home/gx/Desktop/______/tiny/pkg/builtin.print
 {
@@ -45,6 +44,102 @@
   "retKind": 0,
   "callsAny": null,
   "hasHeapAllocs": true
+}
+== /home/gx/Desktop/______/tiny/pkg/debug.assert
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/debug.assert",
+  "params": [
+    {
+      "index": 1,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/debug.checkNil
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/debug.checkNil",
+  "params": [
+    {
+      "index": 1,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/debug.isNil
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/debug.isNil",
+  "params": null,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/debug.panic
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/debug.panic",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/debug.printStack
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/debug.printStack",
+  "params": null,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/debug.putc
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/debug.putc",
+  "params": null,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/debug.writeHex64
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/debug.writeHex64",
+  "params": null,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/debug.writeStderr
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/debug.writeStderr",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
 }
 == /home/gx/Desktop/______/tiny/pkg/maps._bytesEq
 {
@@ -279,6 +374,16 @@
   "retEscape": 0,
   "retKind": 0,
   "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/memory.dumpAllocator
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/memory.dumpAllocator",
+  "params": null,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
 }
 == /home/gx/Desktop/______/tiny/pkg/memory.flagLoad
 {
@@ -681,6 +786,24 @@
   "callsAny": null,
   "hasHeapAllocs": true
 }
+== /home/gx/Desktop/______/tiny/pkg/memory.releaseAllLeakTracker
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/memory.releaseAllLeakTracker",
+  "params": null,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/memory.releaseLeakTracker
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/memory.releaseLeakTracker",
+  "params": null,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
 == /home/gx/Desktop/______/tiny/pkg/memory.removeFreeList
 {
   "name": "/home/gx/Desktop/______/tiny/pkg/memory.removeFreeList",
@@ -897,6 +1020,15 @@
   "retKind": 0,
   "callsAny": null
 }
+== /home/gx/Desktop/______/tiny/pkg/memory.trim
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/memory.trim",
+  "params": null,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
 == /home/gx/Desktop/______/tiny/pkg/memory.untrackAll
 {
   "name": "/home/gx/Desktop/______/tiny/pkg/memory.untrackAll",
@@ -905,6 +1037,40 @@
   "retEscape": 0,
   "retKind": 0,
   "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/memory.wnl
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/memory.wnl",
+  "params": null,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/memory.ws
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/memory.ws",
+  "params": [
+    {
+      "index": 0,
+      "mode": 0,
+      "escape": 0
+    }
+  ],
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null
+}
+== /home/gx/Desktop/______/tiny/pkg/memory.wu
+{
+  "name": "/home/gx/Desktop/______/tiny/pkg/memory.wu",
+  "params": null,
+  "retOwned": false,
+  "retEscape": 0,
+  "retKind": 0,
+  "callsAny": null,
+  "hasHeapAllocs": true
 }
 == /home/gx/Desktop/______/tiny/pkg/slices._elemPtr
 {
@@ -1301,8 +1467,7 @@
   "retOwned": false,
   "retEscape": 0,
   "retKind": 0,
-  "callsAny": null,
-  "hasHeapAllocs": true
+  "callsAny": null
 }
 == /home/gx/Desktop/______/tiny/pkg/slices.remove
 {
@@ -2118,9 +2283,7 @@
   "retOwned": false,
   "retEscape": 0,
   "retKind": 0,
-  "callsAny": [
-    "int"
-  ]
+  "callsAny": null
 }
 == /home/gx/Desktop/______/tiny/pkg/strings.parseUint
 {
