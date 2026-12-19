@@ -111,15 +111,23 @@ fn Lexer.handleNumber(&self) *Token {
     var e: int = start
     for e < plen {
         var c: byte = text[e]
+        var okc: bool = false
         if strings.isIntDigit(c, base) || c == '_' {
-            e = e + 1
-            continue
+            okc = true
+        } else if base == 0 {
+            switch c {
+            case '.', 'e', 'E':
+                okc = true
+            case '+', '-':
+                okc = e > start && (text[e-1] == 'e' || text[e-1] == 'E')
+            default:
+                okc = false
+            }
         }
-        if base == 0 && (c == '.' || c == 'e' || c == 'E' || ((c == '+' || c == '-') && e > start && (text[e-1] == 'e' || text[e-1] == 'E'))) {
-            e = e + 1
-            continue
+        if !okc {
+            break
         }
-        break
+        e = e + 1
     }
     if e < plen {
         var c: byte = text[e]
