@@ -128,27 +128,19 @@ fn Lexer.handleNumber(&self) *Token {
         start = i + 2
     }
 
-    // 2) 扫描并切出数字字面量片段
+    // 2) 一次扫描切出数字字面量片段（合法性由后续检查 + stdlib 兜底）
     var e: int = start
-    for e < plen && (strings.isIntDigit(text[e], base) || text[e] == '_') {
-        e = e + 1
-    }
-    if base == 0 {
-        if e < plen && text[e] == '.' {
+    for e < plen {
+        var c: byte = text[e]
+        if strings.isIntDigit(c, base) || c == '_' {
             e = e + 1
-            for e < plen && (strings.isDigit(text[e]) || text[e] == '_') {
-                e = e + 1
-            }
+            continue
         }
-        if e < plen && (text[e] == 'e' || text[e] == 'E') {
+        if base == 0 && (c == '.' || c == 'e' || c == 'E' || ((c == '+' || c == '-') && e > start && (text[e-1] == 'e' || text[e-1] == 'E'))) {
             e = e + 1
-            if e < plen && (text[e] == '+' || text[e] == '-') {
-                e = e + 1
-            }
-            for e < plen && (strings.isDigit(text[e]) || text[e] == '_') {
-                e = e + 1
-            }
+            continue
         }
+        break
     }
     if e < plen {
         var c: byte = text[e]
