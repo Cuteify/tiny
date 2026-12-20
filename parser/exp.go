@@ -768,7 +768,7 @@ func (p *Parser) handleName() *Expression {
 				exp.Call = callBlock
 				return exp
 			}
-		case "=", ":=", "+=", "-=", "*=", "/=", "%=", "^=", "&=", "|=", "<<=", ">>=", "++", "--":
+		case "=", ":=", "+=", "-=", "*=", "/=", "%=", "^=", "&=", "|=", "<<=", ">>=":
 			// 在解引用语句（*p = v）中，"=" 必须留在表达式树中作为运算符
 			if p.PreventNameAssign && token.Value == "=" {
 				p.Lexer.SetCursor(token.Cursor)
@@ -781,6 +781,10 @@ func (p *Parser) handleName() *Expression {
 			exp.Var = block
 			p.AddChild(&Node{Value: block, Ignore: true})
 			return exp
+		case "++", "--":
+			// 后缀自增/自减是表达式运算符，不是变量声明；交回表达式解析器处理。
+			p.Lexer.SetCursor(token.Cursor)
+			break
 		}
 	}
 
