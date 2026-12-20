@@ -717,5 +717,5 @@ func IsNum(t Type) bool {
 	if _, ok := t.(*TypeParam); ok {
 		return true
 	}
-	return CheckKind(t, "int", "uint", "float")
+	return CheckKind(t, "int", "uint", "float", "byte")
 }
