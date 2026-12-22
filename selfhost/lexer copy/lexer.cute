@@ -6,7 +6,7 @@ const PREFETCH_CAP: int = 24
 
 // Lexer 词法分析器。
 type Lexer struct {
-    Text: string
+    text: string
     Pos: int    // 字节偏移光标
     Line: int    // 行号
     Col: int    // 列号
@@ -22,7 +22,7 @@ type Lexer struct {
 // newLexer 以源文本创建词法分析器。
 fn newLexer(text string) *Lexer {
     var l: *Lexer = new(Lexer)
-    l.Text = text
+    l.text = text
     l.Line = 1
     l.Col = 1
     l.pfLine = 1
@@ -31,7 +31,6 @@ fn newLexer(text string) *Lexer {
     l.pfPos = 0
     l.pfCache = newRingBuffer(PREFETCH_CAP)
     l.File = ""
-    l.Reporter = nil
     ret l
 }
 
@@ -57,27 +56,34 @@ fn numberBase(text string, i int) int {
 }
 
 fn Lexer.prefetch(&self) *Token { 
-    // 跳过 空白
-    for i:=self.pfPos; i < len(text); i++ {
-        if !strings.isSpaceByte(text[i]) {
-            break
+    var text: string = self.text
+    var plen: int = len(text)
+    // 跳过空白
+    for self.pfPos < plen && strings.isSpaceByte(text[self.pfPos]) {
+        if text[self.pfPos] == '\n' {
+            self.pfLine++
+            self.pfCol = 1
+        } else {
+            self.pfCol++
         }
-        self.pfCol = i
+        self.pfPos++
     }
-
-    delimiterStart := self.findDelimiter()    
-    if delimiterStart - self.pfPos == 0 {
-        tok := self.handleDelimiter()
-        self.pfCache.push(tok)
+    if self.pfPos >= plen {
+        tok := &Token{Type: NONE, Value: "", Pos: self.pfPos, EndPos: self.pfPos, Line: self.pfLine, Col: self.pfCol, EndLine: self.pfLine, EndCol: self.pfCol}
+        self.pfCache.write(tok)
         ret tok
     }
 
+    delimiterStart := self.findDelimiter()
+    if delimiterStart == self.pfPos {
+        ret self.handleDelimiter()
+    }
+
     // ASCII 数字
-    if self.text[self.pfPos] >= 48 && self.text[self.pfPos] <= 57 {
+    if text[self.pfPos] >= 48 && text[self.pfPos] <= 57 {
         ret self.handleNumber()
     }
 
-    // TODO:
     tok := &Token{
         Type: NAME,
         Value: text[self.pfPos:delimiterStart],
@@ -88,17 +94,19 @@ fn Lexer.prefetch(&self) *Token {
         EndLine: self.pfLine,
         EndCol: self.pfCol + (delimiterStart - self.pfPos),
     }
-    self.pfPos = delimiterStart
     self.pfCol += delimiterStart - self.pfPos
-    self.pfCache.push(tok)
+    self.pfPos = delimiterStart
+    self.pfCache.write(tok)
     ret tok
 }
 
 // handleNumber 扫描数字 token（0x/0b/0o 进制前缀、十进制、小数、科学计数法）。
 fn Lexer.handleNumber(&self) *Token {
-    var text: string = self.Text
+    var text: string = self.text
     var plen: int = len(text)
     var i: int = self.pfPos
+    var startLine: int = self.pfLine
+    var startCol: int = self.pfCol
 
     // 1) 前缀识别：去掉进制标记，确定解析 base
     var base: int = numberBase(text, i)
@@ -127,19 +135,23 @@ fn Lexer.handleNumber(&self) *Token {
         if !okc {
             break
         }
-        e = e + 1
+        e++
     }
     if e < plen {
         var c: byte = text[e]
         if strings.isAlpha(c) || strings.isDigit(c) || c == '_' || c == '.' {
-            self.report(errors.Level.ERROR, "E0004", "invalid number literal")
+            //self.report(errors.Level.ERROR, "E0004", "invalid number literal")
         }
     }
 
     // 3) 统一交给 stdlib 解析并生成 token
     var raw: string = strings.replaceAll(text[start:e], "_", "")
     if base != 0 && len(raw) == 0 {
-        ret self.makeToken(&Token{Type: NAME, Value: text[i:i+2], Pos: i, EndPos: i + 2})
+        tok := &Token{Type: NAME, Value: text[i:i+2], Pos: i, EndPos: i + 2, Line: startLine, Col: startCol, EndLine: startLine, EndCol: startCol + 2}
+        self.pfPos = i + 2
+        self.pfCol = startCol + 2
+        self.pfCache.write(tok)
+        ret tok
     }
     var num: f64 = 0.0
     var ok: bool = false
@@ -153,56 +165,75 @@ fn Lexer.handleNumber(&self) *Token {
         num, ok = strings.parseFloat(raw)
     }
     if !ok {
-        self.report(errors.Level.ERROR, "E0004", "invalid number literal")
+        //self.report(errors.Level.ERROR, "E0004", "invalid number literal")
     }
-    ret self.makeToken(&Token{Type: NUMBER, Value: text[i:e], Number: num, Pos: i, EndPos: e})
+    tok := &Token{Type: NUMBER, Value: text[i:e], Number: num, Pos: i, EndPos: e, Line: startLine, Col: startCol, EndLine: startLine, EndCol: startCol + (e - i)}
+    self.pfPos = e
+    self.pfCol = startCol + (e - i)
+    self.pfCache.write(tok)
+    ret tok
 }
 
 // handleString 处理字符串、字符、裸串
-fn Lexer.handleString(&self, delimiter string) *Token {
-    // 跳过 引号
+fn Lexer.handleString(&self, delimiter byte) *Token {
+    var text: string = self.text
+    var plen: int = len(text)
+    var startPos: int = self.pfPos
+    var startLine: int = self.pfLine
+    var startCol: int = self.pfCol
+
+    // 跳过起始引号
     self.pfPos++
+    self.pfCol++
 
-    oldLine, oldCol := self.pfLine, self.pfCol
-
-    for j:=self.pfPos; j < len(text); j++ { 
-        switch text[j] {
-        case '\n':
+    var i: int = self.pfPos
+    for i < plen {
+        var c: byte = text[i]
+        if c == '\n' {
             if delimiter != '`' {
                 panic("unclosed string")
             }
+            i++
+            self.pfPos = i
             self.pfLine++
             self.pfCol = 1
-        case '\"', '\'', '`':
-            if text[j] == delimiter {
-                tok := &Token{
-                    Type: STRING,
-                    Value: text[self.pfPos-1:j],
-                    Pos: unsafe.cast[int](self.pfPos-1),
-                    EndPos: unsafe.cast[int](j),
-                    Line: oldLine,
-                    Col: oldCol,
-                    EndLine: self.pfLine,
-                    EndCol: self.pfCol + (j - self.pfPos),
-                }
-                self.pfPos = j + 1
-                ret tok
-            } else {
-                self.pfCol++
-            }
-        default:
-            self.pfCol++
+            continue
         }
+        if c == delimiter {
+            tok := &Token{
+                Type: STRING,
+                Value: text[startPos:i+1],
+                Pos: startPos,
+                EndPos: i + 1,
+                Line: startLine,
+                Col: startCol,
+                EndLine: self.pfLine,
+                EndCol: self.pfCol + 1,
+            }
+            i++
+            self.pfPos = i
+            self.pfCol++
+            self.pfCache.write(tok)
+            ret tok
+        }
+        i++
+        self.pfPos = i
+        self.pfCol++
     }
+    panic("unclosed string")
 }
 
 fn Lexer.handleDelimiter(&self) *Token {
-    // 贪婪匹配 标识符
-    j := self.pfPos
-    for ; j < len(text); j++ {
-        if !isDelimiter(text[j]) {
-            break
-        }
+    // 贪婪匹配分隔符
+    var text: string = self.text
+    var plen: int = len(text)
+    var j: int = self.pfPos + 1
+    for j <= plen && isDelimiter(text[self.pfPos:j]) {
+        j++
+    }
+    j = j - 1
+    if j <= self.pfPos {
+        j = self.pfPos + 1
     }
 
     tokText := text[self.pfPos:j]
@@ -211,48 +242,76 @@ fn Lexer.handleDelimiter(&self) *Token {
         self.handleComment(tokText)
         ret self.prefetch()
     case "\"", "'", "`":
-        ret self.handleString(tokText)
+        ret self.handleString(tokText[0])
     default:
-        ret &Token{
+        tok := &Token{
             Type: DELIMITER,
             Value: tokText,
-            Pos: unsafe.cast[int](self.pfPos),
-            EndPos: unsafe.cast[int](j),
+            Pos: self.pfPos,
+            EndPos: j,
             Line: self.pfLine,
             Col: self.pfCol,
             EndLine: self.pfLine,
             EndCol: self.pfCol + (j - self.pfPos),
         }
+        self.pfCol += j - self.pfPos
+        self.pfPos = j
+        self.pfCache.write(tok)
+        ret tok
     }
 }
 
 
-// 向后找第一个标识符，返回标识符起始位置和终止位置，需要匹配可能的多字标识符
-fn Lexer.findDelimiter(&self) uint { 
-    // 找到标识符起始位置
-    for i:=self.pfPos; i < len(text); i++ {
-        if !isDelimiter(text[i]) {
-            ret i - 1
+// 找到下一个分隔符起始位置；若当前位置就是分隔符则返回 pfPos。
+fn Lexer.findDelimiter(&self) int { 
+    var text: string = self.text
+    var plen: int = len(text)
+    for i := self.pfPos; i < plen; i++ {
+        if isDelimiter(text[i:i+1]) {
+            ret i
         }
     }
+    ret plen
 }
 
 fn Lexer.handleComment(&self, delimiter string) {
-    for i:=self.pfPos; i < len(text); i++ {
-        if text[i] == '\n' {
-            if delimiter == "//" {
+    var text: string = self.text
+    var plen: int = len(text)
+    var i: int = self.pfPos
+
+    for i < plen {
+        if delimiter == "//" {
+            if text[i] == '\n' {
+                i++
+                self.pfPos = i
+                self.pfLine++
+                self.pfCol = 1
                 ret
             }
-            self.pfLine++
-            self.pfCol = 1
-        }
-        if i + 1 <= len(text) && text[i] == '*' && text[i + 1] == '/' {
-            self.pfPos++
+            i++
+            self.pfPos = i
             self.pfCol++
-            ret
+        } else {
+            if text[i] == '\n' {
+                i++
+                self.pfPos = i
+                self.pfLine++
+                self.pfCol = 1
+            } else if i + 1 < plen && text[i] == '*' && text[i + 1] == '/' {
+                i = i + 2
+                self.pfPos = i
+                self.pfCol += 2
+                ret
+            } else {
+                i++
+                self.pfPos = i
+                self.pfCol++
+            }
         }
-        self.pfCol++
-        self.pfPos++
+    }
+    if delimiter == "//" {
+        self.pfPos = plen
+        ret
     }
     panic("unclosed comment")
 }
@@ -279,29 +338,43 @@ fn Lexer.next(&self) *Token {
 fn Lexer.skipToken(&self, t:string) {
     var nt: *Token = self.next()
     if (nt.Type != KEYWORD && nt.Type != DELIMITER) || nt.Value != t {
-        self.report(errors.Level.PANIC, "E1001", "need '" + t + "', got '" + nt.string() + "'")
+        //self.report(errors.Level.PANIC, "E1001", "need '" + t + "', got '" + nt.string() + "'")
         panic("need token \"" + t + "\", but miss \""+nt.string()+"\"")
     }
 }
 
 // SkipLineEnds 吃掉换行/回车 token（LF/CR）；分号留给 Expect 消费。
-fn Lexer.skipLineEnds(&self) {
+fn Lexer.skipLFs(&self) {
     for ; ; {
-        var t: *Token = self.front()
-        if !t.isLineEnd() {
+        var t: *Token = self.next()
+        if t == nil || t.Type == NONE || !t.isLF() {
+            if t != nil {
+                self.Pos = t.Pos
+                self.Line = t.Line
+                self.Col = t.Col
+                self.pfPos = t.Pos
+                self.pfLine = t.Line
+                self.pfCol = t.Col
+            }
             ret
         }
-        self.next()
     }
 }
 
 // SkipTerminators 吃掉换行/回车/分号（语句边界容忍）。
 fn Lexer.skipTerminators(&self) {
     for ; ; {
-        var t: *Token = self.front()
-        if !t.isSemiOrNewline() {
+        var t: *Token = self.next()
+        if t == nil || t.Type == NONE || !t.isSemi() {
+            if t != nil {
+                self.Pos = t.Pos
+                self.Line = t.Line
+                self.Col = t.Col
+                self.pfPos = t.Pos
+                self.pfLine = t.Line
+                self.pfCol = t.Col
+            }
             ret
         }
-        self.next()
     }
 }

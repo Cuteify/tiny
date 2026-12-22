@@ -661,6 +661,8 @@ func (c *ECompiler) leaf(exp *parser.Expression, result string) string {
 		if result == "push" {
 			code = c.derefLoad(prefix, reg.Name, addr)
 			code += utils.Format("push " + reg.Name)
+		} else if result == "" {
+			code = ""
 		} else {
 			code = c.derefLoad(prefix, result, addr)
 		}
@@ -675,6 +677,8 @@ func (c *ECompiler) leaf(exp *parser.Expression, result string) string {
 		if result == "push" {
 			code = c.derefLoad(prefix, reg.Name, addr)
 			code += utils.Format("push " + reg.Name)
+		} else if result == "" {
+			code = ""
 		} else {
 			code = c.derefLoad(prefix, result, addr)
 		}

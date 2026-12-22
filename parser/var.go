@@ -499,9 +499,36 @@ func (v *VarBlock) multiNameHit(name Name) bool {
 
 // refreshTypeFromDefine 用已绑定的定义块补全引用处的类型。
 // 多返回值解构还要按名字取回自己的槽位类型。
-func (v *VarBlock) refreshTypeFromDefine() bool {
+func (v *VarBlock) refreshTypeFromDefine(p *Parser) bool {
 	vb, ok := v.Define.Value.(*VarBlock)
-	if !ok || vb.Type == nil {
+	if !ok {
+		return false
+	}
+
+	// 多返回值临时 owner 在跨包检查中可能绑定到未填充 MultiTypes 的副本；
+	// 若当前 owner 未就绪，尝试按首名/本名重新查找已填充的 owner。
+	if len(vb.MultiNames) > 1 && len(vb.MultiTypes) != len(vb.MultiNames) {
+		namesToTry := []Name{v.Name, vb.MultiNames[0]}
+		for _, nm := range namesToTry {
+			results := p.Find(nm, FindTypeVar)
+			for _, r := range results {
+				if ov, ok2 := r.Value.(*VarBlock); ok2 && len(ov.MultiNames) > 1 && len(ov.MultiTypes) == len(ov.MultiNames) {
+					// 确认是同一组 multi 临时变量
+					same := false
+					for _, mn := range ov.MultiNames {
+						if (mn.First() == v.Name.First() || mn.First() == v.Name.Last()) { same = true; break }
+					}
+					if same {
+						vb = ov
+						v.Define = r
+						break
+					}
+				}
+			}
+			if len(vb.MultiTypes) == len(vb.MultiNames) { break }
+		}
+	}
+	if vb.Type == nil {
 		return false
 	}
 	v.Type = vb.Type
@@ -509,7 +536,7 @@ func (v *VarBlock) refreshTypeFromDefine() bool {
 	v.IsGlobal = vb.IsGlobal
 	if len(vb.MultiNames) > 1 {
 		for i, mn := range vb.MultiNames {
-			if mn.First() == v.Name.First() {
+			if (mn.First() == v.Name.First() || mn.First() == v.Name.Last()) || mn.First() == v.Name.Last() {
 				v.MultiIndex = i
 				if i < len(vb.MultiTypes) && vb.MultiTypes[i] != nil {
 					v.Type = vb.MultiTypes[i]
@@ -536,10 +563,20 @@ func (v *VarBlock) ParseDefine(p *Parser) bool {
 	// 已有定义但类型还是空/未决：解析期跨包/跨文件时只绑定了 owner，
 	// 包合并后重试时 p.ThisBlock 往往已回到根块，按名字再查找不到
 	// 局部变量。直接沿已绑定的 Define 刷新类型与多返回值槽位。
-	if !v.IsDefine && (v.Type == nil || typeSys.IsDeferred(v.Type)) && v.Define.Node != nil {
-		if v.refreshTypeFromDefine() {
-			p.ThisBlock = oldThisBlock
-			return true
+	// 多返回值临时引用还需在 owner 填充 MultiTypes 后刷新槽位类型，
+	// 否则可能保留首槽位的错误类型。
+	if !v.IsDefine && v.Define.Node != nil {
+		needRefresh := v.Type == nil || typeSys.IsDeferred(v.Type)
+		if !needRefresh {
+			if dv, ok2 := v.Define.Value.(*VarBlock); ok2 && len(dv.MultiNames) > 1 {
+				needRefresh = true
+			}
+		}
+		if needRefresh {
+			if v.refreshTypeFromDefine(p) {
+				p.ThisBlock = oldThisBlock
+				return true
+			}
 		}
 	}
 
@@ -558,6 +595,26 @@ func (v *VarBlock) ParseDefine(p *Parser) bool {
 			switch result.Type {
 			case FindTypeVar:
 				if vb, ok := result.Value.(*VarBlock); ok {
+					// 多返回值临时 owner 跨包检查时可能命中未填充副本，优先使用已填充副本
+					if len(vb.MultiNames) > 1 && len(vb.MultiTypes) != len(vb.MultiNames) {
+						namesToTry := []Name{v.Name, vb.MultiNames[0]}
+						for _, nm := range namesToTry {
+							for _, r2 := range p.Find(nm, FindTypeVar) {
+								if ov, ok2 := r2.Value.(*VarBlock); ok2 && len(ov.MultiNames) > 1 && len(ov.MultiTypes) == len(ov.MultiNames) {
+									same := false
+									for _, mn := range ov.MultiNames {
+										if (mn.First() == v.Name.First() || mn.First() == v.Name.Last()) { same = true; break }
+									}
+									if same {
+										vb = ov
+										result = r2
+										break
+									}
+								}
+							}
+							if len(vb.MultiTypes) == len(vb.MultiNames) { break }
+						}
+					}
 					v.Type = vb.Type
 					v.Offset = vb.Offset
 					v.IsGlobal = vb.IsGlobal
@@ -565,7 +622,7 @@ func (v *VarBlock) ParseDefine(p *Parser) bool {
 					// 多返回值解构：取自己在 MultiNames 中的槽位与类型
 					if len(vb.MultiNames) > 1 {
 						for i, mn := range vb.MultiNames {
-							if mn.First() == v.Name.First() {
+							if (mn.First() == v.Name.First() || mn.First() == v.Name.Last()) {
 								v.MultiIndex = i
 								if i < len(vb.MultiTypes) && vb.MultiTypes[i] != nil {
 									v.Type = vb.MultiTypes[i]
@@ -775,7 +832,13 @@ func (v *VarBlock) Check(p *Parser) bool {
 		}
 	} else {
 		// 使用分支：x = 5（使用已定义的变量）
-		if v.Define.Value == nil || v.Type == nil {
+		needParseDefine := v.Define.Value == nil || v.Type == nil
+		if !needParseDefine && v.Define.Node != nil {
+			if dv, ok2 := v.Define.Value.(*VarBlock); ok2 && len(dv.MultiNames) > 1 {
+				needParseDefine = true
+			}
+		}
+		if needParseDefine {
 			v.ParseDefine(p)
 		}
 		if v.Define.Value == nil {

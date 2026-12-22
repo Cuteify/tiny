@@ -4,18 +4,18 @@ import "std:memory"
 
 // count 计算 substr 在 s 中出现的次数
 fn count(s: string, substr: string) int {
-    var sLen: uint = strings.len(s)
-    var tLen: uint = strings.len(substr)
-    var nf: uint = strings.notFound()
+    var sLen: int = strings.len(s)
+    var tLen: int = strings.len(substr)
+    var nf: int = strings.notFound()
     var cnt: int = 0
-    var scanPos: uint = 0
+    var scanPos: int = 0
 
     if tLen < 1 {
         ret sLen + 1
     }
 
     for ; true; {
-        var idx: uint = strings.indexFrom(s, substr, scanPos)
+        var idx: int = strings.indexFrom(s, substr, scanPos)
         if idx >= nf {
             break
         }
@@ -26,7 +26,7 @@ fn count(s: string, substr: string) int {
 }
 
 // isSpace 判断字节是否为空白字符（空格、制表符、换行符、回车符）
-fn isSpace(ch: uint) bool {
+fn isSpace(ch: int) bool {
     if ch == 32 { ret true }   // space
     if ch == 9 { ret true }    // tab
     if ch == 10 { ret true }   // newline
@@ -37,19 +37,19 @@ fn isSpace(ch: uint) bool {
 // trimLeft 从 s 左侧去除 cutset 中包含的字符
 fn trimLeft(s: string, cutset: string) string {
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var sLen: uint = strings.len(s)
+    var sLen: int = strings.len(s)
     var cPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](cutset))
-    var cLen: uint = strings.len(cutset)
-    var i: uint = 0
+    var cLen: int = strings.len(cutset)
+    var i: int = 0
 
     for ; i < sLen; {
         var _p1: *u8 = sPtr + i
-        var ch: uint = *_p1
+        var ch: int = *_p1
         var found: bool = false
-        var j: uint = 0
+        var j: int = 0
         for ; j < cLen; {
             var _p2: *u8 = cPtr + j
-            var cj: uint = *_p2
+            var cj: int = *_p2
             if ch == cj {
                 found = true
                 break
@@ -62,14 +62,14 @@ fn trimLeft(s: string, cutset: string) string {
         i = i + 1
     }
 
-    var newLen: uint = sLen - i
-    var bufN: uint = newLen + 1
+    var newLen: int = sLen - i
+    var bufN: int = newLen + 1
     var buf: ptr = memory.malloc(bufN)
-    var k: uint = 0
+    var k: int = 0
     for ; k < newLen; {
         var _p3: *u8 = buf + k
         var _p4: *u8 = sPtr + i + k
-        var _pc_p4: uint = *_p4
+        var _pc_p4: int = *_p4
         *_p3 = unsafe.cast[u8](_pc_p4)
         k = k + 1
     }
@@ -81,19 +81,19 @@ fn trimLeft(s: string, cutset: string) string {
 // trimRight 从 s 右侧去除 cutset 中包含的字符
 fn trimRight(s: string, cutset: string) string {
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var sLen: uint = strings.len(s)
+    var sLen: int = strings.len(s)
     var cPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](cutset))
-    var cLen: uint = strings.len(cutset)
-    var end: uint = sLen
+    var cLen: int = strings.len(cutset)
+    var end: int = sLen
 
     for ; end > 0; {
         var _p6: *u8 = sPtr + end - 1
-        var ch: uint = *_p6
+        var ch: int = *_p6
         var found: bool = false
-        var j: uint = 0
+        var j: int = 0
         for ; j < cLen; {
             var _p7: *u8 = cPtr + j
-            var cj: uint = *_p7
+            var cj: int = *_p7
             if ch == cj {
                 found = true
                 break
@@ -106,13 +106,13 @@ fn trimRight(s: string, cutset: string) string {
         end = end - 1
     }
 
-    var bufN: uint = end + 1
+    var bufN: int = end + 1
     var buf: ptr = memory.malloc(bufN)
-    var k: uint = 0
+    var k: int = 0
     for ; k < end; {
         var _p8: *u8 = buf + k
         var _p9: *u8 = sPtr + k
-        var _pc_p9: uint = *_p9
+        var _pc_p9: int = *_p9
         *_p8 = unsafe.cast[u8](_pc_p9)
         k = k + 1
     }
@@ -129,9 +129,9 @@ fn trim(s: string, cutset: string) string {
 // lastIndex 返回 substr 在 s 中最后一次出现的位置，未找到返回 -1
 fn lastIndex(s: string, substr: string) int {
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var sLen: uint = strings.len(s)
+    var sLen: int = strings.len(s)
     var tPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](substr))
-    var tLen: uint = strings.len(substr)
+    var tLen: int = strings.len(substr)
 
     if tLen < 1 {
         ret sLen
@@ -140,16 +140,16 @@ fn lastIndex(s: string, substr: string) int {
         ret 0 - 1
     }
 
-    var i: uint = sLen - tLen
+    var i: int = sLen - tLen
     var lastFound: int = -1
     for ; true; {
         var found: bool = true
-        var j: uint = 0
+        var j: int = 0
         for ; j < tLen; {
             var _p11: *u8 = sPtr + i + j
-            var a: uint = *_p11
+            var a: int = *_p11
             var _p12: *u8 = tPtr + j
-            var b: uint = *_p12
+            var b: int = *_p12
             if a != b {
                 found = false
                 break
@@ -171,12 +171,12 @@ fn lastIndex(s: string, substr: string) int {
 // indexByte 返回字节 c 在 s 中首次出现的位置，未找到返回 -1
 fn indexByte(s: string, c: int) int {
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var sLen: uint = strings.len(s)
-    var byteVal: uint = c
-    var i: uint = 0
+    var sLen: int = strings.len(s)
+    var byteVal: int = c
+    var i: int = 0
     for ; i < sLen; {
         var _p13: *u8 = sPtr + i
-        var mv: uint = *_p13
+        var mv: int = *_p13
         if mv == byteVal {
             ret i
         }
@@ -188,17 +188,17 @@ fn indexByte(s: string, c: int) int {
 // containsAny 判断 s 是否包含 chars 中的任意字符
 fn containsAny(s: string, chars: string) bool {
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var sLen: uint = strings.len(s)
+    var sLen: int = strings.len(s)
     var cPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](chars))
-    var cLen: uint = strings.len(chars)
-    var i: uint = 0
+    var cLen: int = strings.len(chars)
+    var i: int = 0
     for ; i < sLen; {
         var _p14: *u8 = sPtr + i
-        var ch: uint = *_p14
-        var j: uint = 0
+        var ch: int = *_p14
+        var j: int = 0
         for ; j < cLen; {
             var _p15: *u8 = cPtr + j
-            var cj: uint = *_p15
+            var cj: int = *_p15
             if ch == cj {
                 ret true
             }
@@ -223,19 +223,19 @@ fn containsRune(s: string, r: int) bool {
 // compare 比较两个字符串：相等返回 0，a<b 返回负数，a>b 返回正数
 fn compare(a: string, b: string) int {
     var aPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](a))
-    var aLen: uint = strings.len(a)
+    var aLen: int = strings.len(a)
     var bPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](b))
-    var bLen: uint = strings.len(b)
-    var minLen: uint = aLen
+    var bLen: int = strings.len(b)
+    var minLen: int = aLen
     if bLen < aLen {
         minLen = bLen
     }
-    var i: uint = 0
+    var i: int = 0
     for ; i < minLen; {
         var _p16: *u8 = aPtr + i
-        var ca: uint = *_p16
+        var ca: int = *_p16
         var _p17: *u8 = bPtr + i
-        var cb: uint = *_p17
+        var cb: int = *_p17
         if ca < cb {
             ret 0 - 1
         }
@@ -269,7 +269,7 @@ fn itoa(n: int) string {
 
 // parseBool 解析布尔字符串
 fn parseBool(s: string) bool {
-    var sLen: uint = strings.len(s)
+    var sLen: int = strings.len(s)
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
 
     if sLen < 1 {
@@ -279,7 +279,7 @@ fn parseBool(s: string) bool {
     // 单字符：'1' -> true, '0' -> false
     if sLen == 1 {
         var _p18: *u8 = sPtr
-        var ch: uint = *_p18
+        var ch: int = *_p18
         if ch == 49 { ret true }   // '1'
         if ch == 48 { ret false }  // '0'
         ret false
@@ -288,13 +288,13 @@ fn parseBool(s: string) bool {
     // "true" / "TRUE"
     if sLen == 4 {
         var _p19: *u8 = sPtr
-        var a: uint = *_p19
+        var a: int = *_p19
         var _p20: *u8 = sPtr + 1
-        var b: uint = *_p20
+        var b: int = *_p20
         var _p21: *u8 = sPtr + 2
-        var c: uint = *_p21
+        var c: int = *_p21
         var _p22: *u8 = sPtr + 3
-        var d: uint = *_p22
+        var d: int = *_p22
         if a == 116 && b == 114 && c == 117 && d == 101 { ret true }   // "true"
         if a == 84 && b == 82 && c == 85 && d == 69 { ret true }       // "TRUE"
     }
@@ -302,15 +302,15 @@ fn parseBool(s: string) bool {
     // "false" / "FALSE"
     if sLen == 5 {
         var _p23: *u8 = sPtr
-        var a2: uint = *_p23
+        var a2: int = *_p23
         var _p24: *u8 = sPtr + 1
-        var b2: uint = *_p24
+        var b2: int = *_p24
         var _p25: *u8 = sPtr + 2
-        var c2: uint = *_p25
+        var c2: int = *_p25
         var _p26: *u8 = sPtr + 3
-        var d2: uint = *_p26
+        var d2: int = *_p26
         var _p27: *u8 = sPtr + 4
-        var e2: uint = *_p27
+        var e2: int = *_p27
         if a2 == 102 && b2 == 97 && c2 == 108 && d2 == 115 && e2 == 101 { ret false }  // "false"
         if a2 == 70 && b2 == 65 && c2 == 76 && d2 == 83 && e2 == 69 { ret false }      // "FALSE"
     }
@@ -385,7 +385,7 @@ fn bufCopyFrom(dst: ptr, dstOffset: int, src: ptr, count: int) {
     for ; i < count; {
         var _p32: *u8 = dst + dstOffset + i
         var _p33: *u8 = src + i
-        var _pc_p33: uint = *_p33
+        var _pc_p33: int = *_p33
         *_p32 = unsafe.cast[u8](_pc_p33)
         i = i + 1
     }
@@ -427,19 +427,19 @@ fn formatBool(b: bool) string {
 
 // equalFold 忽略大小写比较两个字符串
 fn equalFold(s: string, t: string) bool {
-    var sLen: uint = strings.len(s)
-    var tLen: uint = strings.len(t)
+    var sLen: int = strings.len(s)
+    var tLen: int = strings.len(t)
     if sLen != tLen {
         ret false
     }
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
     var tPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](t))
-    var i: uint = 0
+    var i: int = 0
     for ; i < sLen; {
         var _p45: *u8 = sPtr + i
-        var a: uint = *_p45
+        var a: int = *_p45
         var _p46: *u8 = tPtr + i
-        var b: uint = *_p46
+        var b: int = *_p46
         // 转小写比较
         if a >= 65 && a <= 90 {
             a = a + 32
@@ -458,17 +458,17 @@ fn equalFold(s: string, t: string) bool {
 // indexAny 返回 chars 中任意字符在 s 中首次出现的位置，未找到返回 -1
 fn indexAny(s: string, chars: string) int {
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var sLen: uint = strings.len(s)
+    var sLen: int = strings.len(s)
     var cPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](chars))
-    var cLen: uint = strings.len(chars)
-    var i: uint = 0
+    var cLen: int = strings.len(chars)
+    var i: int = 0
     for ; i < sLen; {
         var _p47: *u8 = sPtr + i
-        var ch: uint = *_p47
-        var j: uint = 0
+        var ch: int = *_p47
+        var j: int = 0
         for ; j < cLen; {
             var _p48: *u8 = cPtr + j
-            var cj: uint = *_p48
+            var cj: int = *_p48
             if ch == cj {
                 ret i
             }
@@ -482,13 +482,13 @@ fn indexAny(s: string, chars: string) int {
 // lastIndexByte 返回字节 c 在 s 中最后一次出现的位置，未找到返回 -1
 fn lastIndexByte(s: string, c: int) int {
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var sLen: uint = strings.len(s)
-    var byteVal: uint = c
-    var i: uint = sLen
+    var sLen: int = strings.len(s)
+    var byteVal: int = c
+    var i: int = sLen
     for ; i > 0; {
         i = i - 1
         var _p49: *u8 = sPtr + i
-        var mv: uint = *_p49
+        var mv: int = *_p49
         if mv == byteVal {
             ret i
         }
@@ -499,10 +499,10 @@ fn lastIndexByte(s: string, c: int) int {
 // countByte 返回字节 c 在 s 中出现的次数
 fn countByte(s: string, c: int) int {
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var sLen: uint = strings.len(s)
-    var byteVal: uint = c
+    var sLen: int = strings.len(s)
+    var byteVal: int = c
     var cnt: int = 0
-    var i: uint = 0
+    var i: int = 0
     for ; i < sLen; {
         var _p50: *u8 = sPtr + i
         if *_p50 == unsafe.cast[u8](byteVal) {
@@ -515,18 +515,18 @@ fn countByte(s: string, c: int) int {
 
 // clone 返回 s 的一个副本
 fn clone(s: string) string {
-    var sLen: uint = strings.len(s)
+    var sLen: int = strings.len(s)
     if sLen == 0 {
         ret s
     }
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var bufN: uint = sLen + 1
+    var bufN: int = sLen + 1
     var buf: ptr = memory.malloc(bufN)
-    var i: uint = 0
+    var i: int = 0
     for ; i < sLen; {
         var _p51: *u8 = buf + i
         var _p52: *u8 = sPtr + i
-        var _pc_p52: uint = *_p52
+        var _pc_p52: int = *_p52
         *_p51 = unsafe.cast[u8](_pc_p52)
         i = i + 1
     }
@@ -537,18 +537,18 @@ fn clone(s: string) string {
 
 // reverse 返回 s 的反转字符串
 fn reverse(s: string) string {
-    var sLen: uint = strings.len(s)
+    var sLen: int = strings.len(s)
     if sLen == 0 {
         ret s
     }
     var sPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
-    var bufN: uint = sLen + 1
+    var bufN: int = sLen + 1
     var buf: ptr = memory.malloc(bufN)
-    var i: uint = 0
+    var i: int = 0
     for ; i < sLen; {
         var _p54: *u8 = buf + i
         var _p55: *u8 = sPtr + sLen - 1 - i
-        var _pc_p55: uint = *_p55
+        var _pc_p55: int = *_p55
         *_p54 = unsafe.cast[u8](_pc_p55)
         i = i + 1
     }
@@ -567,24 +567,24 @@ fn repeatN(s: string, count: int) string {
 
 // hasSuffixAny 判断 s 是否以 suffixes 中的任意一个结尾（suffixes 用 '|' 分隔）
 fn hasSuffixAny(s: string, suffixes: string) bool {
-    var sLen: uint = strings.len(s)
+    var sLen: int = strings.len(s)
     var sfPtr: ptr = unsafe.cast[ptr](unsafe.cast[*u8](suffixes))
-    var sfLen: uint = strings.len(suffixes)
-    var i: uint = 0
+    var sfLen: int = strings.len(suffixes)
+    var i: int = 0
     for ; i < sfLen; {
-        var sEnd: uint = i
+        var sEnd: int = i
         for ; sEnd < sfLen; {
             var _p57: *u8 = sfPtr + sEnd
-            var ch: uint = *_p57
+            var ch: int = *_p57
             if ch == 124 { // '|'
                 break
             }
             sEnd = sEnd + 1
         }
-        var sufLen: uint = sEnd - i
+        var sufLen: int = sEnd - i
         if sufLen > 0 && sufLen <= sLen {
             var match: bool = true
-            var j: uint = 0
+            var j: int = 0
             for ; j < sufLen; {
                 var _p58: *u8 = unsafe.cast[ptr](unsafe.cast[*u8](s)) + sLen - sufLen + j
                 var _p59: *u8 = sfPtr + i + j
@@ -610,33 +610,33 @@ fn hasSuffixAny(s: string, suffixes: string) bool {
 // replaceAll 把 s 中所有不重叠的 old 子串替换为 new，返回新串。
 // old 为空时原样返回（与 Go strings.ReplaceAll 一致）。
 fn replaceAll(s: string, old: string, new: string) string {
-    var oLen: uint = strings.len(old)
+    var oLen: int = strings.len(old)
     if oLen == 0 {
         ret strings.clone(s)
     }
-    var sLen: uint = strings.len(s)
-    var nLen: uint = strings.len(new)
+    var sLen: int = strings.len(s)
+    var nLen: int = strings.len(new)
     var sU8: *u8 = unsafe.cast[*u8](s)
     var nU8: *u8 = unsafe.cast[*u8](new)
 
     // 先统计替换次数，再分配结果缓冲区
-    var cnt: uint = 0
-    var scan: uint = 0
-    var nf: uint = strings.notFound()
+    var cnt: int = 0
+    var scan: int = 0
+    var nf: int = strings.notFound()
     for ; true; {
-        var idx: uint = strings.indexFrom(s, old, scan)
+        var idx: int = strings.indexFrom(s, old, scan)
         if idx >= nf {
             break
         }
         cnt = cnt + 1
         scan = idx + oLen
     }
-    var outLen: uint = sLen + cnt * (nLen - oLen)
+    var outLen: int = sLen + cnt * (nLen - oLen)
     var out: *u8 = unsafe.cast[*u8](memory.malloc(outLen + 1))
-    var o: uint = 0
+    var o: int = 0
     scan = 0
     for ; true; {
-        var idx: uint = strings.indexFrom(s, old, scan)
+        var idx: int = strings.indexFrom(s, old, scan)
         if idx >= nf {
             for ; scan < sLen; {
                 *(out + o) = *(sU8 + scan)
@@ -650,7 +650,7 @@ fn replaceAll(s: string, old: string, new: string) string {
             o = o + 1
             scan = scan + 1
         }
-        var j: uint = 0
+        var j: int = 0
         for ; j < nLen; {
             *(out + o) = *(nU8 + j)
             o = o + 1
@@ -665,18 +665,18 @@ fn replaceAll(s: string, old: string, new: string) string {
 // parseUint 按 base（2-36）解析无符号整数；等价于 strconv.ParseUint 的成功路径。
 // 空串或含非 base 数字返回 (0, false)；溢出不做检测（截断 wrap，
 // 与 std:strings.parse 的既有行为一致，主要消费者为 Lexer 源码字面量解析）。
-fn parseUint(s: string, base: uint) (uint, bool) {
-    var sLen: uint = strings.len(s)
+fn parseUint(s: string, base: int) (int, bool) {
+    var sLen: int = strings.len(s)
     if sLen == 0 {
         ret 0, false
     }
     var p: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
     var pU8: *u8 = p
-    var v: uint = 0
-    var i: uint = 0
+    var v: int = 0
+    var i: int = 0
     for ; i < sLen; {
         var b: u8 = *(pU8 + i)
-        var d: uint = 0
+        var d: int = 0
         if b >= 48 && b <= 57 {
             d = b - 48
         } else if b >= 97 && b <= 122 {
@@ -711,13 +711,13 @@ fn digitToF64(d: int) f64 {
 // parseFloat 按十进制解析 f64；等价于 strconv.ParseFloat 的成功路径。
 // 格式：[+-]digits[.digits][eE[+-]digits]（调用方已验证输入形状）。
 fn parseFloat(s: string) (f64, bool) {
-    var sLen: uint = strings.len(s)
+    var sLen: int = strings.len(s)
     if sLen == 0 {
         ret 0.0, false
     }
     var p: ptr = unsafe.cast[ptr](unsafe.cast[*u8](s))
     var pU8: *u8 = p
-    var i: uint = 0
+    var i: int = 0
     var sign: f64 = 1.0
     if *(pU8 + i) == 43 {
         i = i + 1
@@ -788,6 +788,11 @@ fn isDigit(b: byte) bool {
     ret bi >= 48 && bi <= 57
 }
 
+// isAlpha 是否 ASCII 字母字节 'A'-'Z' / 'a'-'z'。
+fn isAlpha(b: byte) bool {
+    ret (b >= 65 && b <= 90) || (b >= 97 && b <= 122)
+}
+
 // isSpaceByte 是否空白字节（空格、Tab、LF、CR）。与 isDigit 一样按 byte 给出。
 fn isSpaceByte(b: byte) bool {
     var bi: int = unsafe.cast[int](b)
@@ -795,15 +800,15 @@ fn isSpaceByte(b: byte) bool {
 }
 
 // isIntDigit 是否 base 进制数字（base 2-16，大小写 a-f/A-F）；base 仅支持 2/8/10/16 语义调用方使用。
-fn isIntDigit(b: byte, base: uint) bool {
-    var d: uint = 0
+fn isIntDigit(b: byte, base: int) bool {
+    var d: int = 0
     var bi: int = unsafe.cast[int](b)
     if bi >= 48 && bi <= 57 {
-        d = unsafe.cast[uint](bi - 48)
+        d = unsafe.cast[int](bi - 48)
     } else if bi >= 97 && bi <= 102 {
-        d = unsafe.cast[uint](bi - 97 + 10)
+        d = unsafe.cast[int](bi - 97 + 10)
     } else if bi >= 65 && bi <= 70 {
-        d = unsafe.cast[uint](bi - 65 + 10)
+        d = unsafe.cast[int](bi - 65 + 10)
     } else {
         ret false
     }
@@ -820,26 +825,26 @@ fn fromByte(b: u8) string {
 }
 
 // formatUint 把无符号整数按 base（2-36）转为字符串；逆向调用 n%base 求各位。
-fn formatUint(n: uint, base: uint) string {
-    var digits: uint = 1
-    var tmp: uint = n
+fn formatUint(n: int, base: int) string {
+    var digits: int = 1
+    var tmp: int = n
     for ; tmp >= base; {
         tmp = tmp / base
         digits = digits + 1
     }
     var buf: ptr = memory.malloc(digits + 1)
     var bufU8: *u8 = buf
-    var v: uint = n
+    var v: int = n
     if v == 0 {
         *bufU8 = 48
         *(bufU8 + 1) = 0
         ret strings.view(buf, 1, 1)
     }
-    var i: uint = digits - 1
+    var i: int = digits - 1
     *(bufU8 + digits) = 0
     for ; true; {
-        var digit: uint = v % base
-        var ch: uint = 0
+        var digit: int = v % base
+        var ch: int = 0
         if digit < 10 {
             ch = digit + 48
         } else {

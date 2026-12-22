@@ -60,7 +60,6 @@ fn newLexer(text string) *Lexer {
     l.pfPos = 0
     l.pfCache = newRingBuffer(PREFETCH_CAP)
     l.File = ""
-    l.Reporter = nil
     ret l
 }
 
