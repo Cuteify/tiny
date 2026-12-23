@@ -79,43 +79,47 @@ fn Token.eq(&self, kind: TokenType, value:string) bool {
 // renderVisible 把 LF/CR/TAB 渲染为可见两字符转义（\n \r \t），其余原样返回。
 // 一行一 token 输出不被破坏。单 output buffer；两遍 O(n) 扫描，总计 O(2n)。
 fn renderVisible(s:string) string {
-    var n: uint = strings.len(s)
+    var n: int = strings.len(s)
     if n == 0 {
         ret s
     }
 
     // Pass 1: count total replacements among LF / CR / TAB.
-    // Each replacement adds exactly one extra output byte.
-    var replacements: uint = 0
-    for i := 0; i < n; i++ {
+    var replacements: int = 0
+    var i: int = 0
+    for i < n {
         var bi: int = int(u8(s[i]))
         if bi == 10 || bi == 13 || bi == 9 {
-            replacements++
+            replacements = replacements + 1
         }
+        i = i + 1
     }
 
-    var outLen: uint = n + replacements
-    var buf: string = new(string, unsafe.cast[int](outLen))
+    var outLen: int = n + replacements
+    var buf: string = new(string, outLen)
 
     // Pass 2: copy bytes, replacing LF / CR / TAB with two-byte escapes.
-    var w: uint = 0
-    for i := 0; i < n; i++ {
+    var w: int = 0
+    i = 0
+    for i < n {
         switch s[i] {
             case '\n':
                 buf[w + i] = '\\'
-                buf[w + i + 1] = 'n'    // \n
-                w += 1
+                buf[w + i + 1] = 'n'
+                w = w + 1
             case '\r':
                 buf[w + i] = '\\'
-                buf[w + i + 1] = 'r'    // \r
-                w += 1
+                buf[w + i + 1] = 'r'
+                w = w + 1
             case '\t':
                 buf[w + i] = '\\'
-                buf[w + i + 1] = 't'    // \t
-                w += 1
+                buf[w + i + 1] = 't'
+                w = w + 1
             default:
                 buf[w + i] = s[i]
         }
+        i = i + 1
     }
+
     ret buf
 }

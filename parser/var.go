@@ -263,7 +263,7 @@ func (v *VarBlock) ParseNameVar(p *Parser, code lexer.Token, stopCursor int) {
 	// 处理自增/自减操作 (x++ 或 x--)
 	if code.Value == "++" || code.Value == "--" {
 		valPart := &Expression{
-			Var: &VarBlock{Name: NewName(v.Name.First())},
+			Var: &VarBlock{Name: v.Name.Fork()},
 		}
 
 		// 将 x++ 转换为表达式: x = x + 1

@@ -1,27 +1,14 @@
 section .bss
-    __global_selfhost_lexer_copy_gKwList resb 24
-    __global_selfhost_lexer_copy_gKwReady resb 1
-    __global_selfhost_lexer_copy_gDelimList resb 24
-    __global_selfhost_lexer_copy_gDelimReady resb 1
     __global_std_memory_gFreeHeads resq 1
     __global_std_memory_gLeaks resq 1
     __global_std_memory_gLeakSizes resq 1
     __global_std_memory_gAllLeaks resq 1
     __global_std_memory_gAllLeakSizes resq 1
+    __global_selfhost_lexer_copy_gKwList resb 24
+    __global_selfhost_lexer_copy_gKwReady resb 1
+    __global_selfhost_lexer_copy_gDelimList resb 24
+    __global_selfhost_lexer_copy_gDelimReady resb 1
 section .data
-    __global_selfhost_errors_EN dq 0
-    __global_selfhost_errors_ZH dq 1
-    __global_selfhost_errors_ERROR dq 0
-    __global_selfhost_errors_WARNING dq 1
-    __global_selfhost_errors_NOTE dq 2
-    __global_selfhost_errors_PANIC dq 3
-    __global_selfhost_lexer_copy_PREFETCH_CAP dq 24
-    __global_selfhost_lexer_copy_NONE dq 0
-    __global_selfhost_lexer_copy_STRING dq 1
-    __global_selfhost_lexer_copy_KEYWORD dq 2
-    __global_selfhost_lexer_copy_DELIMITER dq 3
-    __global_selfhost_lexer_copy_NUMBER dq 4
-    __global_selfhost_lexer_copy_NAME dq 5
     __global_std_memory_TINY_MAX dq 1024
     __global_std_memory_SMALL_MAX dq 4096
     __global_std_memory_MIDDLE_MAX dq 65536
@@ -40,6 +27,19 @@ section .data
     __global_std_memory_gAllLeakCount dq 0
     __global_std_memory_gAllLeakOverflow dq 0
     __global_std_memory_gDropCount dq 0
+    __global_selfhost_errors_EN dq 0
+    __global_selfhost_errors_ZH dq 1
+    __global_selfhost_errors_ERROR dq 0
+    __global_selfhost_errors_WARNING dq 1
+    __global_selfhost_errors_NOTE dq 2
+    __global_selfhost_errors_PANIC dq 3
+    __global_selfhost_lexer_copy_PREFETCH_CAP dq 24
+    __global_selfhost_lexer_copy_NONE dq 0
+    __global_selfhost_lexer_copy_STRING dq 1
+    __global_selfhost_lexer_copy_KEYWORD dq 2
+    __global_selfhost_lexer_copy_DELIMITER dq 3
+    __global_selfhost_lexer_copy_NUMBER dq 4
+    __global_selfhost_lexer_copy_NAME dq 5
     __global_std_console_ESC dq 27
     __global_std_console_STDOUT_FD dq 1
     __global_std_console_CURSOR_UP dq 65
@@ -688,6117 +688,6 @@ std_syscall_close:
 ; ======函数完毕=======
 
 
-section .text.std_debug_writeStderr progbits alloc exec nowrite align=16
-global std_debug_writeStderr
-; ==============================
-; Function: std_debug_writeStderr
-std_debug_writeStderr:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 120; 分配局部变量空间(120字节, 含对齐)
-    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
-    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
-    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
-    lea RAX, [rbp-64]
-    mov QWORD[rbp-72], RAX
-; 设置变量sv
-    mov RBX, QWORD [RBP-72]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [RBX]
-; left operand
-    cmp RAX, 0
-    je if_5
-    mov RBX, QWORD [RBP-72]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [RBX+8]
-; left operand
-    cmp RAX, 0
-    je if_5
-    jne end_if_5
-    if_5:
-    jmp func_end_std_debug_writeStderr
-    end_if_5:
-    sub rsp, 32; register args buffer
-    mov QWORD [rsp+0], 1
-; 参数0
-    mov QWORD [rsp+8], 2
-; 参数1
-    mov RBX, QWORD [RBP-72]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [RBX]
-    mov QWORD [rsp+16], RAX
-; 参数2
-    mov RBX, QWORD [RBP-72]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [RBX+8]
-    mov QWORD [rsp+24], RAX
-; 参数3
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数1
-    mov RDX, QWORD [rsp+16]; 装载参数2
-    mov RCX, QWORD [rsp+24]; 装载参数3
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_syscall_syscall
-    func_end_std_debug_writeStderr:
-    add rsp, 120; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.std_debug_printStack progbits alloc exec nowrite align=16
-global std_debug_printStack
-; ==============================
-; Function: std_debug_printStack
-std_debug_printStack:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 88; 分配局部变量空间(88字节, 含对齐)
-    mov RDI, RBP
-    call _debug_print_stack
-    func_end_std_debug_printStack:
-    add rsp, 88; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.std_debug_panic progbits alloc exec nowrite align=16
-global std_debug_panic
-; ==============================
-; Function: std_debug_panic
-std_debug_panic:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
-    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
-    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
-    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
-    sub rsp, 32; register args buffer
-    mov QWORD [rsp+0], str_4
-    mov QWORD [rsp+0+8], 7
-    mov QWORD [rsp+0+16], 7
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_debug_writeStderr
-    sub rsp, 32; register args buffer
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [rbp-64+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [rbp-64+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_debug_writeStderr
-    sub rsp, 32; register args buffer
-    mov QWORD [rsp+0], str_5
-    mov QWORD [rsp+0+8], 1
-    mov QWORD [rsp+0+16], 1
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_debug_writeStderr
-    call std_debug_printStack
-    sub rsp, 16; register args buffer
-    mov QWORD [rsp+0], 1
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call std_syscall_exit
-    func_end_std_debug_panic:
-    add rsp, 104; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.std_builtin_panic progbits alloc exec nowrite align=16
-global std_builtin_panic
-; ==============================
-; Function: std_builtin_panic
-std_builtin_panic:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
-    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
-    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
-    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
-    sub rsp, 32; register args buffer
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [rbp-64+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [rbp-64+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_debug_panic
-    func_end_std_builtin_panic:
-    add rsp, 104; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_errors_newReporter progbits alloc exec nowrite align=16
-global selfhost_errors_newReporter
-; ==============================
-; Function: selfhost_errors_newReporter
-selfhost_errors_newReporter:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov QWORD [rbp-56], RSI; 保存参数1到栈
-    mov RDI, 56
-    call std_memory_malloc
-    push RAX; save new obj
-    mov RBX, QWORD [RSP]
-    mov RAX, 0
-    mov QWORD [RBX+0], RAX
-    mov QWORD [RBX+8], RAX
-    mov QWORD [RBX+16], RAX
-    mov QWORD [RBX+24], RAX
-    mov QWORD [RBX+32], RAX
-    mov QWORD [RBX+40], RAX
-    mov QWORD [RBX+48], RAX
-    mov RBX, QWORD [RSP]
-    add RSP, 8; drop new obj
-    mov QWORD [rbp-64], RBX
-; 设置变量r
-    mov RBX, QWORD [RBP-64]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD[rbp-48]
-    mov QWORD[RBX], RAX
-; 设置变量r.Lang
-    mov RBX, QWORD [RBP-64]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD[rbp-56]
-    mov QWORD[RBX+8], RAX
-; 设置变量r.Catalog
-    mov RBX, QWORD [RBP-64]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov QWORD QWORD[RBX+24], 0
-    mov QWORD [RBX+24+8], 0
-    mov QWORD [RBX+24+16], 0; 空容器
-; 设置变量r.Diags
-    mov RBX, QWORD [RBP-64]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov BYTE[RBX+48], 0
-; 设置变量r.HasError
-    mov RBX, QWORD [RBP-64]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov BYTE[RBX+49], 0
-; 设置变量r.HasPanic
-    mov RAX, QWORD[rbp-64]
-; return值存入RAX
-    jmp func_end_selfhost_errors_newReporter
-    func_end_selfhost_errors_newReporter:
-    add rsp, 104; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_errors_langName progbits alloc exec nowrite align=16
-global selfhost_errors_langName
-; ==============================
-; Function: selfhost_errors_langName
-selfhost_errors_langName:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 88; 分配局部变量空间(88字节, 含对齐)
-    mov QWORD [rbp-56], R10; 保存返回槽地址
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov RAX, QWORD[rbp-48]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rel __global_selfhost_errors_ZH]
-; right operand
-    cmp R12, RCX
-    jne end_if_6
-    if_6:
-    mov QWORD QWORD[rbp-80], str_6
-    mov QWORD [rbp-80+8], 2
-    mov QWORD [rbp-80+16], 2
-; return值存入返回槽
-    mov R10, QWORD [rbp-56]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_errors_langName
-    end_if_6:
-    mov QWORD QWORD[rbp-80], str_7
-    mov QWORD [rbp-80+8], 2
-    mov QWORD [rbp-80+16], 2
-; return值存入返回槽
-    mov R10, QWORD [rbp-56]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_errors_langName
-    func_end_selfhost_errors_langName:
-    add rsp, 88; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_errors_levelName progbits alloc exec nowrite align=16
-global selfhost_errors_levelName
-; ==============================
-; Function: selfhost_errors_levelName
-selfhost_errors_levelName:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
-    mov QWORD [rbp-72], R10; 保存返回槽地址
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov QWORD [rbp-56], RSI; 保存参数1到栈
-    mov RAX, QWORD[rbp-56]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rel __global_selfhost_errors_ZH]
-; right operand
-    cmp R12, RCX
-    jne end_if_7
-    if_7:
-    mov RAX, QWORD[rbp-48]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rel __global_selfhost_errors_ERROR]
-; right operand
-    cmp R12, RCX
-    jne end_if_8
-    if_8:
-    mov QWORD QWORD[rbp-96], str_8
-    mov QWORD [rbp-96+8], 6
-    mov QWORD [rbp-96+16], 6
-; return值存入返回槽
-    mov R10, QWORD [rbp-72]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-96]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-88]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_errors_levelName
-    end_if_8:
-    mov RAX, QWORD[rbp-48]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rel __global_selfhost_errors_WARNING]
-; right operand
-    cmp R12, RCX
-    jne end_if_9
-    if_9:
-    mov QWORD QWORD[rbp-96], str_9
-    mov QWORD [rbp-96+8], 6
-    mov QWORD [rbp-96+16], 6
-; return值存入返回槽
-    mov R10, QWORD [rbp-72]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-96]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-88]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_errors_levelName
-    end_if_9:
-    mov RAX, QWORD[rbp-48]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rel __global_selfhost_errors_NOTE]
-; right operand
-    cmp R12, RCX
-    jne end_if_10
-    if_10:
-    mov QWORD QWORD[rbp-96], str_10
-    mov QWORD [rbp-96+8], 6
-    mov QWORD [rbp-96+16], 6
-; return值存入返回槽
-    mov R10, QWORD [rbp-72]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-96]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-88]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_errors_levelName
-    end_if_10:
-    mov RAX, QWORD[rbp-48]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rel __global_selfhost_errors_PANIC]
-; right operand
-    cmp R12, RCX
-    jne end_if_11
-    if_11:
-    mov QWORD QWORD[rbp-96], str_11
-    mov QWORD [rbp-96+8], 6
-    mov QWORD [rbp-96+16], 6
-; return值存入返回槽
-    mov R10, QWORD [rbp-72]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-96]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-88]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_errors_levelName
-    end_if_11:
-    mov QWORD QWORD[rbp-96], str_12
-    mov QWORD [rbp-96+8], 6
-    mov QWORD [rbp-96+16], 6
-; return值存入返回槽
-    mov R10, QWORD [rbp-72]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-96]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-88]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_errors_levelName
-    end_if_7:
-    mov RAX, QWORD[rbp-48]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rel __global_selfhost_errors_ERROR]
-; right operand
-    cmp R12, RCX
-    jne end_if_12
-    if_12:
-    mov QWORD QWORD[rbp-96], str_13
-    mov QWORD [rbp-96+8], 5
-    mov QWORD [rbp-96+16], 5
-; return值存入返回槽
-    mov R10, QWORD [rbp-72]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-96]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-88]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_errors_levelName
-    end_if_12:
-    mov RAX, QWORD[rbp-48]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rel __global_selfhost_errors_WARNING]
-; right operand
-    cmp R12, RCX
-    jne end_if_13
-    if_13:
-    mov QWORD QWORD[rbp-96], str_14
-    mov QWORD [rbp-96+8], 7
-    mov QWORD [rbp-96+16], 7
-; return值存入返回槽
-    mov R10, QWORD [rbp-72]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-96]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-88]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_errors_levelName
-    end_if_13:
-    mov RAX, QWORD[rbp-48]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rel __global_selfhost_errors_NOTE]
-; right operand
-    cmp R12, RCX
-    jne end_if_14
-    if_14:
-    mov QWORD QWORD[rbp-96], str_15
-    mov QWORD [rbp-96+8], 4
-    mov QWORD [rbp-96+16], 4
-; return值存入返回槽
-    mov R10, QWORD [rbp-72]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-96]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-88]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_errors_levelName
-    end_if_14:
-    mov RAX, QWORD[rbp-48]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rel __global_selfhost_errors_PANIC]
-; right operand
-    cmp R12, RCX
-    jne end_if_15
-    if_15:
-    mov QWORD QWORD[rbp-96], str_16
-    mov QWORD [rbp-96+8], 5
-    mov QWORD [rbp-96+16], 5
-; return值存入返回槽
-    mov R10, QWORD [rbp-72]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-96]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-88]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_errors_levelName
-    end_if_15:
-    mov QWORD QWORD[rbp-96], str_17
-    mov QWORD [rbp-96+8], 4
-    mov QWORD [rbp-96+16], 4
-; return值存入返回槽
-    mov R10, QWORD [rbp-72]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-96]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-88]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_errors_levelName
-    func_end_selfhost_errors_levelName:
-    add rsp, 104; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_errors_readFile progbits alloc exec nowrite align=16
-global selfhost_errors_readFile
-; ==============================
-; Function: selfhost_errors_readFile
-selfhost_errors_readFile:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 168; 分配局部变量空间(168字节, 含对齐)
-    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
-    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
-    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
-    mov RDI, 32
-    call std_memory_malloc
-    push RAX; save new obj
-    mov RBX, QWORD [RSP]
-    mov RAX, 0
-    mov QWORD [RBX+0], RAX
-    mov QWORD [RBX+8], RAX
-    mov QWORD [RBX+16], RAX
-    mov QWORD [RBX+24], RAX
-    mov RBX, QWORD [RSP]
-    add RSP, 8; drop new obj
-    mov QWORD [rbp-72], RBX
-; 设置变量r
-    mov RBX, QWORD [RBP-72]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov QWORD QWORD[RBX], 0
-    mov QWORD [RBX+8], 0
-    mov QWORD [RBX+16], 0
-; 设置变量r.Text
-    mov RBX, QWORD [RBP-72]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov BYTE[RBX+24], 0
-; 设置变量r.Ok
-    sub rsp, 32; register args buffer
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [rbp-64+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [rbp-64+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_strings_toCstring
-    mov QWORD[rbp-80], RAX
-; 设置变量cpath
-    sub rsp, 48; register args buffer
-    mov QWORD [rsp+0], 2
-; 参数0
-    mov RAX, QWORD[rbp-80]
-    mov QWORD [rsp+8], RAX
-; 参数1
-    mov QWORD [rsp+16], 0
-; 参数2
-    mov QWORD [rsp+24], 0
-; 参数3
-    mov QWORD [rsp+32], 0
-; 参数4
-    mov QWORD [rsp+40], 0
-; 参数5
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数1
-    mov RDX, QWORD [rsp+16]; 装载参数2
-    mov RCX, QWORD [rsp+24]; 装载参数3
-    mov R8, QWORD [rsp+32]; 装载参数4
-    mov R9, QWORD [rsp+40]; 装载参数5
-    add rsp, 48; 释放寄存器参数 buffer
-    call std_syscall_syscall64
-    mov QWORD[rbp-88], RAX
-; 设置变量rawfd
-    sub rsp, 16; register args buffer
-    mov RAX, QWORD[rbp-80]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call std_memory_free
-    mov RAX, QWORD[rbp-88]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, 0x43e0000000000000
-; right operand
-    cmp R12, RCX
-    jbe end_if_16
-    if_16:
-    mov RAX, QWORD[rbp-72]
-; return值存入RAX
-    jmp func_end_selfhost_errors_readFile
-    end_if_16:
-    mov RAX, QWORD[rbp-88]
-    mov DWORD[rbp-92], EAX
-; 设置变量fd
-    sub rsp, 16; register args buffer
-    mov QWORD [rsp+0], 65536
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call std_memory_malloc
-    mov QWORD[rbp-100], RAX
-; 设置变量buf
-    mov QWORD[rbp-108], 0
-; 设置变量pos
-
-
-
-
-    for_2: ; for循环开始
-    mov RAX, QWORD[rbp-108]
-; left operand
-    cmp RAX, 65536
-    jnb for_2_end
-    for_2_body:
-
-
-    sub rsp, 32; register args buffer
-    mov EAX, DWORD[rbp-92]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RAX, QWORD[rbp-100]
-    mov RBX, QWORD[rbp-108]
-    mov QWORD [rsp+8], RAX
-    add QWORD [rsp+8], RBX
-; 参数1
-    mov RAX, QWORD[rbp-108]
-    mov QWORD [rsp+16], 65536
-    sub QWORD [rsp+16], RAX
-; 参数2
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数1
-    mov RDX, QWORD [rsp+16]; 装载参数2
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_syscall_read
-    mov DWORD[rbp-112], EAX
-; 设置变量n
-    mov EAX, DWORD[rbp-112]
-; left operand
-    cmp RAX, 0
-    jg end_if_17
-    if_17:
-    jmp for_2_end
-    end_if_17:
-    mov RBX, QWORD[rbp-108]
-    mov RBX, RBX
-    mov EAX, DWORD[rbp-112]
-    mov QWORD[rbp-108], RBX
-    add QWORD[rbp-108], RAX
-; 设置变量pos
-    for_2_continue:
-
-
-    jmp for_2; for循环
-    for_2_end: ; for循环结束
-    sub rsp, 16; register args buffer
-    mov EAX, DWORD[rbp-92]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call std_syscall_close
-    sub rsp, 16; register args buffer
-    mov RAX, QWORD[rbp-108]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call std_memory_malloc
-    mov QWORD[rbp-120], RAX
-; 设置变量dst
-    mov RAX, QWORD[rbp-108]
-; left operand
-    cmp RAX, 0
-    jbe end_if_18
-    if_18:
-    sub rsp, 32; register args buffer
-    mov RAX, QWORD[rbp-120]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RAX, QWORD[rbp-100]
-    mov QWORD [rsp+8], RAX
-; 参数1
-    mov RAX, QWORD[rbp-108]
-    mov QWORD [rsp+16], RAX
-; 参数2
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数1
-    mov RDX, QWORD [rsp+16]; 装载参数2
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_memory_memcpy
-    end_if_18:
-    sub rsp, 16; register args buffer
-    mov RAX, QWORD[rbp-100]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call std_memory_free
-    mov RBX, QWORD [RBP-72]
-    test RBX, RBX
-    je _panic_nil_deref
-    sub rsp, 32; register args buffer
-    mov RAX, QWORD[rbp-120]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RAX, QWORD[rbp-108]
-    mov QWORD [rsp+8], RAX
-; 参数1
-    mov RAX, QWORD[rbp-108]
-    mov QWORD [rsp+16], RAX
-; 参数2
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数1
-    mov RDX, QWORD [rsp+16]; 装载参数2
-    add rsp, 32; 释放寄存器参数 buffer
-    lea R10, [rbp-160]; 大值返回槽地址
-    call std_strings_view
-    mov RAX, QWORD [RBP-160]
-    mov QWORD [RBX+0], RAX
-    mov RAX, QWORD [RBP-160+8]
-    mov QWORD [RBX+8], RAX
-    mov RAX, QWORD [RBP-160+16]
-    mov QWORD [RBX+16], RAX
-; 设置变量r.Text
-    mov RBX, QWORD [RBP-72]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov BYTE[RBX+24], 1
-; 设置变量r.Ok
-    mov RAX, QWORD[rbp-72]
-; return值存入RAX
-    jmp func_end_selfhost_errors_readFile
-    func_end_selfhost_errors_readFile:
-    add rsp, 168; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_errors_loadCatalog progbits alloc exec nowrite align=16
-global selfhost_errors_loadCatalog
-; ==============================
-; Function: selfhost_errors_loadCatalog
-selfhost_errors_loadCatalog:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 136; 分配局部变量空间(136字节, 含对齐)
-    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
-    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
-    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
-    mov QWORD [rbp-72], RCX; 保存参数1到栈
-    mov RDI, 56
-    call std_memory_malloc
-    push RAX; save new obj
-    mov RBX, QWORD [RSP]
-    mov RAX, 0
-    mov QWORD [RBX+0], RAX
-    mov QWORD [RBX+8], RAX
-    mov QWORD [RBX+16], RAX
-    mov QWORD [RBX+24], RAX
-    mov QWORD [RBX+32], RAX
-    mov QWORD [RBX+40], RAX
-    mov QWORD [RBX+48], RAX
-    mov RBX, QWORD [RSP]
-    add RSP, 8; drop new obj
-    mov QWORD [rbp-80], RBX
-; 设置变量cat
-    mov RBX, QWORD [RBP-80]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD[rbp-72]
-    mov QWORD[RBX], RAX
-; 设置变量cat.Lang
-    mov RBX, QWORD [RBP-80]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov QWORD QWORD[RBX+24], 0
-    mov QWORD [RBX+24+8], 0
-    mov QWORD [RBX+24+16], 0
-; 设置变量cat.Text
-    mov RBX, QWORD [RBP-80]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov BYTE[RBX+48], 0
-; 设置变量cat.Ok
-    sub rsp, 32; register args buffer
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [rbp-64+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [rbp-64+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call selfhost_errors_readFile
-    mov QWORD[rbp-88], RAX
-; 设置变量ft
-    mov RBX, QWORD [RBP-88]
-    test RBX, RBX
-    je _panic_nil_deref
-    movzx RAX, BYTE [RBX+24]
-    cmp RAX, 0
-    sete al
-    movzx RAX, al
-; condition
-    test RAX, RAX
-    jz end_if_19
-    if_19:
-    mov RAX, QWORD[rbp-80]
-; return值存入RAX
-    jmp func_end_selfhost_errors_loadCatalog
-    end_if_19:
-    mov RBX, QWORD [RBP-80]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RCX, QWORD [RBP-88]
-    test RCX, RCX
-    je _panic_nil_deref
-    mov RDX, RCX; copySlots base
-    mov RAX, QWORD [RDX]
-    mov QWORD [RBX+24+0], RAX
-    mov RAX, QWORD [RDX+8]
-    mov QWORD [RBX+24+8], RAX
-    mov RAX, QWORD [RDX+16]
-    mov QWORD [RBX+24+16], RAX
-; 设置变量cat.Text
-    mov RBX, QWORD [RBP-80]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov BYTE[RBX+48], 1
-; 设置变量cat.Ok
-    mov RAX, QWORD[rbp-80]
-; return值存入RAX
-    jmp func_end_selfhost_errors_loadCatalog
-    func_end_selfhost_errors_loadCatalog:
-    add rsp, 136; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_errors_loadLocale progbits alloc exec nowrite align=16
-global selfhost_errors_loadLocale
-; ==============================
-; Function: selfhost_errors_loadLocale
-selfhost_errors_loadLocale:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 152; 分配局部变量空间(152字节, 含对齐)
-    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
-    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
-    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
-    mov QWORD [rbp-72], RCX; 保存参数1到栈
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [rbp-96+0], RAX
-    mov RAX, QWORD [rbp-64+8]
-    mov QWORD [rbp-96+8], RAX
-    mov RAX, QWORD [rbp-64+16]
-    mov QWORD [rbp-96+16], RAX
-; 设置变量p
-    sub rsp, 32; register args buffer
-    mov RAX, QWORD [rbp-96]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [rbp-96+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [rbp-96+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_strings_len
-; left operand
-    cmp RAX, 0
-    jle end_if_20
-    if_20:
-    sub rsp, 32; register args buffer
-    mov RAX, QWORD [rbp-96]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [rbp-96+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [rbp-96+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_strings_len
-    mov RBX, 1
-    sub RAX, RBX
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf75f1590
-    add RAX, QWORD [rbp-96+8]
-    idx_norm_ok_1f4bf75f1590:
-    test RAX, RAX
-    js idx_oob_1f4bf75f1770
-    cmp QWORD [rbp-96+8], RAX
-    jg idx_ok_1f4bf75f1770
-    idx_oob_1f4bf75f1770:
-    push RAX
-    call _panic_index_oob
-    idx_ok_1f4bf75f1770:
-    mov RBX, QWORD [rbp-96]
-    imul RAX, 1
-    add RBX, RAX
-    movzx RAX, BYTE [RBX]
-    movzx RAX, al; zero-extend u8
-    movzx RAX, al; zero-extend u8
-    mov BYTE[rbp-97], al
-; 设置变量last
-    movzx RAX, BYTE[rbp-97]
-; left operand
-    cmp RAX, 47
-    je end_if_21
-    if_21:
-    mov RAX, QWORD [rbp-96]
-    push RAX
-    mov RAX, QWORD [rbp-96+8]
-    push RAX
-    push str_18
-    push 1
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [rbp-96], RAX
-    mov QWORD [rbp-96+8], R9
-    mov QWORD [rbp-96+16], R12
-; 设置变量p
-    end_if_21:
-    end_if_20:
-    mov RBX, QWORD [rbp-96]
-    push RBX
-    mov RBX, QWORD [rbp-96+8]
-    push RBX
-    sub rsp, 16; register args buffer
-    mov RCX, QWORD[rbp-72]
-    mov QWORD [rsp+0], RCX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    lea R10, [rbp-144]; 大值返回槽地址
-    call selfhost_errors_langName
-    push QWORD [RBP-144]
-    push QWORD [RBP-144+8]
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [RBP-144], RAX
-    mov QWORD [RBP-144+8], R9
-    mov QWORD [RBP-144+16], R12
-    push QWORD [RBP-144]
-    push QWORD [RBP-144+8]
-    push str_19
-    push 9
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [rbp-96], RAX
-    mov QWORD [rbp-96+8], R9
-    mov QWORD [rbp-96+16], R12
-; 设置变量p
-    sub rsp, 32; register args buffer
-    mov RAX, QWORD [rbp-96]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [rbp-96+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [rbp-96+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RCX, QWORD[rbp-72]
-    mov QWORD [rsp+24], RCX
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    mov RCX, QWORD [rsp+24]; 装载参数1
-    add rsp, 32; 释放寄存器参数 buffer
-    call selfhost_errors_loadCatalog
-; return值存入RAX
-    jmp func_end_selfhost_errors_loadLocale
-    func_end_selfhost_errors_loadLocale:
-    add rsp, 152; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_errors_formatPos progbits alloc exec nowrite align=16
-global selfhost_errors_formatPos
-; ==============================
-; Function: selfhost_errors_formatPos
-selfhost_errors_formatPos:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 152; 分配局部变量空间(152字节, 含对齐)
-    mov QWORD [rbp-120], R10; 保存返回槽地址
-    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
-    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
-    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
-    mov QWORD [rbp-72], RCX; 保存参数1到栈
-    mov QWORD [rbp-80], R8; 保存参数2到栈
-    mov QWORD [rbp-104], 0
-    mov QWORD [rbp-104+8], 0
-    mov QWORD [rbp-104+16], 0
-; 设置变量p
-    sub rsp, 32; register args buffer
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [rbp-64+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [rbp-64+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_strings_len
-; left operand
-    cmp RAX, 0
-    jle end_if_22
-    if_22:
-    mov RAX, QWORD [rbp-64]
-    push RAX
-    mov RAX, QWORD [rbp-64+8]
-    push RAX
-    push str_20
-    push 1
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [rbp-104], RAX
-    mov QWORD [rbp-104+8], R9
-    mov QWORD [rbp-104+16], R12
-; 设置变量p
-    end_if_22:
-    mov RCX, QWORD [rbp-104]
-    push RCX
-    mov RCX, QWORD [rbp-104+8]
-    push RCX
-    sub rsp, 16; register args buffer
-    mov RDX, QWORD[rbp-72]
-    mov QWORD [rsp+0], RDX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    lea R10, [rbp-144]; 大值返回槽地址
-    call std_strings_itoa
-    push QWORD [RBP-144]
-    push QWORD [RBP-144+8]
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [RBP-144], RAX
-    mov QWORD [RBP-144+8], R9
-    mov QWORD [RBP-144+16], R12
-    push QWORD [RBP-144]
-    push QWORD [RBP-144+8]
-    push str_20
-    push 1
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [RBP-144], RAX
-    mov QWORD [RBP-144+8], R9
-    mov QWORD [RBP-144+16], R12
-    push QWORD [RBP-144]
-    push QWORD [RBP-144+8]
-    sub rsp, 16; register args buffer
-    mov RDX, QWORD[rbp-80]
-    mov QWORD [rsp+0], RDX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    lea R10, [rbp-144]; 大值返回槽地址
-    call std_strings_itoa
-    push QWORD [RBP-144]
-    push QWORD [RBP-144+8]
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [rbp-104], RAX
-    mov QWORD [rbp-104+8], R9
-    mov QWORD [rbp-104+16], R12
-; 设置变量p
-    mov RAX, QWORD [rbp-104]
-    mov QWORD [rbp-144+0], RAX
-    mov RAX, QWORD [rbp-104+8]
-    mov QWORD [rbp-144+8], RAX
-    mov RAX, QWORD [rbp-104+16]
-    mov QWORD [rbp-144+16], RAX
-; return值存入返回槽
-    mov R10, QWORD [rbp-120]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-144]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-136]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-128]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_errors_formatPos
-    func_end_selfhost_errors_formatPos:
-    add rsp, 152; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_errors_render progbits alloc exec nowrite align=16
-global selfhost_errors_render
-; ==============================
-; Function: selfhost_errors_render
-selfhost_errors_render:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 152; 分配局部变量空间(152字节, 含对齐)
-    mov QWORD [rbp-120], R10; 保存返回槽地址
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov QWORD [rbp-56], RSI; 保存参数1到栈
-    mov QWORD [rbp-80], 0
-    mov QWORD [rbp-80+8], 0
-    mov QWORD [rbp-80+16], 0
-; 设置变量out
-    sub rsp, 48; register args buffer
-    mov RBX, QWORD [RBP-48]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [RBX+48]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [RBX+48+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [RBX+48+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RBX, QWORD [RBP-48]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [RBX+72]
-    mov QWORD [rsp+24], RAX
-; 参数1
-    mov RBX, QWORD [RBP-48]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [RBX+80]
-    mov QWORD [rsp+32], RAX
-; 参数2
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    mov RCX, QWORD [rsp+24]; 装载参数1
-    mov R8, QWORD [rsp+32]; 装载参数2
-    add rsp, 48; 释放寄存器参数 buffer
-    lea R10, [rbp-144]; 大值返回槽地址
-    call selfhost_errors_formatPos
-    mov RAX, QWORD [RBP-144]
-    mov QWORD [rbp-104+0], RAX
-    mov RAX, QWORD [RBP-144+8]
-    mov QWORD [rbp-104+8], RAX
-    mov RAX, QWORD [RBP-144+16]
-    mov QWORD [rbp-104+16], RAX
-; 设置变量p
-    sub rsp, 32; register args buffer
-    mov RAX, QWORD [rbp-104]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [rbp-104+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [rbp-104+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_strings_len
-; left operand
-    cmp RAX, 0
-    jle end_if_23
-    if_23:
-    mov RAX, QWORD [rbp-104]
-    push RAX
-    mov RAX, QWORD [rbp-104+8]
-    push RAX
-    push str_21
-    push 1
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [rbp-80], RAX
-    mov QWORD [rbp-80+8], R9
-    mov QWORD [rbp-80+16], R12
-; 设置变量out
-    end_if_23:
-    mov RAX, QWORD [rbp-80]
-    push RAX
-    mov RAX, QWORD [rbp-80+8]
-    push RAX
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD [RBP-48]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [RBX]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RBX, QWORD[rbp-56]
-    mov QWORD [rsp+8], RBX
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数1
-    add rsp, 16; 释放寄存器参数 buffer
-    lea R10, [rbp-144]; 大值返回槽地址
-    call selfhost_errors_levelName
-    push QWORD [RBP-144]
-    push QWORD [RBP-144+8]
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [rbp-80], RAX
-    mov QWORD [rbp-80+8], R9
-    mov QWORD [rbp-80+16], R12
-; 设置变量out
-    sub rsp, 32; register args buffer
-    mov RBX, QWORD [RBP-48]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [RBX+24]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [RBX+24+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [RBX+24+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_strings_len
-; left operand
-    cmp RAX, 0
-    jle end_if_24
-    if_24:
-    mov RCX, QWORD [rbp-80]
-    push RCX
-    mov RCX, QWORD [rbp-80+8]
-    push RCX
-    push str_22
-    push 1
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [RBP-144], RAX
-    mov QWORD [RBP-144+8], R9
-    mov QWORD [RBP-144+16], R12
-    push QWORD [RBP-144]
-    push QWORD [RBP-144+8]
-    mov RCX, QWORD [RBP-48]
-    test RCX, RCX
-    je _panic_nil_deref
-    mov RBX, QWORD [RCX+24]
-    push RBX
-    mov RBX, QWORD [RCX+24+8]
-    push RBX
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [RBP-144], RAX
-    mov QWORD [RBP-144+8], R9
-    mov QWORD [RBP-144+16], R12
-    push QWORD [RBP-144]
-    push QWORD [RBP-144+8]
-    push str_23
-    push 1
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [rbp-80], RAX
-    mov QWORD [rbp-80+8], R9
-    mov QWORD [rbp-80+16], R12
-; 设置变量out
-    end_if_24:
-    mov RBX, QWORD [rbp-80]
-    push RBX
-    mov RBX, QWORD [rbp-80+8]
-    push RBX
-    push str_24
-    push 2
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [RBP-144], RAX
-    mov QWORD [RBP-144+8], R9
-    mov QWORD [RBP-144+16], R12
-    push QWORD [RBP-144]
-    push QWORD [RBP-144+8]
-    mov RBX, QWORD [RBP-48]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [RBX+96]
-    push RAX
-    mov RAX, QWORD [RBX+96+8]
-    push RAX
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [rbp-80], RAX
-    mov QWORD [rbp-80+8], R9
-    mov QWORD [rbp-80+16], R12
-; 设置变量out
-    mov RCX, QWORD [rbp-80]
-    push RCX
-    mov RCX, QWORD [rbp-80+8]
-    push RCX
-    push str_25
-    push 9
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [RBP-144], RAX
-    mov QWORD [RBP-144+8], R9
-    mov QWORD [RBP-144+16], R12
-    push QWORD [RBP-144]
-    push QWORD [RBP-144+8]
-    sub rsp, 16; register args buffer
-    mov RCX, QWORD [RBP-48]
-    test RCX, RCX
-    je _panic_nil_deref
-    mov RAX, QWORD [RCX+88]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    lea R10, [rbp-144]; 大值返回槽地址
-    call std_strings_itoa
-    push QWORD [RBP-144]
-    push QWORD [RBP-144+8]
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [RBP-144], RAX
-    mov QWORD [RBP-144+8], R9
-    mov QWORD [RBP-144+16], R12
-    push QWORD [RBP-144]
-    push QWORD [RBP-144+8]
-    push str_26
-    push 1
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [rbp-80], RAX
-    mov QWORD [rbp-80+8], R9
-    mov QWORD [rbp-80+16], R12
-; 设置变量out
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [rbp-144+0], RAX
-    mov RAX, QWORD [rbp-80+8]
-    mov QWORD [rbp-144+8], RAX
-    mov RAX, QWORD [rbp-80+16]
-    mov QWORD [rbp-144+16], RAX
-; return值存入返回槽
-    mov R10, QWORD [rbp-120]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-144]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-136]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-128]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_errors_render
-    func_end_selfhost_errors_render:
-    add rsp, 152; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_errors_Reporter_formatAll progbits alloc exec nowrite align=16
-global selfhost_errors_Reporter_formatAll
-; ==============================
-; Function: selfhost_errors_Reporter_formatAll
-selfhost_errors_Reporter_formatAll:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 136; 分配局部变量空间(136字节, 含对齐)
-    mov QWORD [rbp-104], R10; 保存返回槽地址
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov QWORD [rbp-72], 0
-    mov QWORD [rbp-72+8], 0
-    mov QWORD [rbp-72+16], 0
-; 设置变量out
-    mov QWORD[rbp-80], 0
-; 设置变量i
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+24+8]
-    mov QWORD[rbp-88], RAX
-; 设置变量n
-
-
-
-
-    for_3: ; for循环开始
-    mov RAX, QWORD[rbp-80]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rbp-88]
-; right operand
-    cmp R12, RCX
-    jge for_3_end
-    for_3_body:
-
-
-    mov RAX, QWORD[rbp-80]
-; left operand
-    cmp RAX, 0
-    jle end_if_25
-    if_25:
-    mov RAX, QWORD [rbp-72]
-    push RAX
-    mov RAX, QWORD [rbp-72+8]
-    push RAX
-    push str_5
-    push 1
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [rbp-72], RAX
-    mov QWORD [rbp-72+8], R9
-    mov QWORD [rbp-72+16], R12
-; 设置变量out
-    end_if_25:
-    mov RAX, QWORD [rbp-72]
-    push RAX
-    mov RAX, QWORD [rbp-72+8]
-    push RAX
-    sub rsp, 16; register args buffer
-    mov RCX, QWORD[rbp-80]
-    mov RBX, QWORD[rbp+-48]
-    test RCX, RCX
-    jge idx_norm_ok_1f4bf77b7590
-    add RCX, QWORD [RBX+24+8]
-    idx_norm_ok_1f4bf77b7590:
-    test RCX, RCX
-    js idx_oob_1f4bf77b7680
-    cmp QWORD [RBX+24+8], RCX
-    jg idx_ok_1f4bf77b7680
-    idx_oob_1f4bf77b7680:
-    push RCX
-    call _panic_index_oob
-    idx_ok_1f4bf77b7680:
-    mov RDX, QWORD[rbp+-48]
-    mov RBX, QWORD [RDX+24]
-    imul RCX, 8
-    add RBX, RCX
-    mov RAX, QWORD [RBX]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX]
-    mov QWORD [rsp+8], RAX
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数1
-    add rsp, 16; 释放寄存器参数 buffer
-    lea R10, [rbp-128]; 大值返回槽地址
-    call selfhost_errors_render
-    push QWORD [RBP-128]
-    push QWORD [RBP-128+8]
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [rbp-72], RAX
-    mov QWORD [rbp-72+8], R9
-    mov QWORD [rbp-72+16], R12
-; 设置变量out
-    mov RAX, QWORD[rbp-80]
-    mov RBX, 1
-    mov QWORD[rbp-80], RAX
-    add QWORD[rbp-80], RBX
-; 设置变量i
-    for_3_continue:
-
-
-    jmp for_3; for循环
-    for_3_end: ; for循环结束
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [rbp-128+0], RAX
-    mov RAX, QWORD [rbp-72+8]
-    mov QWORD [rbp-128+8], RAX
-    mov RAX, QWORD [rbp-72+16]
-    mov QWORD [rbp-128+16], RAX
-; return值存入返回槽
-    mov R10, QWORD [rbp-104]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-128]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-120]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-112]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_errors_Reporter_formatAll
-    func_end_selfhost_errors_Reporter_formatAll:
-    add rsp, 136; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_delimTable progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_delimTable
-; ==============================
-; Function: selfhost_lexer_copy_delimTable
-selfhost_lexer_copy_delimTable:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
-    mov QWORD [rbp-72], R10; 保存返回槽地址
-    movzx RAX, BYTE[rel __global_selfhost_lexer_copy_gDelimReady]
-; condition
-    test RAX, RAX
-    jz end_if_26
-    if_26:
-    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gDelimList]
-    mov QWORD [rbp-96+0], RAX
-    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gDelimList+8]
-    mov QWORD [rbp-96+8], RAX
-    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gDelimList+16]
-    mov QWORD [rbp-96+16], RAX
-; return值存入返回槽
-    mov R10, QWORD [rbp-72]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-96]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-88]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_lexer_copy_delimTable
-    end_if_26:
-    mov RDI, 1392
-    call std_memory_malloc
-    mov R12, RAX; list buffer
-    mov QWORD [R12+0], str_27
-    mov QWORD [R12+8], 1
-    mov QWORD [R12+16], 1
-    mov QWORD [R12+24], str_5
-    mov QWORD [R12+32], 1
-    mov QWORD [R12+40], 1
-    mov QWORD [R12+48], str_28
-    mov QWORD [R12+56], 1
-    mov QWORD [R12+64], 1
-    mov QWORD [R12+72], str_21
-    mov QWORD [R12+80], 1
-    mov QWORD [R12+88], 1
-    mov QWORD [R12+96], str_29
-    mov QWORD [R12+104], 1
-    mov QWORD [R12+112], 1
-    mov QWORD [R12+120], str_30
-    mov QWORD [R12+128], 2
-    mov QWORD [R12+136], 2
-    mov QWORD [R12+144], str_31
-    mov QWORD [R12+152], 1
-    mov QWORD [R12+160], 1
-    mov QWORD [R12+168], str_32
-    mov QWORD [R12+176], 1
-    mov QWORD [R12+184], 1
-    mov QWORD [R12+192], str_33
-    mov QWORD [R12+200], 2
-    mov QWORD [R12+208], 2
-    mov QWORD [R12+216], str_34
-    mov QWORD [R12+224], 1
-    mov QWORD [R12+232], 1
-    mov QWORD [R12+240], str_35
-    mov QWORD [R12+248], 2
-    mov QWORD [R12+256], 2
-    mov QWORD [R12+264], str_36
-    mov QWORD [R12+272], 2
-    mov QWORD [R12+280], 2
-    mov QWORD [R12+288], str_37
-    mov QWORD [R12+296], 1
-    mov QWORD [R12+304], 1
-    mov QWORD [R12+312], str_38
-    mov QWORD [R12+320], 1
-    mov QWORD [R12+328], 1
-    mov QWORD [R12+336], str_26
-    mov QWORD [R12+344], 1
-    mov QWORD [R12+352], 1
-    mov QWORD [R12+360], str_39
-    mov QWORD [R12+368], 1
-    mov QWORD [R12+376], 1
-    mov QWORD [R12+384], str_40
-    mov QWORD [R12+392], 2
-    mov QWORD [R12+400], 2
-    mov QWORD [R12+408], str_41
-    mov QWORD [R12+416], 1
-    mov QWORD [R12+424], 1
-    mov QWORD [R12+432], str_42
-    mov QWORD [R12+440], 2
-    mov QWORD [R12+448], 2
-    mov QWORD [R12+456], str_43
-    mov QWORD [R12+464], 2
-    mov QWORD [R12+472], 2
-    mov QWORD [R12+480], str_44
-    mov QWORD [R12+488], 1
-    mov QWORD [R12+496], 1
-    mov QWORD [R12+504], str_45
-    mov QWORD [R12+512], 1
-    mov QWORD [R12+520], 1
-    mov QWORD [R12+528], str_46
-    mov QWORD [R12+536], 2
-    mov QWORD [R12+544], 2
-    mov QWORD [R12+552], str_47
-    mov QWORD [R12+560], 2
-    mov QWORD [R12+568], 2
-    mov QWORD [R12+576], str_48
-    mov QWORD [R12+584], 2
-    mov QWORD [R12+592], 2
-    mov QWORD [R12+600], str_49
-    mov QWORD [R12+608], 1
-    mov QWORD [R12+616], 1
-    mov QWORD [R12+624], str_50
-    mov QWORD [R12+632], 3
-    mov QWORD [R12+640], 3
-    mov QWORD [R12+648], str_18
-    mov QWORD [R12+656], 1
-    mov QWORD [R12+664], 1
-    mov QWORD [R12+672], str_51
-    mov QWORD [R12+680], 2
-    mov QWORD [R12+688], 2
-    mov QWORD [R12+696], str_52
-    mov QWORD [R12+704], 2
-    mov QWORD [R12+712], 2
-    mov QWORD [R12+720], str_53
-    mov QWORD [R12+728], 2
-    mov QWORD [R12+736], 2
-    mov QWORD [R12+744], str_20
-    mov QWORD [R12+752], 1
-    mov QWORD [R12+760], 1
-    mov QWORD [R12+768], str_54
-    mov QWORD [R12+776], 2
-    mov QWORD [R12+784], 2
-    mov QWORD [R12+792], str_55
-    mov QWORD [R12+800], 1
-    mov QWORD [R12+808], 1
-    mov QWORD [R12+816], str_56
-    mov QWORD [R12+824], 1
-    mov QWORD [R12+832], 1
-    mov QWORD [R12+840], str_57
-    mov QWORD [R12+848], 2
-    mov QWORD [R12+856], 2
-    mov QWORD [R12+864], str_58
-    mov QWORD [R12+872], 3
-    mov QWORD [R12+880], 3
-    mov QWORD [R12+888], str_59
-    mov QWORD [R12+896], 2
-    mov QWORD [R12+904], 2
-    mov QWORD [R12+912], str_60
-    mov QWORD [R12+920], 1
-    mov QWORD [R12+928], 1
-    mov QWORD [R12+936], str_61
-    mov QWORD [R12+944], 2
-    mov QWORD [R12+952], 2
-    mov QWORD [R12+960], str_62
-    mov QWORD [R12+968], 1
-    mov QWORD [R12+976], 1
-    mov QWORD [R12+984], str_63
-    mov QWORD [R12+992], 2
-    mov QWORD [R12+1000], 2
-    mov QWORD [R12+1008], str_64
-    mov QWORD [R12+1016], 2
-    mov QWORD [R12+1024], 2
-    mov QWORD [R12+1032], str_65
-    mov QWORD [R12+1040], 3
-    mov QWORD [R12+1048], 3
-    mov QWORD [R12+1056], str_66
-    mov QWORD [R12+1064], 1
-    mov QWORD [R12+1072], 1
-    mov QWORD [R12+1080], str_67
-    mov QWORD [R12+1088], 1
-    mov QWORD [R12+1096], 1
-    mov QWORD [R12+1104], str_22
-    mov QWORD [R12+1112], 1
-    mov QWORD [R12+1120], 1
-    mov QWORD [R12+1128], str_68
-    mov QWORD [R12+1136], 1
-    mov QWORD [R12+1144], 1
-    mov QWORD [R12+1152], str_23
-    mov QWORD [R12+1160], 1
-    mov QWORD [R12+1168], 1
-    mov QWORD [R12+1176], str_69
-    mov QWORD [R12+1184], 1
-    mov QWORD [R12+1192], 1
-    mov QWORD [R12+1200], str_70
-    mov QWORD [R12+1208], 2
-    mov QWORD [R12+1216], 2
-    mov QWORD [R12+1224], str_71
-    mov QWORD [R12+1232], 1
-    mov QWORD [R12+1240], 1
-    mov QWORD [R12+1248], str_72
-    mov QWORD [R12+1256], 1
-    mov QWORD [R12+1264], 1
-    mov QWORD [R12+1272], str_73
-    mov QWORD [R12+1280], 1
-    mov QWORD [R12+1288], 1
-    mov QWORD [R12+1296], str_74
-    mov QWORD [R12+1304], 2
-    mov QWORD [R12+1312], 2
-    mov QWORD [R12+1320], str_75
-    mov QWORD [R12+1328], 2
-    mov QWORD [R12+1336], 2
-    mov QWORD [R12+1344], str_76
-    mov QWORD [R12+1352], 1
-    mov QWORD [R12+1360], 1
-    mov QWORD [R12+1368], str_77
-    mov QWORD [R12+1376], 1
-    mov QWORD [R12+1384], 1
-    mov QWORD [rbp-64], R12
-    mov QWORD [rbp-64+8], 58
-    mov QWORD [rbp-64+16], 58
-; 设置变量ds
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [rel __global_selfhost_lexer_copy_gDelimList+0], RAX
-    mov RAX, QWORD [rbp-64+8]
-    mov QWORD [rel __global_selfhost_lexer_copy_gDelimList+8], RAX
-    mov RAX, QWORD [rbp-64+16]
-    mov QWORD [rel __global_selfhost_lexer_copy_gDelimList+16], RAX
-; 设置变量gDelimList
-    mov BYTE[rel __global_selfhost_lexer_copy_gDelimReady], 1
-; 设置变量gDelimReady
-    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gDelimList]
-    mov QWORD [rbp-96+0], RAX
-    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gDelimList+8]
-    mov QWORD [rbp-96+8], RAX
-    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gDelimList+16]
-    mov QWORD [rbp-96+16], RAX
-; return值存入返回槽
-    mov R10, QWORD [rbp-72]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-96]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-88]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_lexer_copy_delimTable
-    func_end_selfhost_lexer_copy_delimTable:
-    add rsp, 104; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_isDelimiter progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_isDelimiter
-; ==============================
-; Function: selfhost_lexer_copy_isDelimiter
-selfhost_lexer_copy_isDelimiter:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 152; 分配局部变量空间(152字节, 含对齐)
-    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
-    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
-    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
-    lea R10, [rbp-144]; 大值返回槽地址
-    call selfhost_lexer_copy_delimTable
-    mov RAX, QWORD [RBP-144]
-    mov QWORD [rbp-88+0], RAX
-    mov RAX, QWORD [RBP-144+8]
-    mov QWORD [rbp-88+8], RAX
-    mov RAX, QWORD [RBP-144+16]
-    mov QWORD [rbp-88+16], RAX
-; 设置变量delimList
-    mov QWORD[rbp-96], 0
-; 设置变量i
-    mov RAX, QWORD [rbp-88+8]
-    mov QWORD[rbp-104], RAX
-; 设置变量n
-
-
-
-
-    for_4: ; for循环开始
-    mov RAX, QWORD[rbp-96]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rbp-104]
-; right operand
-    cmp R12, RCX
-    jge for_4_end
-    for_4_body:
-
-
-    sub rsp, 48; register args buffer
-    mov RAX, QWORD[rbp-96]
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf7a62870
-    add RAX, QWORD [rbp-88+8]
-    idx_norm_ok_1f4bf7a62870:
-    test RAX, RAX
-    js idx_oob_1f4bf7a62960
-    cmp QWORD [rbp-88+8], RAX
-    jg idx_ok_1f4bf7a62960
-    idx_oob_1f4bf7a62960:
-    push RAX
-    call _panic_index_oob
-    idx_ok_1f4bf7a62960:
-    mov RBX, QWORD [rbp-88]
-    imul RAX, 24
-    add RBX, RAX
-    mov RCX, RBX; copySlots base
-    mov RAX, QWORD [RCX]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [RCX+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [RCX+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [rsp+24+0], RAX
-    mov RAX, QWORD [rbp-64+8]
-    mov QWORD [rsp+24+8], RAX
-    mov RAX, QWORD [rbp-64+16]
-    mov QWORD [rsp+24+16], RAX
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    mov RCX, QWORD [rsp+24]; 装载参数1
-    mov R8, QWORD [rsp+32]; 装载参数1
-    mov R9, QWORD [rsp+40]; 装载参数1
-    add rsp, 48; 释放寄存器参数 buffer
-    call std_strings_eq
-; condition
-    test RAX, RAX
-    jz end_if_27
-    if_27:
-    mov RAX, 1
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_isDelimiter
-    end_if_27:
-    mov RBX, QWORD[rbp-96]
-    mov RAX, 1
-    mov QWORD[rbp-96], RBX
-    add QWORD[rbp-96], RAX
-; 设置变量i
-    for_4_continue:
-
-
-    jmp for_4; for循环
-    for_4_end: ; for循环结束
-    mov RAX, 0
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_isDelimiter
-    func_end_selfhost_lexer_copy_isDelimiter:
-    add rsp, 152; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_newRingBuffer progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_newRingBuffer
-; ==============================
-; Function: selfhost_lexer_copy_newRingBuffer
-selfhost_lexer_copy_newRingBuffer:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 120; 分配局部变量空间(120字节, 含对齐)
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov RAX, QWORD[rbp-48]
-; left operand
-    cmp RAX, 0
-    jg end_if_28
-    if_28:
-    sub rsp, 32; register args buffer
-    mov QWORD [rsp+0], str_78
-    mov QWORD [rsp+0+8], 13
-    mov QWORD [rsp+0+16], 13
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_builtin_panic
-    end_if_28:
-    mov RDI, 48
-    call std_memory_malloc
-    push RAX; save new obj
-    mov RBX, QWORD [RSP]
-    mov RAX, 0
-    mov QWORD [RBX+0], RAX
-    mov QWORD [RBX+8], RAX
-    mov QWORD [RBX+16], RAX
-    mov QWORD [RBX+24], RAX
-    mov QWORD [RBX+32], RAX
-    mov QWORD [RBX+40], RAX
-    mov RBX, QWORD [RSP]
-    add RSP, 8; drop new obj
-    mov QWORD [rbp-56], RBX
-; 设置变量r
-    mov RAX, QWORD[rbp-48]
-    mov R12, RAX
-    imul RAX, 8
-    add RAX, 7
-    and RAX, ~7
-    mov RDI, RAX
-    call std_memory_malloc
-    mov RBX, RAX; list buffer
-    mov RAX, 0
-    mov RAX, QWORD[rbp-48]
-    mov R13, RAX
-    imul RAX, 8
-    shr RAX, 3
-    mov RAX, RAX
-    cmp RAX, 0
-    je make_1_zero_done
-    make_1_zero_loop:
-    mov QWORD [RBX+RAX*8 - 8], 0
-    sub RAX, 1
-    jnz make_1_zero_loop
-    make_1_zero_done:
-    mov QWORD [rbp-80], RBX
-    mov QWORD [rbp-80+8], R13
-    mov QWORD [rbp-80+16], R12
-; 设置变量arr
-    mov RBX, QWORD [RBP-56]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [RBX+0], RAX
-    mov RAX, QWORD [rbp-80+8]
-    mov QWORD [RBX+8], RAX
-    mov RAX, QWORD [rbp-80+16]
-    mov QWORD [RBX+16], RAX
-; 设置变量r.buf
-    mov RAX, QWORD[rbp-56]
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_newRingBuffer
-    func_end_selfhost_lexer_copy_newRingBuffer:
-    add rsp, 120; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_RingBuffer_isFull progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_RingBuffer_isFull
-; ==============================
-; Function: selfhost_lexer_copy_RingBuffer_isFull
-selfhost_lexer_copy_RingBuffer_isFull:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 88; 分配局部变量空间(88字节, 含对齐)
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov RBX, QWORD[rbp+-48]
-    movzx RAX, BYTE [RBX+40]
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_RingBuffer_isFull
-    func_end_selfhost_lexer_copy_RingBuffer_isFull:
-    add rsp, 88; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_RingBuffer_isEmpty progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_RingBuffer_isEmpty
-; ==============================
-; Function: selfhost_lexer_copy_RingBuffer_isEmpty
-selfhost_lexer_copy_RingBuffer_isEmpty:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 88; 分配局部变量空间(88字节, 含对齐)
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov RCX, QWORD[rbp+-48]
-    mov RBX, QWORD [RCX+24]
-    mov RDX, QWORD[rbp+-48]
-    mov RCX, QWORD [RDX+32]
-    cmp RBX, RCX
-    sete bl
-    movzx RBX, bl
-    mov RDX, QWORD[rbp+-48]
-    movzx RCX, BYTE [RDX+40]
-    cmp RCX, 0
-    sete cl
-    movzx RCX, cl
-    mov RAX, RCX
-    and RAX, RBX
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_RingBuffer_isEmpty
-    func_end_selfhost_lexer_copy_RingBuffer_isEmpty:
-    add rsp, 88; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_RingBuffer_write progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_RingBuffer_write
-; ==============================
-; Function: selfhost_lexer_copy_RingBuffer_write
-selfhost_lexer_copy_RingBuffer_write:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov QWORD [rbp-56], RSI; 保存参数1到栈
-    sub rsp, 16; register args buffer
-    mov RAX, QWORD[rbp-48]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_RingBuffer_isFull
-; condition
-    test RAX, RAX
-    jz end_if_29
-    if_29:
-    mov RAX, 0
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_RingBuffer_write
-    end_if_29:
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+32]
-    mov RBX, QWORD[rbp+-48]
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf7a6a780
-    add RAX, QWORD [RBX+8]
-    idx_norm_ok_1f4bf7a6a780:
-    test RAX, RAX
-    js idxw_oob_1f4bf7a6a960
-    cmp QWORD [RBX+8], RAX
-    jg idxw_ok_1f4bf7a6a960
-    idxw_oob_1f4bf7a6a960:
-    push RAX
-    call _panic_index_oob
-    idxw_ok_1f4bf7a6a960:
-    mov RCX, QWORD[rbp+-48]
-    mov RBX, QWORD [RCX]
-    imul RAX, 8
-    add RBX, RAX
-    mov RAX, [rbp-56]
-    mov QWORD [RBX], RAX
-; list index assignment
-    mov RCX, QWORD[rbp+-48]
-    mov RDX, QWORD[rbp+-48]
-    mov RAX, QWORD [RDX+32]
-    mov RDX, 1
-    add RAX, RDX
-    mov R12, RAX
-    mov RDX, QWORD[rbp+-48]
-    mov RAX, QWORD [RDX+8]
-    mov QWORD[RCX+32], R12
-    push RAX; 保护RAX(左子结果)
-    push RAX; 保存除数
-    mov rax, QWORD[RCX+32]
-    cqo
-    idiv qword [rsp]
-    add rsp, 8; 清理除数
-    mov QWORD[RCX+32], rdx
-    pop RAX; 恢复RAX(左子结果)
-; 设置变量self.WritePos
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+32]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rbp+-48]
-    mov RCX, QWORD [RCX+24]
-; right operand
-    cmp R12, RCX
-    jne end_if_30
-    if_30:
-    mov RCX, QWORD[rbp+-48]
-    mov BYTE[RCX+40], 1
-; 设置变量self.f
-    end_if_30:
-    mov RAX, 1
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_RingBuffer_write
-    func_end_selfhost_lexer_copy_RingBuffer_write:
-    add rsp, 104; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_RingBuffer_read progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_RingBuffer_read
-; ==============================
-; Function: selfhost_lexer_copy_RingBuffer_read
-selfhost_lexer_copy_RingBuffer_read:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    sub rsp, 16; register args buffer
-    mov RAX, QWORD[rbp-48]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_RingBuffer_isEmpty
-; condition
-    test RAX, RAX
-    jz end_if_31
-    if_31:
-    mov RAX, 0
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_RingBuffer_read
-    end_if_31:
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+24]
-    mov RBX, QWORD[rbp+-48]
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf7a6c5a0
-    add RAX, QWORD [RBX+8]
-    idx_norm_ok_1f4bf7a6c5a0:
-    test RAX, RAX
-    js idx_oob_1f4bf7a6c690
-    cmp QWORD [RBX+8], RAX
-    jg idx_ok_1f4bf7a6c690
-    idx_oob_1f4bf7a6c690:
-    push RAX
-    call _panic_index_oob
-    idx_ok_1f4bf7a6c690:
-    mov RCX, QWORD[rbp+-48]
-    mov RBX, QWORD [RCX]
-    imul RAX, 8
-    add RBX, RAX
-    mov RAX, QWORD [RBX]
-    mov QWORD[rbp-56], RAX
-; 设置变量val
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+24]
-    mov RBX, QWORD[rbp+-48]
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf7a6c960
-    add RAX, QWORD [RBX+8]
-    idx_norm_ok_1f4bf7a6c960:
-    test RAX, RAX
-    js idxw_oob_1f4bf7a6cb40
-    cmp QWORD [RBX+8], RAX
-    jg idxw_ok_1f4bf7a6cb40
-    idxw_oob_1f4bf7a6cb40:
-    push RAX
-    call _panic_index_oob
-    idxw_ok_1f4bf7a6cb40:
-    mov RCX, QWORD[rbp+-48]
-    mov RBX, QWORD [RCX]
-    imul RAX, 8
-    add RBX, RAX
-    mov RAX, 0
-    mov QWORD [RBX], 0
-; list index assignment
-    mov RCX, QWORD[rbp+-48]
-    mov RDX, QWORD[rbp+-48]
-    mov RAX, QWORD [RDX+24]
-    mov RDX, 1
-    add RAX, RDX
-    mov R12, RAX
-    mov RDX, QWORD[rbp+-48]
-    mov RAX, QWORD [RDX+8]
-    mov QWORD[RCX+24], R12
-    push RAX; 保护RAX(左子结果)
-    push RAX; 保存除数
-    mov rax, QWORD[RCX+24]
-    cqo
-    idiv qword [rsp]
-    add rsp, 8; 清理除数
-    mov QWORD[RCX+24], rdx
-    pop RAX; 恢复RAX(左子结果)
-; 设置变量self.ReadPos
-    mov RCX, QWORD[rbp+-48]
-    mov BYTE[RCX+40], 0
-; 设置变量self.f
-    mov RAX, QWORD[rbp-56]
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_RingBuffer_read
-    func_end_selfhost_lexer_copy_RingBuffer_read:
-    add rsp, 104; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_newLexer progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_newLexer
-; ==============================
-; Function: selfhost_lexer_copy_newLexer
-selfhost_lexer_copy_newLexer:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 120; 分配局部变量空间(120字节, 含对齐)
-    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
-    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
-    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
-    mov RDI, 104
-    call std_memory_malloc
-    push RAX; save new obj
-    mov RBX, QWORD [RSP]
-    mov RAX, 0
-    mov QWORD [RBX+0], RAX
-    mov QWORD [RBX+8], RAX
-    mov QWORD [RBX+16], RAX
-    mov QWORD [RBX+24], RAX
-    mov QWORD [RBX+32], RAX
-    mov QWORD [RBX+40], RAX
-    mov QWORD [RBX+48], RAX
-    mov QWORD [RBX+56], RAX
-    mov QWORD [RBX+64], RAX
-    mov QWORD [RBX+72], RAX
-    mov QWORD [RBX+80], RAX
-    mov QWORD [RBX+88], RAX
-    mov QWORD [RBX+96], RAX
-    mov RBX, QWORD [RSP]
-    add RSP, 8; drop new obj
-    mov QWORD [rbp-72], RBX
-; 设置变量l
-    mov RBX, QWORD [RBP-72]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [RBX+0], RAX
-    mov RAX, QWORD [rbp-64+8]
-    mov QWORD [RBX+8], RAX
-    mov RAX, QWORD [rbp-64+16]
-    mov QWORD [RBX+16], RAX
-; 设置变量l.text
-    mov RBX, QWORD [RBP-72]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov QWORD[RBX+32], 1
-; 设置变量l.Line
-    mov RBX, QWORD [RBP-72]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov QWORD[RBX+40], 1
-; 设置变量l.Col
-    mov RBX, QWORD [RBP-72]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov QWORD[RBX+88], 1
-; 设置变量l.pfLine
-    mov RBX, QWORD [RBP-72]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov QWORD[RBX+80], 1
-; 设置变量l.pfCol
-    mov RBX, QWORD [RBP-72]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov QWORD[RBX+24], 0
-; 设置变量l.Pos
-    mov RBX, QWORD [RBP-72]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov QWORD[RBX+72], 0
-; 设置变量l.pfPos
-    mov RBX, QWORD [RBP-72]
-    test RBX, RBX
-    je _panic_nil_deref
-    sub rsp, 16; register args buffer
-    mov RAX, QWORD[rel __global_selfhost_lexer_copy_PREFETCH_CAP]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_newRingBuffer
-    mov QWORD[RBX+96], RAX
-; 设置变量l.pfCache
-    mov RBX, QWORD [RBP-72]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov QWORD QWORD[RBX+48], 0
-    mov QWORD [RBX+48+8], 0
-    mov QWORD [RBX+48+16], 0
-; 设置变量l.File
-    mov RAX, QWORD[rbp-72]
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_newLexer
-    func_end_selfhost_lexer_copy_newLexer:
-    add rsp, 120; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_numberBase progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_numberBase
-; ==============================
-; Function: selfhost_lexer_copy_numberBase
-selfhost_lexer_copy_numberBase:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 120; 分配局部变量空间(120字节, 含对齐)
-    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
-    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
-    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
-    mov QWORD [rbp-72], RCX; 保存参数1到栈
-    mov RAX, QWORD[rbp-72]
-    mov RBX, 1
-    add RAX, RBX
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RDI, QWORD [rbp-64]
-    mov RSI, QWORD [rbp-64+8]
-    mov RDX, QWORD [rbp-64+16]
-    call __string_len
-    mov RCX, RAX; len/cap 结果
-; right operand
-    cmp R12, RCX
-    jl end_if_32
-    if_32:
-    mov RAX, 0
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_numberBase
-    end_if_32:
-    mov RAX, QWORD[rbp-72]
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf7802780
-    add RAX, QWORD [rbp-64+8]
-    idx_norm_ok_1f4bf7802780:
-    test RAX, RAX
-    js idx_oob_1f4bf7802870
-    cmp QWORD [rbp-64+8], RAX
-    jg idx_ok_1f4bf7802870
-    idx_oob_1f4bf7802870:
-    push RAX
-    call _panic_index_oob
-    idx_ok_1f4bf7802870:
-    mov RBX, QWORD [rbp-64]
-    imul RAX, 1
-    add RBX, RAX
-    movzx RAX, BYTE [RBX]
-; left operand
-    cmp RAX, 48
-    je end_if_33
-    if_33:
-    mov RAX, 0
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_numberBase
-    end_if_33:
-    mov RAX, QWORD[rbp-72]
-    mov RBX, 1
-    add RAX, RBX
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf7802f00
-    add RAX, QWORD [rbp-64+8]
-    idx_norm_ok_1f4bf7802f00:
-    test RAX, RAX
-    js idx_oob_1f4bf78030e0
-    cmp QWORD [rbp-64+8], RAX
-    jg idx_ok_1f4bf78030e0
-    idx_oob_1f4bf78030e0:
-    push RAX
-    call _panic_index_oob
-    idx_ok_1f4bf78030e0:
-    mov RBX, QWORD [rbp-64]
-    imul RAX, 1
-    add RBX, RAX
-    movzx RAX, BYTE [RBX]
-    mov BYTE[rbp-73], al
-; 设置变量c
-    movzx RAX, BYTE[rbp-73]
-; left operand
-    cmp RAX, 120
-    je if_34
-    movzx RAX, BYTE[rbp-73]
-; left operand
-    cmp RAX, 88
-    je if_34
-    jne end_if_34
-    if_34:
-    mov RAX, 16
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_numberBase
-    end_if_34:
-    movzx RAX, BYTE[rbp-73]
-; left operand
-    cmp RAX, 98
-    je if_35
-    movzx RAX, BYTE[rbp-73]
-; left operand
-    cmp RAX, 66
-    je if_35
-    jne end_if_35
-    if_35:
-    mov RAX, 2
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_numberBase
-    end_if_35:
-    movzx RAX, BYTE[rbp-73]
-; left operand
-    cmp RAX, 111
-    je if_36
-    movzx RAX, BYTE[rbp-73]
-; left operand
-    cmp RAX, 79
-    je if_36
-    jne end_if_36
-    if_36:
-    mov RAX, 8
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_numberBase
-    end_if_36:
-    mov RAX, 0
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_numberBase
-    func_end_selfhost_lexer_copy_numberBase:
-    add rsp, 120; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_Lexer_prefetch progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_Lexer_prefetch
-; ==============================
-; Function: selfhost_lexer_copy_Lexer_prefetch
-selfhost_lexer_copy_Lexer_prefetch:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 152; 分配局部变量空间(152字节, 含对齐)
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov RBX, QWORD[rbp+-48]
-    mov RCX, QWORD[rbp+-48] ; copySlots base
-    mov RAX, QWORD [RCX]
-    mov QWORD [rbp-72+0], RAX
-    mov RAX, QWORD [RCX+8]
-    mov QWORD [rbp-72+8], RAX
-    mov RAX, QWORD [RCX+16]
-    mov QWORD [rbp-72+16], RAX
-; 设置变量text
-    mov RDI, QWORD [rbp-72]
-    mov RSI, QWORD [rbp-72+8]
-    mov RDX, QWORD [rbp-72+16]
-    call __string_len
-    mov QWORD[rbp-80], RAX
-; 设置变量plen
-
-
-
-
-    for_5: ; for循环开始
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+72]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rbp-80]
-; right operand
-    cmp R12, RCX
-    jge for_5_end
-    for_and_mid_1:
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+72]
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf78113b0
-    add RAX, QWORD [rbp-72+8]
-    idx_norm_ok_1f4bf78113b0:
-    test RAX, RAX
-    js idx_oob_1f4bf78114a0
-    cmp QWORD [rbp-72+8], RAX
-    jg idx_ok_1f4bf78114a0
-    idx_oob_1f4bf78114a0:
-    push RAX
-    call _panic_index_oob
-    idx_ok_1f4bf78114a0:
-    mov RBX, QWORD [rbp-72]
-    imul RAX, 1
-    add RBX, RAX
-    movzx RAX, BYTE [RBX]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call std_strings_isSpaceByte
-; condition
-    test RAX, RAX
-    jz for_5_end
-    for_5_body:
-
-
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+72]
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf7811860
-    add RAX, QWORD [rbp-72+8]
-    idx_norm_ok_1f4bf7811860:
-    test RAX, RAX
-    js idx_oob_1f4bf7811950
-    cmp QWORD [rbp-72+8], RAX
-    jg idx_ok_1f4bf7811950
-    idx_oob_1f4bf7811950:
-    push RAX
-    call _panic_index_oob
-    idx_ok_1f4bf7811950:
-    mov RBX, QWORD [rbp-72]
-    imul RAX, 1
-    add RBX, RAX
-    movzx RAX, BYTE [RBX]
-; left operand
-    cmp RAX, 10
-    jne else_if_37
-    if_37:
-    mov RBX, QWORD[rbp+-48]
-; expression statement
-    mov RBX, QWORD[rbp+-48]
-    mov QWORD[RBX+80], 1
-; 设置变量self.pfCol
-    jmp end_if_37
-    else_if_37:
-    mov RBX, QWORD[rbp+-48]
-; expression statement
-    end_if_37:
-    mov RBX, QWORD[rbp+-48]
-; expression statement
-    for_5_continue:
-
-
-    jmp for_5; for循环
-    for_5_end: ; for循环结束
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+72]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rbp-80]
-; right operand
-    cmp R12, RCX
-    jl end_if_38
-    if_38:
-    mov RDI, 104
-    call std_memory_malloc
-    push RAX; save new obj
-    mov RBX, QWORD [RSP]
-    mov RAX, 0
-    mov QWORD [RBX+0], RAX
-    mov QWORD [RBX+8], RAX
-    mov QWORD [RBX+16], RAX
-    mov QWORD [RBX+24], RAX
-    mov QWORD [RBX+32], RAX
-    mov QWORD [RBX+40], RAX
-    mov QWORD [RBX+48], RAX
-    mov QWORD [RBX+56], RAX
-    mov QWORD [RBX+64], RAX
-    mov QWORD [RBX+72], RAX
-    mov QWORD [RBX+80], RAX
-    mov QWORD [RBX+88], RAX
-    mov QWORD [RBX+96], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rel __global_selfhost_lexer_copy_NONE]
-    mov QWORD [RBX+0], RAX
-    mov RBX, QWORD [RSP]
-    mov QWORD [RBX+24], 0
-    mov QWORD [RBX+24+8], 0
-    mov QWORD [RBX+24+16], 0
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+72]
-    mov QWORD [RBX+56], RAX
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+72]
-    mov QWORD [RBX+64], RAX
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+88]
-    mov QWORD [RBX+72], RAX
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+80]
-    mov QWORD [RBX+80], RAX
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+88]
-    mov QWORD [RBX+88], RAX
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+80]
-    mov QWORD [RBX+96], RAX
-    mov RBX, QWORD [RSP]
-    add RSP, 8; drop new obj
-    mov QWORD [rbp-88], RBX
-; 设置变量tok
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+96]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RAX, QWORD[rbp-88]
-    mov QWORD [rsp+8], RAX
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数1
-    add rsp, 16; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_RingBuffer_write
-    mov RAX, QWORD[rbp-88]
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_Lexer_prefetch
-    end_if_38:
-    sub rsp, 16; register args buffer
-    mov RAX, QWORD[rbp-48]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_Lexer_findDelimiter
-    mov QWORD[rbp-96], RAX
-; 设置变量delimiterStart
-    mov RAX, QWORD[rbp-96]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RBX, QWORD[rbp+-48]
-    mov RCX, QWORD [RBX+72]
-; right operand
-    cmp R12, RCX
-    jne end_if_39
-    if_39:
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD[rbp-48]
-    mov QWORD [rsp+0], RBX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_Lexer_handleDelimiter
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_Lexer_prefetch
-    end_if_39:
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+72]
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf78380f0
-    add RAX, QWORD [rbp-72+8]
-    idx_norm_ok_1f4bf78380f0:
-    test RAX, RAX
-    js idx_oob_1f4bf78381e0
-    cmp QWORD [rbp-72+8], RAX
-    jg idx_ok_1f4bf78381e0
-    idx_oob_1f4bf78381e0:
-    push RAX
-    call _panic_index_oob
-    idx_ok_1f4bf78381e0:
-    mov RBX, QWORD [rbp-72]
-    imul RAX, 1
-    add RBX, RAX
-    movzx RAX, BYTE [RBX]
-; left operand
-    cmp RAX, 48
-    jl end_if_40
-    and_mid_1:
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+72]
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf7838780
-    add RAX, QWORD [rbp-72+8]
-    idx_norm_ok_1f4bf7838780:
-    test RAX, RAX
-    js idx_oob_1f4bf7838870
-    cmp QWORD [rbp-72+8], RAX
-    jg idx_ok_1f4bf7838870
-    idx_oob_1f4bf7838870:
-    push RAX
-    call _panic_index_oob
-    idx_ok_1f4bf7838870:
-    mov RBX, QWORD [rbp-72]
-    imul RAX, 1
-    add RBX, RAX
-    movzx RAX, BYTE [RBX]
-; left operand
-    cmp RAX, 57
-    jg end_if_40
-    if_40:
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD[rbp-48]
-    mov QWORD [rsp+0], RBX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_Lexer_handleNumber
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_Lexer_prefetch
-    end_if_40:
-    mov RDI, 104
-    call std_memory_malloc
-    push RAX; save new obj
-    mov RBX, QWORD [RSP]
-    mov RAX, 0
-    mov QWORD [RBX+0], RAX
-    mov QWORD [RBX+8], RAX
-    mov QWORD [RBX+16], RAX
-    mov QWORD [RBX+24], RAX
-    mov QWORD [RBX+32], RAX
-    mov QWORD [RBX+40], RAX
-    mov QWORD [RBX+48], RAX
-    mov QWORD [RBX+56], RAX
-    mov QWORD [RBX+64], RAX
-    mov QWORD [RBX+72], RAX
-    mov QWORD [RBX+80], RAX
-    mov QWORD [RBX+88], RAX
-    mov QWORD [RBX+96], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rel __global_selfhost_lexer_copy_NAME]
-    mov QWORD [RBX+0], RAX
-    mov RBX, QWORD [RSP]
-    sub RSP, 40
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [RSP+32], RAX; staging right
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+72]
-    mov QWORD [RSP+24], RAX; staging lo idx
-    mov RAX, [RSP+24]
-    imul RAX, 1
-    add RAX, [RSP+32]
-    mov QWORD [RSP], RAX; R.ptr
-    mov RAX, QWORD[rbp-96]
-    sub RAX, [RSP+24]; R.len = hi|len - lo
-    mov QWORD [RSP+8], RAX; R.len
-    mov RAX, QWORD [rbp-72+16]
-    sub RAX, [RSP+24]
-    mov QWORD [RSP+16], RAX; R.cap
-    mov RCX, [RSP]
-    mov RDX, [RSP+8]
-    mov RSI, [RSP+16]
-    add RSP, 40
-    mov QWORD [RBX+24], RCX
-    mov QWORD [RBX+24+8], RDX
-    mov QWORD [RBX+24+16], RSI
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+72]
-    mov QWORD [RBX+56], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-96]
-    mov QWORD [RBX+64], RAX
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+88]
-    mov QWORD [RBX+72], RAX
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+80]
-    mov QWORD [RBX+80], RAX
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+88]
-    mov QWORD [RBX+88], RAX
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp-96]
-    mov RSI, QWORD[rbp+-48]
-    mov RDX, QWORD [RSI+72]
-    sub RCX, RDX
-    mov RDX, QWORD[rbp+-48]
-    mov RAX, QWORD [RDX+80]
-    add RAX, RCX
-    mov QWORD [RBX+96], RAX
-    mov RBX, QWORD [RSP]
-    add RSP, 8; drop new obj
-    mov QWORD [rbp-104], RBX
-; 设置变量tok
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD[rbp-96]
-    mov RDX, QWORD[rbp+-48]
-    mov RCX, QWORD [RDX+72]
-    sub RAX, RCX
-    mov RDX, QWORD[rbp+-48]
-    mov RCX, QWORD [RDX+80]
-    mov QWORD[RBX+80], RCX
-    add QWORD[RBX+80], RAX
-; 设置变量self.pfCol
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD[rbp-96]
-    mov QWORD[RBX+72], RAX
-; 设置变量self.pfPos
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+96]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RAX, QWORD[rbp-104]
-    mov QWORD [rsp+8], RAX
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数1
-    add rsp, 16; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_RingBuffer_write
-    mov RAX, QWORD[rbp-104]
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_Lexer_prefetch
-    func_end_selfhost_lexer_copy_Lexer_prefetch:
-    add rsp, 152; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_Lexer_handleNumber progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_Lexer_handleNumber
-; ==============================
-; Function: selfhost_lexer_copy_Lexer_handleNumber
-selfhost_lexer_copy_Lexer_handleNumber:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 264; 分配局部变量空间(264字节, 含对齐)
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov RBX, QWORD[rbp+-48]
-    mov RCX, QWORD[rbp+-48] ; copySlots base
-    mov RAX, QWORD [RCX]
-    mov QWORD [rbp-72+0], RAX
-    mov RAX, QWORD [RCX+8]
-    mov QWORD [rbp-72+8], RAX
-    mov RAX, QWORD [RCX+16]
-    mov QWORD [rbp-72+16], RAX
-; 设置变量text
-    mov RDI, QWORD [rbp-72]
-    mov RSI, QWORD [rbp-72+8]
-    mov RDX, QWORD [rbp-72+16]
-    call __string_len
-    mov QWORD[rbp-80], RAX
-; 设置变量plen
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+72]
-    mov QWORD[rbp-88], RAX
-; 设置变量i
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+88]
-    mov QWORD[rbp-96], RAX
-; 设置变量startLine
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+80]
-    mov QWORD[rbp-104], RAX
-; 设置变量startCol
-    sub rsp, 32; register args buffer
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [rbp-72+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [rbp-72+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RAX, QWORD[rbp-88]
-    mov QWORD [rsp+24], RAX
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    mov RCX, QWORD [rsp+24]; 装载参数1
-    add rsp, 32; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_numberBase
-    mov QWORD[rbp-112], RAX
-; 设置变量base
-    mov RAX, QWORD[rbp-88]
-    mov QWORD[rbp-120], RAX
-; 设置变量start
-    mov RAX, QWORD[rbp-112]
-; left operand
-    cmp RAX, 0
-    je end_if_41
-    if_41:
-    mov RAX, QWORD[rbp-88]
-    mov RBX, 2
-    mov QWORD[rbp-120], RAX
-    add QWORD[rbp-120], RBX
-; 设置变量start
-    end_if_41:
-    mov RAX, QWORD[rbp-120]
-    mov QWORD[rbp-128], RAX
-; 设置变量e
-
-
-
-
-    for_6: ; for循环开始
-    mov RAX, QWORD[rbp-128]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rbp-80]
-; right operand
-    cmp R12, RCX
-    jge for_6_end
-    for_6_body:
-
-
-    mov RAX, QWORD[rbp-128]
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf78902d0
-    add RAX, QWORD [rbp-72+8]
-    idx_norm_ok_1f4bf78902d0:
-    test RAX, RAX
-    js idx_oob_1f4bf78903c0
-    cmp QWORD [rbp-72+8], RAX
-    jg idx_ok_1f4bf78903c0
-    idx_oob_1f4bf78903c0:
-    push RAX
-    call _panic_index_oob
-    idx_ok_1f4bf78903c0:
-    mov RBX, QWORD [rbp-72]
-    imul RAX, 1
-    add RBX, RAX
-    movzx RAX, BYTE [RBX]
-    mov BYTE[rbp-129], al
-; 设置变量c
-    mov BYTE[rbp-130], 0
-; 设置变量okc
-    sub rsp, 16; register args buffer
-    movzx RAX, BYTE[rbp-129]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RAX, QWORD[rbp-112]
-    mov QWORD [rsp+8], RAX
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数1
-    add rsp, 16; 释放寄存器参数 buffer
-    call std_strings_isIntDigit
-; ||-chain leaf
-    test RAX, RAX
-    jnz if_42
-    movzx RAX, BYTE[rbp-129]
-; left operand
-    cmp RAX, 95
-    je if_42
-    jne else_if_42
-    if_42:
-    mov BYTE[rbp-130], 1
-; 设置变量okc
-    jmp end_if_42
-    else_if_42:
-    mov RAX, QWORD[rbp-112]
-; left operand
-    cmp RAX, 0
-    jne end_if_43
-    if_43:
-    movzx RAX, BYTE[rbp-129]
-; switch target
-    mov RCX, 46
-; case value
-    mov R12, RAX; 保存switch目标到callee-save
-    cmp RAX, RCX
-    mov RAX, R12; 恢复switch目标
-    je case_switch_1_0
-    mov RCX, 101
-; case value
-    mov R12, RAX; 保存switch目标到callee-save
-    cmp RAX, RCX
-    mov RAX, R12; 恢复switch目标
-    je case_switch_1_0
-    mov RCX, 69
-; case value
-    mov R12, RAX; 保存switch目标到callee-save
-    cmp RAX, RCX
-    mov RAX, R12; 恢复switch目标
-    je case_switch_1_0
-    mov RCX, 43
-; case value
-    mov R12, RAX; 保存switch目标到callee-save
-    cmp RAX, RCX
-    mov RAX, R12; 恢复switch目标
-    je case_switch_1_1
-    mov RCX, 45
-; case value
-    mov R12, RAX; 保存switch目标到callee-save
-    cmp RAX, RCX
-    mov RAX, R12; 恢复switch目标
-    je case_switch_1_1
-    jmp case_switch_1_2
-    case_switch_1_0:
-    mov BYTE[rbp-130], 1
-; 设置变量okc
-    jmp switch_end_switch_1
-    case_switch_1_1:
-    mov RBX, QWORD[rbp-128]
-    mov RCX, 1
-    sub RBX, RCX
-    test RBX, RBX
-    jge idx_norm_ok_1f4bf78941e0
-    add RBX, QWORD [rbp-72+8]
-    idx_norm_ok_1f4bf78941e0:
-    test RBX, RBX
-    js idx_oob_1f4bf78943c0
-    cmp QWORD [rbp-72+8], RBX
-    jg idx_ok_1f4bf78943c0
-    idx_oob_1f4bf78943c0:
-    push RBX
-    call _panic_index_oob
-    idx_ok_1f4bf78943c0:
-    mov RCX, QWORD [rbp-72]
-    imul RBX, 1
-    add RCX, RBX
-    movzx RAX, BYTE [RCX]
-    mov RBX, 101
-    cmp RAX, RBX
-    sete al
-    movzx RAX, al
-    mov RCX, QWORD[rbp-128]
-    mov RDX, 1
-    sub RCX, RDX
-    test RCX, RCX
-    jge idx_norm_ok_1f4bf7894a50
-    add RCX, QWORD [rbp-72+8]
-    idx_norm_ok_1f4bf7894a50:
-    test RCX, RCX
-    js idx_oob_1f4bf7894c30
-    cmp QWORD [rbp-72+8], RCX
-    jg idx_ok_1f4bf7894c30
-    idx_oob_1f4bf7894c30:
-    push RCX
-    call _panic_index_oob
-    idx_ok_1f4bf7894c30:
-    mov RDX, QWORD [rbp-72]
-    imul RCX, 1
-    add RDX, RCX
-    movzx RBX, BYTE [RDX]
-    mov RCX, 69
-    cmp RBX, RCX
-    sete bl
-    movzx RBX, bl
-    or RAX, RBX
-    mov RDX, QWORD[rbp-128]
-    mov RBX, QWORD[rbp-120]
-    mov BYTE[rbp-130], dl
-    cmp BYTE[rbp-130], bl
-    setg al
-    mov BYTE[rbp-130], al
-    and BYTE[rbp-130], al
-; 设置变量okc
-    jmp switch_end_switch_1
-    case_switch_1_2:
-    mov BYTE[rbp-130], 0
-; 设置变量okc
-    jmp switch_end_switch_1
-    switch_end_switch_1:
-    end_if_43:
-    end_if_42:
-    movzx RAX, BYTE[rbp-130]
-    cmp RAX, 0
-    sete al
-    movzx RAX, al
-; condition
-    test RAX, RAX
-    jz end_if_44
-    if_44:
-    jmp for_6_end
-    end_if_44:
-    mov RAX, QWORD[rbp-128]
-    mov RBX, 1
-    mov QWORD[rbp-128], RAX
-    add QWORD[rbp-128], RBX
-; 设置变量e
-    for_6_continue:
-
-
-    jmp for_6; for循环
-    for_6_end: ; for循环结束
-    mov RAX, QWORD[rbp-128]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rbp-80]
-; right operand
-    cmp R12, RCX
-    jge end_if_45
-    if_45:
-    mov RAX, QWORD[rbp-128]
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf7895a40
-    add RAX, QWORD [rbp-72+8]
-    idx_norm_ok_1f4bf7895a40:
-    test RAX, RAX
-    js idx_oob_1f4bf7895b30
-    cmp QWORD [rbp-72+8], RAX
-    jg idx_ok_1f4bf7895b30
-    idx_oob_1f4bf7895b30:
-    push RAX
-    call _panic_index_oob
-    idx_ok_1f4bf7895b30:
-    mov RBX, QWORD [rbp-72]
-    imul RAX, 1
-    add RBX, RAX
-    movzx RAX, BYTE [RBX]
-    mov BYTE[rbp-131], al
-; 设置变量c
-    sub rsp, 16; register args buffer
-    movzx RAX, BYTE[rbp-131]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call std_strings_isAlpha
-; ||-chain leaf
-    test RAX, RAX
-    jnz if_46
-    sub rsp, 16; register args buffer
-    movzx RAX, BYTE[rbp-131]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call std_strings_isDigit
-; ||-chain leaf
-    test RAX, RAX
-    jnz if_46
-    movzx RAX, BYTE[rbp-131]
-; left operand
-    cmp RAX, 95
-    je if_46
-    movzx RAX, BYTE[rbp-131]
-; left operand
-    cmp RAX, 46
-    je if_46
-    jne end_if_46
-    if_46:
-    end_if_46:
-    end_if_45:
-    sub rsp, 8; align stack for stack args
-    push 0
-    push 0
-    push 0
-; 参数2
-    sub rsp, 48; register args buffer
-    sub RSP, 40
-    mov RBX, QWORD [rbp-72]
-    mov QWORD [RSP+32], RBX; staging right
-    mov RAX, QWORD[rbp-120]
-    mov QWORD [RSP+24], RAX; staging lo idx
-    mov RAX, [RSP+24]
-    imul RAX, 1
-    add RAX, [RSP+32]
-    mov QWORD [RSP], RAX; R.ptr
-    mov RAX, QWORD[rbp-128]
-    sub RAX, [RSP+24]; R.len = hi|len - lo
-    mov QWORD [RSP+8], RAX; R.len
-    mov RAX, QWORD [rbp-72+16]
-    sub RAX, [RSP+24]
-    mov QWORD [RSP+16], RAX; R.cap
-    mov RCX, [RSP]
-    mov RDX, [RSP+8]
-    mov RSI, [RSP+16]
-    add RSP, 40
-    mov QWORD [rsp+0], RCX
-    mov QWORD [rsp+0+8], RDX
-    mov QWORD [rsp+0+16], RSI
-; 参数0
-    mov QWORD [rsp+24], str_79
-    mov QWORD [rsp+24+8], 1
-    mov QWORD [rsp+24+16], 1
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    mov RCX, QWORD [rsp+24]; 装载参数1
-    mov R8, QWORD [rsp+32]; 装载参数1
-    mov R9, QWORD [rsp+40]; 装载参数1
-    add rsp, 48; 释放寄存器参数 buffer
-    lea R10, [rbp-256]; 大值返回槽地址
-    call std_strings_replaceAll
-    add rsp, 32; clean stack args
-    mov RAX, QWORD [RBP-256]
-    mov QWORD [rbp-155+0], RAX
-    mov RAX, QWORD [RBP-256+8]
-    mov QWORD [rbp-155+8], RAX
-    mov RAX, QWORD [RBP-256+16]
-    mov QWORD [rbp-155+16], RAX
-; 设置变量raw
-    mov RAX, QWORD[rbp-112]
-; left operand
-    cmp RAX, 0
-    je end_if_47
-    and_mid_2:
-    mov RDI, QWORD [rbp-155]
-    mov RSI, QWORD [rbp-155+8]
-    mov RDX, QWORD [rbp-155+16]
-    call __string_len
-    mov RAX, RAX; len/cap 结果
-; left operand
-    cmp RAX, 0
-    jne end_if_47
-    if_47:
-    mov RDI, 104
-    call std_memory_malloc
-    push RAX; save new obj
-    mov RBX, QWORD [RSP]
-    mov RAX, 0
-    mov QWORD [RBX+0], RAX
-    mov QWORD [RBX+8], RAX
-    mov QWORD [RBX+16], RAX
-    mov QWORD [RBX+24], RAX
-    mov QWORD [RBX+32], RAX
-    mov QWORD [RBX+40], RAX
-    mov QWORD [RBX+48], RAX
-    mov QWORD [RBX+56], RAX
-    mov QWORD [RBX+64], RAX
-    mov QWORD [RBX+72], RAX
-    mov QWORD [RBX+80], RAX
-    mov QWORD [RBX+88], RAX
-    mov QWORD [RBX+96], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rel __global_selfhost_lexer_copy_NAME]
-    mov QWORD [RBX+0], RAX
-    mov RBX, QWORD [RSP]
-    sub RSP, 40
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [RSP+32], RAX; staging right
-    mov RAX, QWORD[rbp-88]
-    mov QWORD [RSP+24], RAX; staging lo idx
-    mov RAX, [RSP+24]
-    imul RAX, 1
-    add RAX, [RSP+32]
-    mov QWORD [RSP], RAX; R.ptr
-    mov RAX, QWORD[rbp-88]
-    mov RCX, 2
-    add RAX, RCX
-    sub RAX, [RSP+24]; R.len = hi|len - lo
-    mov QWORD [RSP+8], RAX; R.len
-    mov RAX, QWORD [rbp-72+16]
-    sub RAX, [RSP+24]
-    mov QWORD [RSP+16], RAX; R.cap
-    mov RCX, [RSP]
-    mov RDX, [RSP+8]
-    mov RSI, [RSP+16]
-    add RSP, 40
-    mov QWORD [RBX+24], RCX
-    mov QWORD [RBX+24+8], RDX
-    mov QWORD [RBX+24+16], RSI
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-88]
-    mov QWORD [RBX+56], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-88]
-    mov RCX, 2
-    add RAX, RCX
-    mov QWORD [RBX+64], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-96]
-    mov QWORD [RBX+72], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-104]
-    mov QWORD [RBX+80], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-96]
-    mov QWORD [RBX+88], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-104]
-    mov RCX, 2
-    add RAX, RCX
-    mov QWORD [RBX+96], RAX
-    mov RBX, QWORD [RSP]
-    add RSP, 8; drop new obj
-    mov QWORD [rbp-163], RBX
-; 设置变量tok
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD[rbp-88]
-    mov RCX, 2
-    mov QWORD[RBX+72], RAX
-    add QWORD[RBX+72], RCX
-; 设置变量self.pfPos
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD[rbp-104]
-    mov RCX, 2
-    mov QWORD[RBX+80], RAX
-    add QWORD[RBX+80], RCX
-; 设置变量self.pfCol
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+96]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RAX, QWORD[rbp-163]
-    mov QWORD [rsp+8], RAX
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数1
-    add rsp, 16; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_RingBuffer_write
-    mov RAX, QWORD[rbp-163]
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_Lexer_handleNumber
-    end_if_47:
-    mov DWORD[rbp-171], 0; 64bit low
-    mov DWORD[rbp-167], 0; 64bit high
-; 设置变量num
-    mov BYTE[rbp-172], 0
-; 设置变量ok
-    mov RAX, QWORD[rbp-112]
-; left operand
-    cmp RAX, 0
-    je else_if_48
-    if_48:
-    mov QWORD[rbp-180], 0
-; 设置变量v
-    sub rsp, 32; register args buffer
-    mov RAX, QWORD [rbp-155]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [rbp-155+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [rbp-155+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RAX, QWORD[rbp-112]
-    mov QWORD [rsp+24], RAX
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    mov RCX, QWORD [rsp+24]; 装载参数1
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_strings_parseUint
-; multi-return call
-    mov QWORD [rbp-196], RAX; multi-return: __mvt1_0
-    mov QWORD [rbp-188], RDX; multi-return: __mvt1_1
-    mov RAX, QWORD[rbp-196]
-    mov QWORD[rbp-180], RAX
-; 设置变量v
-    movzx RAX, BYTE[rbp-188]
-    mov BYTE[rbp-172], al
-; 设置变量ok
-    movzx RAX, BYTE[rbp-172]
-; condition
-    test RAX, RAX
-    jz end_if_49
-    if_49:
-    mov RAX, QWORD[rbp-180]
-    cvtsi2sd XMM0, RAX; int -> f64
-    movq RAX, XMM0
-    mov QWORD[rbp-171], RAX
-; 设置变量num
-    end_if_49:
-    jmp end_if_48
-    else_if_48:
-    sub rsp, 32; register args buffer
-    mov RAX, QWORD [rbp-155]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [rbp-155+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [rbp-155+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_strings_parseFloat
-; multi-return call
-    mov QWORD [rbp-212], RAX; multi-return: __mvt2_0
-    mov QWORD [rbp-204], RDX; multi-return: __mvt2_1
-    mov RAX, QWORD[rbp-212]
-    mov QWORD[rbp-171], RAX
-; 设置变量num
-    movzx RAX, BYTE[rbp-204]
-    mov BYTE[rbp-172], al
-; 设置变量ok
-    end_if_48:
-    movzx RAX, BYTE[rbp-172]
-    cmp RAX, 0
-    sete al
-    movzx RAX, al
-; condition
-    test RAX, RAX
-    jz end_if_50
-    if_50:
-    end_if_50:
-    mov RDI, 104
-    call std_memory_malloc
-    push RAX; save new obj
-    mov RBX, QWORD [RSP]
-    mov RAX, 0
-    mov QWORD [RBX+0], RAX
-    mov QWORD [RBX+8], RAX
-    mov QWORD [RBX+16], RAX
-    mov QWORD [RBX+24], RAX
-    mov QWORD [RBX+32], RAX
-    mov QWORD [RBX+40], RAX
-    mov QWORD [RBX+48], RAX
-    mov QWORD [RBX+56], RAX
-    mov QWORD [RBX+64], RAX
-    mov QWORD [RBX+72], RAX
-    mov QWORD [RBX+80], RAX
-    mov QWORD [RBX+88], RAX
-    mov QWORD [RBX+96], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rel __global_selfhost_lexer_copy_NUMBER]
-    mov QWORD [RBX+0], RAX
-    mov RBX, QWORD [RSP]
-    sub RSP, 40
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [RSP+32], RAX; staging right
-    mov RAX, QWORD[rbp-88]
-    mov QWORD [RSP+24], RAX; staging lo idx
-    mov RAX, [RSP+24]
-    imul RAX, 1
-    add RAX, [RSP+32]
-    mov QWORD [RSP], RAX; R.ptr
-    mov RAX, QWORD[rbp-128]
-    sub RAX, [RSP+24]; R.len = hi|len - lo
-    mov QWORD [RSP+8], RAX; R.len
-    mov RAX, QWORD [rbp-72+16]
-    sub RAX, [RSP+24]
-    mov QWORD [RSP+16], RAX; R.cap
-    mov RCX, [RSP]
-    mov RDX, [RSP+8]
-    mov RSI, [RSP+16]
-    add RSP, 40
-    mov QWORD [RBX+24], RCX
-    mov QWORD [RBX+24+8], RDX
-    mov QWORD [RBX+24+16], RSI
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-171]
-    mov QWORD [RBX+48], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-88]
-    mov QWORD [RBX+56], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-128]
-    mov QWORD [RBX+64], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-96]
-    mov QWORD [RBX+72], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-104]
-    mov QWORD [RBX+80], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-96]
-    mov QWORD [RBX+88], RAX
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp-128]
-    mov RDX, QWORD[rbp-88]
-    sub RCX, RDX
-    mov RAX, QWORD[rbp-104]
-    add RAX, RCX
-    mov QWORD [RBX+96], RAX
-    mov RBX, QWORD [RSP]
-    add RSP, 8; drop new obj
-    mov QWORD [rbp-220], RBX
-; 设置变量tok
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD[rbp-128]
-    mov QWORD[RBX+72], RAX
-; 设置变量self.pfPos
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD[rbp-128]
-    mov RDX, QWORD[rbp-88]
-    sub RAX, RDX
-    mov RDX, QWORD[rbp-104]
-    mov QWORD[RBX+80], RDX
-    add QWORD[RBX+80], RAX
-; 设置变量self.pfCol
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+96]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RAX, QWORD[rbp-220]
-    mov QWORD [rsp+8], RAX
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数1
-    add rsp, 16; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_RingBuffer_write
-    mov RAX, QWORD[rbp-220]
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_Lexer_handleNumber
-    func_end_selfhost_lexer_copy_Lexer_handleNumber:
-    add rsp, 264; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_Lexer_handleString progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_Lexer_handleString
-; ==============================
-; Function: selfhost_lexer_copy_Lexer_handleString
-selfhost_lexer_copy_Lexer_handleString:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 184; 分配局部变量空间(184字节, 含对齐)
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov BYTE [rbp-56], SIL; 保存参数1到栈
-    mov RBX, QWORD[rbp+-48]
-    mov RCX, QWORD[rbp+-48] ; copySlots base
-    mov RAX, QWORD [RCX]
-    mov QWORD [rbp-80+0], RAX
-    mov RAX, QWORD [RCX+8]
-    mov QWORD [rbp-80+8], RAX
-    mov RAX, QWORD [RCX+16]
-    mov QWORD [rbp-80+16], RAX
-; 设置变量text
-    mov RDI, QWORD [rbp-80]
-    mov RSI, QWORD [rbp-80+8]
-    mov RDX, QWORD [rbp-80+16]
-    call __string_len
-    mov QWORD[rbp-88], RAX
-; 设置变量plen
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+72]
-    mov QWORD[rbp-96], RAX
-; 设置变量startPos
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+88]
-    mov QWORD[rbp-104], RAX
-; 设置变量startLine
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+80]
-    mov QWORD[rbp-112], RAX
-; 设置变量startCol
-    mov RBX, QWORD[rbp+-48]
-; expression statement
-    mov RBX, QWORD[rbp+-48]
-; expression statement
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+72]
-    mov QWORD[rbp-120], RAX
-; 设置变量i
-
-
-
-
-    for_7: ; for循环开始
-    mov RAX, QWORD[rbp-120]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rbp-88]
-; right operand
-    cmp R12, RCX
-    jge for_7_end
-    for_7_body:
-
-
-    mov RAX, QWORD[rbp-120]
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf78ae960
-    add RAX, QWORD [rbp-80+8]
-    idx_norm_ok_1f4bf78ae960:
-    test RAX, RAX
-    js idx_oob_1f4bf78aea50
-    cmp QWORD [rbp-80+8], RAX
-    jg idx_ok_1f4bf78aea50
-    idx_oob_1f4bf78aea50:
-    push RAX
-    call _panic_index_oob
-    idx_ok_1f4bf78aea50:
-    mov RBX, QWORD [rbp-80]
-    imul RAX, 1
-    add RBX, RAX
-    movzx RAX, BYTE [RBX]
-    mov BYTE[rbp-121], al
-; 设置变量c
-    movzx RAX, BYTE[rbp-121]
-; left operand
-    cmp RAX, 10
-    jne end_if_51
-    if_51:
-    movzx RAX, BYTE[rbp-56]
-; left operand
-    cmp RAX, 96
-    je end_if_52
-    if_52:
-    sub rsp, 32; register args buffer
-    mov QWORD [rsp+0], str_80
-    mov QWORD [rsp+0+8], 15
-    mov QWORD [rsp+0+16], 15
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_builtin_panic
-    end_if_52:
-    mov RBX, QWORD[rbp-120]
-    mov RAX, 1
-    mov QWORD[rbp-120], RBX
-    add QWORD[rbp-120], RAX
-; 设置变量i
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD[rbp-120]
-    mov QWORD[RBX+72], RAX
-; 设置变量self.pfPos
-    mov RBX, QWORD[rbp+-48]
-; expression statement
-    mov RBX, QWORD[rbp+-48]
-    mov QWORD[RBX+80], 1
-; 设置变量self.pfCol
-    jmp for_7_continue
-    end_if_51:
-    movzx RAX, BYTE[rbp-121]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    movzx RCX, BYTE[rbp-56]
-; right operand
-    cmp R12, RCX
-    jne end_if_53
-    if_53:
-    mov RDI, 104
-    call std_memory_malloc
-    push RAX; save new obj
-    mov RBX, QWORD [RSP]
-    mov RAX, 0
-    mov QWORD [RBX+0], RAX
-    mov QWORD [RBX+8], RAX
-    mov QWORD [RBX+16], RAX
-    mov QWORD [RBX+24], RAX
-    mov QWORD [RBX+32], RAX
-    mov QWORD [RBX+40], RAX
-    mov QWORD [RBX+48], RAX
-    mov QWORD [RBX+56], RAX
-    mov QWORD [RBX+64], RAX
-    mov QWORD [RBX+72], RAX
-    mov QWORD [RBX+80], RAX
-    mov QWORD [RBX+88], RAX
-    mov QWORD [RBX+96], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rel __global_selfhost_lexer_copy_STRING]
-    mov QWORD [RBX+0], RAX
-    mov RBX, QWORD [RSP]
-    sub RSP, 40
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [RSP+32], RAX; staging right
-    mov RAX, QWORD[rbp-96]
-    mov QWORD [RSP+24], RAX; staging lo idx
-    mov RAX, [RSP+24]
-    imul RAX, 1
-    add RAX, [RSP+32]
-    mov QWORD [RSP], RAX; R.ptr
-    mov RAX, QWORD[rbp-120]
-    mov RCX, 1
-    add RAX, RCX
-    sub RAX, [RSP+24]; R.len = hi|len - lo
-    mov QWORD [RSP+8], RAX; R.len
-    mov RAX, QWORD [rbp-80+16]
-    sub RAX, [RSP+24]
-    mov QWORD [RSP+16], RAX; R.cap
-    mov RCX, [RSP]
-    mov RDX, [RSP+8]
-    mov RSI, [RSP+16]
-    add RSP, 40
-    mov QWORD [RBX+24], RCX
-    mov QWORD [RBX+24+8], RDX
-    mov QWORD [RBX+24+16], RSI
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-96]
-    mov QWORD [RBX+56], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-120]
-    mov RCX, 1
-    add RAX, RCX
-    mov QWORD [RBX+64], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-104]
-    mov QWORD [RBX+72], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-112]
-    mov QWORD [RBX+80], RAX
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+88]
-    mov QWORD [RBX+88], RAX
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+80]
-    mov RCX, 1
-    add RAX, RCX
-    mov QWORD [RBX+96], RAX
-    mov RBX, QWORD [RSP]
-    add RSP, 8; drop new obj
-    mov QWORD [rbp-129], RBX
-; 设置变量tok
-    mov RAX, QWORD[rbp-120]
-    mov RBX, 1
-    mov QWORD[rbp-120], RAX
-    add QWORD[rbp-120], RBX
-; 设置变量i
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD[rbp-120]
-    mov QWORD[RBX+72], RAX
-; 设置变量self.pfPos
-    mov RBX, QWORD[rbp+-48]
-; expression statement
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+96]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RAX, QWORD[rbp-129]
-    mov QWORD [rsp+8], RAX
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数1
-    add rsp, 16; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_RingBuffer_write
-    mov RAX, QWORD[rbp-129]
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_Lexer_handleString
-    end_if_53:
-    mov RAX, QWORD[rbp-120]
-    mov RBX, 1
-    mov QWORD[rbp-120], RAX
-    add QWORD[rbp-120], RBX
-; 设置变量i
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD[rbp-120]
-    mov QWORD[RBX+72], RAX
-; 设置变量self.pfPos
-    mov RBX, QWORD[rbp+-48]
-; expression statement
-    for_7_continue:
-
-
-    jmp for_7; for循环
-    for_7_end: ; for循环结束
-    sub rsp, 32; register args buffer
-    mov QWORD [rsp+0], str_80
-    mov QWORD [rsp+0+8], 15
-    mov QWORD [rsp+0+16], 15
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_builtin_panic
-    func_end_selfhost_lexer_copy_Lexer_handleString:
-    add rsp, 184; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_Lexer_handleDelimiter progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_Lexer_handleDelimiter
-; ==============================
-; Function: selfhost_lexer_copy_Lexer_handleDelimiter
-selfhost_lexer_copy_Lexer_handleDelimiter:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 168; 分配局部变量空间(168字节, 含对齐)
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov RBX, QWORD[rbp+-48]
-    mov RCX, QWORD[rbp+-48] ; copySlots base
-    mov RAX, QWORD [RCX]
-    mov QWORD [rbp-72+0], RAX
-    mov RAX, QWORD [RCX+8]
-    mov QWORD [rbp-72+8], RAX
-    mov RAX, QWORD [RCX+16]
-    mov QWORD [rbp-72+16], RAX
-; 设置变量text
-    mov RDI, QWORD [rbp-72]
-    mov RSI, QWORD [rbp-72+8]
-    mov RDX, QWORD [rbp-72+16]
-    call __string_len
-    mov QWORD[rbp-80], RAX
-; 设置变量plen
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+72]
-    mov RBX, 1
-    mov QWORD[rbp-88], RAX
-    add QWORD[rbp-88], RBX
-; 设置变量j
-
-
-
-
-    for_8: ; for循环开始
-    mov RAX, QWORD[rbp-88]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rbp-80]
-; right operand
-    cmp R12, RCX
-    jg for_8_end
-    for_and_mid_2:
-    sub rsp, 32; register args buffer
-    sub RSP, 40
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [RSP+32], RAX; staging right
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+72]
-    mov QWORD [RSP+24], RAX; staging lo idx
-    mov RAX, [RSP+24]
-    imul RAX, 1
-    add RAX, [RSP+32]
-    mov QWORD [RSP], RAX; R.ptr
-    mov RAX, QWORD[rbp-88]
-    sub RAX, [RSP+24]; R.len = hi|len - lo
-    mov QWORD [RSP+8], RAX; R.len
-    mov RAX, QWORD [rbp-72+16]
-    sub RAX, [RSP+24]
-    mov QWORD [RSP+16], RAX; R.cap
-    mov RBX, [RSP]
-    mov RCX, [RSP+8]
-    mov RDX, [RSP+16]
-    add RSP, 40
-    mov QWORD [rsp+0], RBX
-    mov QWORD [rsp+0+8], RCX
-    mov QWORD [rsp+0+16], RDX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_isDelimiter
-; condition
-    test RAX, RAX
-    jz for_8_end
-    for_8_body:
-
-
-    mov RAX, QWORD[rbp-88]
-    mov RBX, 1
-    mov QWORD[rbp-88], RAX
-    add QWORD[rbp-88], RBX
-; 设置变量j
-    for_8_continue:
-
-
-    jmp for_8; for循环
-    for_8_end: ; for循环结束
-    mov RAX, QWORD[rbp-88]
-    mov RBX, 1
-    mov QWORD[rbp-88], RAX
-    sub QWORD[rbp-88], RBX
-; 设置变量j
-    mov RAX, QWORD[rbp-88]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RBX, QWORD[rbp+-48]
-    mov RCX, QWORD [RBX+72]
-; right operand
-    cmp R12, RCX
-    jg end_if_54
-    if_54:
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+72]
-    mov RBX, 1
-    mov QWORD[rbp-88], RAX
-    add QWORD[rbp-88], RBX
-; 设置变量j
-    end_if_54:
-    sub RSP, 40
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [RSP+32], RAX; staging right
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+72]
-    mov QWORD [RSP+24], RAX; staging lo idx
-    mov RAX, [RSP+24]
-    imul RAX, 1
-    add RAX, [RSP+32]
-    mov QWORD [RSP], RAX; R.ptr
-    mov RAX, QWORD[rbp-88]
-    sub RAX, [RSP+24]; R.len = hi|len - lo
-    mov QWORD [RSP+8], RAX; R.len
-    mov RAX, QWORD [rbp-72+16]
-    sub RAX, [RSP+24]
-    mov QWORD [RSP+16], RAX; R.cap
-    mov RBX, [RSP]
-    mov RCX, [RSP+8]
-    mov RDX, [RSP+16]
-    add RSP, 40
-    mov QWORD [rbp-112], RBX
-    mov QWORD [rbp-112+8], RCX
-    mov QWORD [rbp-112+16], RDX
-; 设置变量tokText
-    sub rsp, 56; switch target spill
-    mov RAX, QWORD [rbp-112]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [rbp-112+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [rbp-112+16]
-    mov QWORD [rsp+0+16], RAX
-; switch target
-    mov QWORD [rsp+32], str_52
-    mov QWORD [rsp+32+8], 2
-    mov QWORD [rsp+32+16], 2
-; switch case value
-    mov RDI, QWORD [rsp+0]
-    mov RSI, QWORD [rsp+8]
-    mov RDX, QWORD [rsp+16]
-    mov RCX, QWORD [rsp+32]
-    mov R8, QWORD [rsp+40]
-    mov R9, QWORD [rsp+48]
-    call std_strings_eq
-    cmp RAX, 0
-    jne case_switch_2_0
-    mov QWORD [rsp+32], str_51
-    mov QWORD [rsp+32+8], 2
-    mov QWORD [rsp+32+16], 2
-; switch case value
-    mov RDI, QWORD [rsp+0]
-    mov RSI, QWORD [rsp+8]
-    mov RDX, QWORD [rsp+16]
-    mov RCX, QWORD [rsp+32]
-    mov R8, QWORD [rsp+40]
-    mov R9, QWORD [rsp+48]
-    call std_strings_eq
-    cmp RAX, 0
-    jne case_switch_2_0
-    mov QWORD [rsp+32], str_31
-    mov QWORD [rsp+32+8], 1
-    mov QWORD [rsp+32+16], 1
-; switch case value
-    mov RDI, QWORD [rsp+0]
-    mov RSI, QWORD [rsp+8]
-    mov RDX, QWORD [rsp+16]
-    mov RCX, QWORD [rsp+32]
-    mov R8, QWORD [rsp+40]
-    mov R9, QWORD [rsp+48]
-    call std_strings_eq
-    cmp RAX, 0
-    jne case_switch_2_1
-    mov QWORD [rsp+32], str_37
-    mov QWORD [rsp+32+8], 1
-    mov QWORD [rsp+32+16], 1
-; switch case value
-    mov RDI, QWORD [rsp+0]
-    mov RSI, QWORD [rsp+8]
-    mov RDX, QWORD [rsp+16]
-    mov RCX, QWORD [rsp+32]
-    mov R8, QWORD [rsp+40]
-    mov R9, QWORD [rsp+48]
-    call std_strings_eq
-    cmp RAX, 0
-    jne case_switch_2_1
-    mov QWORD [rsp+32], str_71
-    mov QWORD [rsp+32+8], 1
-    mov QWORD [rsp+32+16], 1
-; switch case value
-    mov RDI, QWORD [rsp+0]
-    mov RSI, QWORD [rsp+8]
-    mov RDX, QWORD [rsp+16]
-    mov RCX, QWORD [rsp+32]
-    mov R8, QWORD [rsp+40]
-    mov R9, QWORD [rsp+48]
-    call std_strings_eq
-    cmp RAX, 0
-    jne case_switch_2_1
-    jmp case_switch_2_2
-    add rsp, 56
-    case_switch_2_0:
-    sub rsp, 32; register args buffer
-    mov RAX, QWORD[rbp-48]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RAX, QWORD [rbp-112]
-    mov QWORD [rsp+8+0], RAX
-    mov RAX, QWORD [rbp-112+8]
-    mov QWORD [rsp+8+8], RAX
-    mov RAX, QWORD [rbp-112+16]
-    mov QWORD [rsp+8+16], RAX
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数1
-    mov RDX, QWORD [rsp+16]; 装载参数1
-    mov RCX, QWORD [rsp+24]; 装载参数1
-    add rsp, 32; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_Lexer_handleComment
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD[rbp-48]
-    mov QWORD [rsp+0], RBX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_Lexer_prefetch
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_Lexer_handleDelimiter
-    jmp switch_end_switch_2
-    case_switch_2_1:
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD[rbp-48]
-    mov QWORD [rsp+0], RBX
-; 参数0
-    mov RBX, QWORD [rbp-112]
-    movzx RAX, BYTE [RBX]
-    mov QWORD [rsp+8], RAX
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数1
-    add rsp, 16; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_Lexer_handleString
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_Lexer_handleDelimiter
-    jmp switch_end_switch_2
-    case_switch_2_2:
-    mov RDI, 104
-    call std_memory_malloc
-    push RAX; save new obj
-    mov RBX, QWORD [RSP]
-    mov RAX, 0
-    mov QWORD [RBX+0], RAX
-    mov QWORD [RBX+8], RAX
-    mov QWORD [RBX+16], RAX
-    mov QWORD [RBX+24], RAX
-    mov QWORD [RBX+32], RAX
-    mov QWORD [RBX+40], RAX
-    mov QWORD [RBX+48], RAX
-    mov QWORD [RBX+56], RAX
-    mov QWORD [RBX+64], RAX
-    mov QWORD [RBX+72], RAX
-    mov QWORD [RBX+80], RAX
-    mov QWORD [RBX+88], RAX
-    mov QWORD [RBX+96], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rel __global_selfhost_lexer_copy_DELIMITER]
-    mov QWORD [RBX+0], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD [rbp-112]
-    mov QWORD [RBX+24+0], RAX
-    mov RAX, QWORD [rbp-112+8]
-    mov QWORD [RBX+24+8], RAX
-    mov RAX, QWORD [rbp-112+16]
-    mov QWORD [RBX+24+16], RAX
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+72]
-    mov QWORD [RBX+56], RAX
-    mov RBX, QWORD [RSP]
-    mov RAX, QWORD[rbp-88]
-    mov QWORD [RBX+64], RAX
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+88]
-    mov QWORD [RBX+72], RAX
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+80]
-    mov QWORD [RBX+80], RAX
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp+-48]
-    mov RAX, QWORD [RCX+88]
-    mov QWORD [RBX+88], RAX
-    mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rbp-88]
-    mov RSI, QWORD[rbp+-48]
-    mov RDX, QWORD [RSI+72]
-    sub RCX, RDX
-    mov RDX, QWORD[rbp+-48]
-    mov RAX, QWORD [RDX+80]
-    add RAX, RCX
-    mov QWORD [RBX+96], RAX
-    mov RBX, QWORD [RSP]
-    add RSP, 8; drop new obj
-    mov QWORD [rbp-120], RBX
-; 设置变量tok
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD[rbp-88]
-    mov RDX, QWORD[rbp+-48]
-    mov RCX, QWORD [RDX+72]
-    sub RAX, RCX
-    mov RDX, QWORD[rbp+-48]
-    mov RCX, QWORD [RDX+80]
-    mov QWORD[RBX+80], RCX
-    add QWORD[RBX+80], RAX
-; 设置变量self.pfCol
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD[rbp-88]
-    mov RDX, QWORD[rbp+-48]
-    mov RCX, QWORD [RDX+72]
-    sub RAX, RCX
-    mov RDX, QWORD[rbp+-48]
-    mov RCX, QWORD [RDX+80]
-    mov QWORD[RBX+80], RCX
-    add QWORD[RBX+80], RAX
-; 设置变量self.pfCol
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD[rbp-88]
-    mov QWORD[RBX+72], RAX
-; 设置变量self.pfPos
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD[rbp-88]
-    mov QWORD[RBX+72], RAX
-; 设置变量self.pfPos
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+96]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RAX, QWORD[rbp-120]
-    mov QWORD [rsp+8], RAX
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数1
-    add rsp, 16; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_RingBuffer_write
-    mov RAX, QWORD[rbp-120]
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_Lexer_handleDelimiter
-    jmp switch_end_switch_2
-    switch_end_switch_2:
-    func_end_selfhost_lexer_copy_Lexer_handleDelimiter:
-    add rsp, 168; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_Lexer_findDelimiter progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_Lexer_findDelimiter
-; ==============================
-; Function: selfhost_lexer_copy_Lexer_findDelimiter
-selfhost_lexer_copy_Lexer_findDelimiter:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 136; 分配局部变量空间(136字节, 含对齐)
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov RBX, QWORD[rbp+-48]
-    mov RCX, QWORD[rbp+-48] ; copySlots base
-    mov RAX, QWORD [RCX]
-    mov QWORD [rbp-72+0], RAX
-    mov RAX, QWORD [RCX+8]
-    mov QWORD [rbp-72+8], RAX
-    mov RAX, QWORD [RCX+16]
-    mov QWORD [rbp-72+16], RAX
-; 设置变量text
-    mov RDI, QWORD [rbp-72]
-    mov RSI, QWORD [rbp-72+8]
-    mov RDX, QWORD [rbp-72+16]
-    call __string_len
-    mov QWORD[rbp-80], RAX
-; 设置变量plen
-
-
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+72]
-    mov QWORD[rbp-88], RAX
-; 设置变量i
-
-
-    for_9: ; for循环开始
-    mov RAX, QWORD[rbp-88]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rbp-80]
-; right operand
-    cmp R12, RCX
-    jge for_9_end
-    for_9_body:
-
-
-    sub rsp, 32; register args buffer
-    sub RSP, 40
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [RSP+32], RAX; staging right
-    mov RAX, QWORD[rbp-88]
-    mov QWORD [RSP+24], RAX; staging lo idx
-    mov RAX, [RSP+24]
-    imul RAX, 1
-    add RAX, [RSP+32]
-    mov QWORD [RSP], RAX; R.ptr
-    mov RAX, QWORD[rbp-88]
-    mov RBX, 1
-    add RAX, RBX
-    sub RAX, [RSP+24]; R.len = hi|len - lo
-    mov QWORD [RSP+8], RAX; R.len
-    mov RAX, QWORD [rbp-72+16]
-    sub RAX, [RSP+24]
-    mov QWORD [RSP+16], RAX; R.cap
-    mov RBX, [RSP]
-    mov RCX, [RSP+8]
-    mov RDX, [RSP+16]
-    add RSP, 40
-    mov QWORD [rsp+0], RBX
-    mov QWORD [rsp+0+8], RCX
-    mov QWORD [rsp+0+16], RDX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_isDelimiter
-; condition
-    test RAX, RAX
-    jz end_if_55
-    if_55:
-    mov RAX, QWORD[rbp-88]
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_Lexer_findDelimiter
-    end_if_55:
-    for_9_continue:
-
-
-    jmp for_9; for循环
-    for_9_end: ; for循环结束
-    mov RAX, QWORD[rbp-80]
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_Lexer_findDelimiter
-    func_end_selfhost_lexer_copy_Lexer_findDelimiter:
-    add rsp, 136; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_Lexer_handleComment progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_Lexer_handleComment
-; ==============================
-; Function: selfhost_lexer_copy_Lexer_handleComment
-selfhost_lexer_copy_Lexer_handleComment:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 152; 分配局部变量空间(152字节, 含对齐)
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov QWORD [rbp-72], RSI; 保存参数1槽0到栈
-    mov QWORD [rbp-64], RDX; 保存参数1槽1到栈
-    mov QWORD [rbp-56], RCX; 保存参数1槽2到栈
-    mov RBX, QWORD[rbp+-48]
-    mov RCX, QWORD[rbp+-48] ; copySlots base
-    mov RAX, QWORD [RCX]
-    mov QWORD [rbp-96+0], RAX
-    mov RAX, QWORD [RCX+8]
-    mov QWORD [rbp-96+8], RAX
-    mov RAX, QWORD [RCX+16]
-    mov QWORD [rbp-96+16], RAX
-; 设置变量text
-    mov RDI, QWORD [rbp-96]
-    mov RSI, QWORD [rbp-96+8]
-    mov RDX, QWORD [rbp-96+16]
-    call __string_len
-    mov QWORD[rbp-104], RAX
-; 设置变量plen
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+72]
-    mov QWORD[rbp-112], RAX
-; 设置变量i
-
-
-
-
-    for_10: ; for循环开始
-    mov RAX, QWORD[rbp-112]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rbp-104]
-; right operand
-    cmp R12, RCX
-    jge for_10_end
-    for_10_body:
-
-
-    sub rsp, 48; register args buffer
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [rbp-72+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [rbp-72+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov QWORD [rsp+24], str_52
-    mov QWORD [rsp+24+8], 2
-    mov QWORD [rsp+24+16], 2
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    mov RCX, QWORD [rsp+24]; 装载参数1
-    mov R8, QWORD [rsp+32]; 装载参数1
-    mov R9, QWORD [rsp+40]; 装载参数1
-    add rsp, 48; 释放寄存器参数 buffer
-    call std_strings_eq
-; condition
-    test RAX, RAX
-    jz else_if_56
-    if_56:
-    mov RAX, QWORD[rbp-112]
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf78c4e10
-    add RAX, QWORD [rbp-96+8]
-    idx_norm_ok_1f4bf78c4e10:
-    test RAX, RAX
-    js idx_oob_1f4bf78c4f00
-    cmp QWORD [rbp-96+8], RAX
-    jg idx_ok_1f4bf78c4f00
-    idx_oob_1f4bf78c4f00:
-    push RAX
-    call _panic_index_oob
-    idx_ok_1f4bf78c4f00:
-    mov RBX, QWORD [rbp-96]
-    imul RAX, 1
-    add RBX, RAX
-    movzx RAX, BYTE [RBX]
-; left operand
-    cmp RAX, 10
-    jne end_if_57
-    if_57:
-    mov RBX, QWORD[rbp-112]
-    mov RAX, 1
-    mov QWORD[rbp-112], RBX
-    add QWORD[rbp-112], RAX
-; 设置变量i
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD[rbp-112]
-    mov QWORD[RBX+72], RAX
-; 设置变量self.pfPos
-    mov RBX, QWORD[rbp+-48]
-; expression statement
-    mov RBX, QWORD[rbp+-48]
-    mov QWORD[RBX+80], 1
-; 设置变量self.pfCol
-    jmp func_end_selfhost_lexer_copy_Lexer_handleComment
-    end_if_57:
-    mov RAX, QWORD[rbp-112]
-    mov RBX, 1
-    mov QWORD[rbp-112], RAX
-    add QWORD[rbp-112], RBX
-; 设置变量i
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD[rbp-112]
-    mov QWORD[RBX+72], RAX
-; 设置变量self.pfPos
-    mov RBX, QWORD[rbp+-48]
-; expression statement
-    jmp end_if_56
-    else_if_56:
-    mov RAX, QWORD[rbp-112]
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf78ca3c0
-    add RAX, QWORD [rbp-96+8]
-    idx_norm_ok_1f4bf78ca3c0:
-    test RAX, RAX
-    js idx_oob_1f4bf78ca4b0
-    cmp QWORD [rbp-96+8], RAX
-    jg idx_ok_1f4bf78ca4b0
-    idx_oob_1f4bf78ca4b0:
-    push RAX
-    call _panic_index_oob
-    idx_ok_1f4bf78ca4b0:
-    mov RBX, QWORD [rbp-96]
-    imul RAX, 1
-    add RBX, RAX
-    movzx RAX, BYTE [RBX]
-; left operand
-    cmp RAX, 10
-    jne else_if_58
-    if_58:
-    mov RBX, QWORD[rbp-112]
-    mov RAX, 1
-    mov QWORD[rbp-112], RBX
-    add QWORD[rbp-112], RAX
-; 设置变量i
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD[rbp-112]
-    mov QWORD[RBX+72], RAX
-; 设置变量self.pfPos
-    mov RBX, QWORD[rbp+-48]
-; expression statement
-    mov RBX, QWORD[rbp+-48]
-    mov QWORD[RBX+80], 1
-; 设置变量self.pfCol
-    jmp end_if_58
-    else_if_58:
-    mov RAX, QWORD[rbp-112]
-    mov RBX, 1
-    add RAX, RBX
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rbp-104]
-; right operand
-    cmp R12, RCX
-    jge else_if_59
-    and_mid_4:
-    mov RBX, QWORD[rbp-112]
-    test RBX, RBX
-    jge idx_norm_ok_1f4bf78cb770
-    add RBX, QWORD [rbp-96+8]
-    idx_norm_ok_1f4bf78cb770:
-    test RBX, RBX
-    js idx_oob_1f4bf78cb860
-    cmp QWORD [rbp-96+8], RBX
-    jg idx_ok_1f4bf78cb860
-    idx_oob_1f4bf78cb860:
-    push RBX
-    call _panic_index_oob
-    idx_ok_1f4bf78cb860:
-    mov RCX, QWORD [rbp-96]
-    imul RBX, 1
-    add RCX, RBX
-    movzx RAX, BYTE [RCX]
-; left operand
-    cmp RAX, 42
-    jne else_if_59
-    and_mid_3:
-    mov RBX, QWORD[rbp-112]
-    mov RCX, 1
-    add RBX, RCX
-    test RBX, RBX
-    jge idx_norm_ok_1f4bf78ce000
-    add RBX, QWORD [rbp-96+8]
-    idx_norm_ok_1f4bf78ce000:
-    test RBX, RBX
-    js idx_oob_1f4bf78ce1e0
-    cmp QWORD [rbp-96+8], RBX
-    jg idx_ok_1f4bf78ce1e0
-    idx_oob_1f4bf78ce1e0:
-    push RBX
-    call _panic_index_oob
-    idx_ok_1f4bf78ce1e0:
-    mov RCX, QWORD [rbp-96]
-    imul RBX, 1
-    add RCX, RBX
-    movzx RAX, BYTE [RCX]
-; left operand
-    cmp RAX, 47
-    jne else_if_59
-    if_59:
-    mov RCX, QWORD[rbp-112]
-    mov RBX, 2
-    mov QWORD[rbp-112], RCX
-    add QWORD[rbp-112], RBX
-; 设置变量i
-    mov RBX, QWORD[rbp+-48]
-    mov RCX, QWORD[rbp-112]
-    mov QWORD[RBX+72], RCX
-; 设置变量self.pfPos
-    mov RBX, QWORD[rbp+-48]
-    mov RDX, QWORD[rbp+-48]
-    mov RCX, QWORD [RDX+80]
-    mov RDX, 2
-    mov QWORD[RBX+80], RCX
-    add QWORD[RBX+80], RDX
-; 设置变量self.pfCol
-    jmp func_end_selfhost_lexer_copy_Lexer_handleComment
-    jmp end_if_59
-    else_if_59:
-    mov RCX, QWORD[rbp-112]
-    mov RDX, 1
-    mov QWORD[rbp-112], RCX
-    add QWORD[rbp-112], RDX
-; 设置变量i
-    mov RBX, QWORD[rbp+-48]
-    mov RCX, QWORD[rbp-112]
-    mov QWORD[RBX+72], RCX
-; 设置变量self.pfPos
-    mov RBX, QWORD[rbp+-48]
-; expression statement
-    end_if_59:
-    end_if_58:
-    end_if_56:
-    for_10_continue:
-
-
-    jmp for_10; for循环
-    for_10_end: ; for循环结束
-    sub rsp, 48; register args buffer
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [rbp-72+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [rbp-72+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov QWORD [rsp+24], str_52
-    mov QWORD [rsp+24+8], 2
-    mov QWORD [rsp+24+16], 2
-; 参数1
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    mov RCX, QWORD [rsp+24]; 装载参数1
-    mov R8, QWORD [rsp+32]; 装载参数1
-    mov R9, QWORD [rsp+40]; 装载参数1
-    add rsp, 48; 释放寄存器参数 buffer
-    call std_strings_eq
-; condition
-    test RAX, RAX
-    jz end_if_60
-    if_60:
-    mov RBX, QWORD[rbp+-48]
-    mov RCX, QWORD[rbp-104]
-    mov QWORD[RBX+72], RCX
-; 设置变量self.pfPos
-    jmp func_end_selfhost_lexer_copy_Lexer_handleComment
-    end_if_60:
-    sub rsp, 32; register args buffer
-    mov QWORD [rsp+0], str_81
-    mov QWORD [rsp+0+8], 16
-    mov QWORD [rsp+0+16], 16
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_builtin_panic
-    func_end_selfhost_lexer_copy_Lexer_handleComment:
-    add rsp, 152; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_Lexer_next progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_Lexer_next
-; ==============================
-; Function: selfhost_lexer_copy_Lexer_next
-selfhost_lexer_copy_Lexer_next:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+96]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_RingBuffer_isEmpty
-; condition
-    test RAX, RAX
-    jz end_if_61
-    if_61:
-    sub rsp, 16; register args buffer
-    mov RAX, QWORD[rbp-48]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_Lexer_prefetch
-    end_if_61:
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+96]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call selfhost_lexer_copy_RingBuffer_read
-    mov QWORD[rbp-56], RAX
-; 设置变量tok
-    mov RBX, QWORD[rbp+-48]
-    mov RCX, QWORD [RBP-56]
-    test RCX, RCX
-    je _panic_nil_deref
-    mov RAX, QWORD [RCX+64]
-    mov QWORD[RBX+24], RAX
-; 设置变量self.Pos
-    mov RBX, QWORD[rbp+-48]
-    mov RCX, QWORD [RBP-56]
-    test RCX, RCX
-    je _panic_nil_deref
-    mov RAX, QWORD [RCX+88]
-    mov QWORD[RBX+32], RAX
-; 设置变量self.Line
-    mov RBX, QWORD[rbp+-48]
-    mov RCX, QWORD [RBP-56]
-    test RCX, RCX
-    je _panic_nil_deref
-    mov RAX, QWORD [RCX+96]
-    mov QWORD[RBX+40], RAX
-; 设置变量self.Col
-    mov RBX, QWORD[rbp+-48]
-    mov RCX, QWORD [RBP-56]
-    test RCX, RCX
-    je _panic_nil_deref
-    mov RAX, QWORD [RCX+64]
-    mov QWORD[RBX+72], RAX
-; 设置变量self.pfPos
-    mov RBX, QWORD[rbp+-48]
-    mov RCX, QWORD [RBP-56]
-    test RCX, RCX
-    je _panic_nil_deref
-    mov RAX, QWORD [RCX+88]
-    mov QWORD[RBX+88], RAX
-; 设置变量self.pfLine
-    mov RBX, QWORD[rbp+-48]
-    mov RCX, QWORD [RBP-56]
-    test RCX, RCX
-    je _panic_nil_deref
-    mov RAX, QWORD [RCX+96]
-    mov QWORD[RBX+80], RAX
-; 设置变量self.pfCol
-    mov RAX, QWORD[rbp-56]
-; return值存入RAX
-    jmp func_end_selfhost_lexer_copy_Lexer_next
-    func_end_selfhost_lexer_copy_Lexer_next:
-    add rsp, 104; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_TokenType_string progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_TokenType_string
-; ==============================
-; Function: selfhost_lexer_copy_TokenType_string
-selfhost_lexer_copy_TokenType_string:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 88; 分配局部变量空间(88字节, 含对齐)
-    mov QWORD [rbp-56], R10; 保存返回槽地址
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov RAX, QWORD[rbp-48]
-; switch target
-    mov RCX, QWORD[rel __global_selfhost_lexer_copy_NONE]
-; case value
-    mov R12, RAX; 保存switch目标到callee-save
-    cmp RAX, RCX
-    mov RAX, R12; 恢复switch目标
-    je case_switch_3_0
-    mov RCX, QWORD[rel __global_selfhost_lexer_copy_STRING]
-; case value
-    mov R12, RAX; 保存switch目标到callee-save
-    cmp RAX, RCX
-    mov RAX, R12; 恢复switch目标
-    je case_switch_3_1
-    mov RCX, QWORD[rel __global_selfhost_lexer_copy_KEYWORD]
-; case value
-    mov R12, RAX; 保存switch目标到callee-save
-    cmp RAX, RCX
-    mov RAX, R12; 恢复switch目标
-    je case_switch_3_2
-    mov RCX, QWORD[rel __global_selfhost_lexer_copy_DELIMITER]
-; case value
-    mov R12, RAX; 保存switch目标到callee-save
-    cmp RAX, RCX
-    mov RAX, R12; 恢复switch目标
-    je case_switch_3_3
-    mov RCX, QWORD[rel __global_selfhost_lexer_copy_NUMBER]
-; case value
-    mov R12, RAX; 保存switch目标到callee-save
-    cmp RAX, RCX
-    mov RAX, R12; 恢复switch目标
-    je case_switch_3_4
-    mov RCX, QWORD[rel __global_selfhost_lexer_copy_NAME]
-; case value
-    mov R12, RAX; 保存switch目标到callee-save
-    cmp RAX, RCX
-    mov RAX, R12; 恢复switch目标
-    je case_switch_3_5
-    jmp case_switch_3_6
-    case_switch_3_0:
-    mov QWORD QWORD[rbp-80], str_82
-    mov QWORD [rbp-80+8], 4
-    mov QWORD [rbp-80+16], 4
-; return值存入返回槽
-    mov R10, QWORD [rbp-56]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_lexer_copy_TokenType_string
-    jmp switch_end_switch_3
-    case_switch_3_1:
-    mov QWORD QWORD[rbp-80], str_83
-    mov QWORD [rbp-80+8], 6
-    mov QWORD [rbp-80+16], 6
-; return值存入返回槽
-    mov R10, QWORD [rbp-56]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_lexer_copy_TokenType_string
-    jmp switch_end_switch_3
-    case_switch_3_2:
-    mov QWORD QWORD[rbp-80], str_84
-    mov QWORD [rbp-80+8], 7
-    mov QWORD [rbp-80+16], 7
-; return值存入返回槽
-    mov R10, QWORD [rbp-56]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_lexer_copy_TokenType_string
-    jmp switch_end_switch_3
-    case_switch_3_3:
-    mov QWORD QWORD[rbp-80], str_85
-    mov QWORD [rbp-80+8], 9
-    mov QWORD [rbp-80+16], 9
-; return值存入返回槽
-    mov R10, QWORD [rbp-56]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_lexer_copy_TokenType_string
-    jmp switch_end_switch_3
-    case_switch_3_4:
-    mov QWORD QWORD[rbp-80], str_86
-    mov QWORD [rbp-80+8], 6
-    mov QWORD [rbp-80+16], 6
-; return值存入返回槽
-    mov R10, QWORD [rbp-56]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_lexer_copy_TokenType_string
-    jmp switch_end_switch_3
-    case_switch_3_5:
-    mov QWORD QWORD[rbp-80], str_87
-    mov QWORD [rbp-80+8], 4
-    mov QWORD [rbp-80+16], 4
-; return值存入返回槽
-    mov R10, QWORD [rbp-56]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_lexer_copy_TokenType_string
-    jmp switch_end_switch_3
-    case_switch_3_6:
-    mov QWORD QWORD[rbp-80], str_82
-    mov QWORD [rbp-80+8], 4
-    mov QWORD [rbp-80+16], 4
-; return值存入返回槽
-    mov R10, QWORD [rbp-56]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-72]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_lexer_copy_TokenType_string
-    jmp switch_end_switch_3
-    switch_end_switch_3:
-    func_end_selfhost_lexer_copy_TokenType_string:
-    add rsp, 88; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_Token_string progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_Token_string
-; ==============================
-; Function: selfhost_lexer_copy_Token_string
-selfhost_lexer_copy_Token_string:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 120; 分配局部变量空间(120字节, 含对齐)
-    mov QWORD [rbp-88], R10; 保存返回槽地址
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX]
-    mov QWORD[rbp-56], RAX
-; 设置变量tt
-    push str_22
-    push 1
-    sub rsp, 16; register args buffer
-    mov RDX, QWORD[rbp-56]
-    mov QWORD [rsp+0], RDX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    lea R10, [rbp-112]; 大值返回槽地址
-    call selfhost_lexer_copy_TokenType_string
-    push QWORD [RBP-112]
-    push QWORD [RBP-112+8]
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [RBP-112], RAX
-    mov QWORD [RBP-112+8], R9
-    mov QWORD [RBP-112+16], R12
-    push QWORD [RBP-112]
-    push QWORD [RBP-112+8]
-    push str_23
-    push 1
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [RBP-112], RAX
-    mov QWORD [RBP-112+8], R9
-    mov QWORD [RBP-112+16], R12
-    push QWORD [RBP-112]
-    push QWORD [RBP-112+8]
-    sub rsp, 32; register args buffer
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+24]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [RBX+24+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [RBX+24+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    lea R10, [rbp-112]; 大值返回槽地址
-    call selfhost_lexer_copy_renderVisible
-    push QWORD [RBP-112]
-    push QWORD [RBP-112+8]
-    pop R12
-    pop R13
-    pop R14
-    pop R15
-    mov R9, R14
-    add R9, R12
-    lea RDI, [R9+8]
-    and RDI, -8
-    mov RDI, RDI
-    call std_memory_malloc
-    mov RAX, RAX
-    mov RDI, RAX
-    add RDI, R14
-    mov RSI, R13
-    mov RCX, R12
-    rep movsb
-    mov RDI, RAX
-    mov RSI, R15
-    mov RCX, R14
-    rep movsb
-    mov R9, R14
-    add R9, R12
-    mov byte [RAX+R9], 0
-    mov byte [RAX+R9+1], 0
-    lea R12, [R9+8]
-    and R12, -8
-    dec R12
-    mov QWORD [rbp-80], RAX
-    mov QWORD [rbp-80+8], R9
-    mov QWORD [rbp-80+16], R12
-; 设置变量sb
-    mov RAX, QWORD [rbp-80]
-    mov QWORD [rbp-112+0], RAX
-    mov RAX, QWORD [rbp-80+8]
-    mov QWORD [rbp-112+8], RAX
-    mov RAX, QWORD [rbp-80+16]
-    mov QWORD [rbp-112+16], RAX
-; return值存入返回槽
-    mov R10, QWORD [rbp-88]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-112]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-104]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-96]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_lexer_copy_Token_string
-    func_end_selfhost_lexer_copy_Token_string:
-    add rsp, 120; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.selfhost_lexer_copy_renderVisible progbits alloc exec nowrite align=16
-global selfhost_lexer_copy_renderVisible
-; ==============================
-; Function: selfhost_lexer_copy_renderVisible
-selfhost_lexer_copy_renderVisible:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 184; 分配局部变量空间(184字节, 含对齐)
-    mov QWORD [rbp-152], R10; 保存返回槽地址
-    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
-    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
-    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
-    sub rsp, 32; register args buffer
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [rbp-64+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [rbp-64+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_strings_len
-    mov QWORD[rbp-72], RAX
-; 设置变量n
-    mov RAX, QWORD[rbp-72]
-; left operand
-    cmp RAX, 0
-    jne end_if_62
-    if_62:
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [rbp-176+0], RAX
-    mov RAX, QWORD [rbp-64+8]
-    mov QWORD [rbp-176+8], RAX
-    mov RAX, QWORD [rbp-64+16]
-    mov QWORD [rbp-176+16], RAX
-; return值存入返回槽
-    mov R10, QWORD [rbp-152]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-176]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-168]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-160]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_lexer_copy_renderVisible
-    end_if_62:
-    mov QWORD[rbp-80], 0
-; 设置变量replacements
-
-
-    mov QWORD[rbp-88], 0
-; 设置变量i
-
-
-    for_11: ; for循环开始
-    mov RAX, QWORD[rbp-88]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rbp-72]
-; right operand
-    cmp R12, RCX
-    jge for_11_end
-    for_11_body:
-
-
-    mov RAX, QWORD[rbp-88]
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf79031d0
-    add RAX, QWORD [rbp-64+8]
-    idx_norm_ok_1f4bf79031d0:
-    test RAX, RAX
-    js idx_oob_1f4bf79032c0
-    cmp QWORD [rbp-64+8], RAX
-    jg idx_ok_1f4bf79032c0
-    idx_oob_1f4bf79032c0:
-    push RAX
-    call _panic_index_oob
-    idx_ok_1f4bf79032c0:
-    mov RBX, QWORD [rbp-64]
-    imul RAX, 1
-    add RBX, RAX
-    movzx RAX, BYTE [RBX]
-    movzx RAX, al; zero-extend u8
-    movzx RAX, al; zero-extend u8
-    movzx RAX, al; zero-extend u8
-    mov QWORD[rbp-96], RAX
-; 设置变量bi
-    mov RAX, QWORD[rbp-96]
-; left operand
-    cmp RAX, 10
-    je if_63
-    mov RAX, QWORD[rbp-96]
-; left operand
-    cmp RAX, 13
-    je if_63
-    mov RAX, QWORD[rbp-96]
-; left operand
-    cmp RAX, 9
-    je if_63
-    jne end_if_63
-    if_63:
-    mov RAX, QWORD[rbp-80]
-    mov RBX, 1
-    mov QWORD[rbp-80], RAX
-    add QWORD[rbp-80], RBX
-; 设置变量replacements
-    end_if_63:
-    for_11_continue:
-
-
-    jmp for_11; for循环
-    for_11_end: ; for循环结束
-    mov RAX, QWORD[rbp-72]
-    mov RBX, QWORD[rbp-80]
-    mov QWORD[rbp-104], RAX
-    add QWORD[rbp-104], RBX
-; 设置变量outLen
-    mov RAX, QWORD[rbp-104]
-    mov R12, RAX
-    add RAX, 7
-    and RAX, ~7
-    mov RDI, RAX
-    call std_memory_malloc
-    mov RBX, RAX; string buffer
-    xor RAX, RAX
-    mov RCX, R12
-    mov RDI, RBX
-    rep stosb
-    mov QWORD [rbp-128], RBX
-    mov QWORD [rbp-128+8], R12
-    mov QWORD [rbp-128+16], R12
-; 设置变量buf
-    mov QWORD[rbp-136], 0
-; 设置变量w
-
-
-    mov QWORD[rbp-88], 0
-; 设置变量i
-
-
-    for_12: ; for循环开始
-    mov RAX, QWORD[rbp-88]
-; left operand
-    mov R13, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rbp-72]
-; right operand
-    cmp R13, RCX
-    jge for_12_end
-    for_12_body:
-
-
-    mov RAX, QWORD[rbp-88]
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf79070e0
-    add RAX, QWORD [rbp-64+8]
-    idx_norm_ok_1f4bf79070e0:
-    test RAX, RAX
-    js idx_oob_1f4bf79071d0
-    cmp QWORD [rbp-64+8], RAX
-    jg idx_ok_1f4bf79071d0
-    idx_oob_1f4bf79071d0:
-    push RAX
-    call _panic_index_oob
-    idx_ok_1f4bf79071d0:
-    mov RBX, QWORD [rbp-64]
-    imul RAX, 1
-    add RBX, RAX
-    movzx RAX, BYTE [RBX]
-; switch target
-    mov RCX, 10
-; case value
-    mov R13, RAX; 保存switch目标到callee-save
-    cmp RAX, RCX
-    mov RAX, R13; 恢复switch目标
-    je case_switch_4_0
-    mov RCX, 13
-; case value
-    mov R13, RAX; 保存switch目标到callee-save
-    cmp RAX, RCX
-    mov RAX, R13; 恢复switch目标
-    je case_switch_4_1
-    mov RCX, 9
-; case value
-    mov R13, RAX; 保存switch目标到callee-save
-    cmp RAX, RCX
-    mov RAX, R13; 恢复switch目标
-    je case_switch_4_2
-    jmp case_switch_4_3
-    case_switch_4_0:
-    mov RAX, QWORD[rbp-136]
-    mov RBX, QWORD[rbp-88]
-    add RAX, RBX
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf7907680
-    add RAX, QWORD [rbp-128+8]
-    idx_norm_ok_1f4bf7907680:
-    test RAX, RAX
-    js idxw_oob_1f4bf7907950
-    cmp QWORD [rbp-128+8], RAX
-    jg idxw_ok_1f4bf7907950
-    idxw_oob_1f4bf7907950:
-    push RAX
-    call _panic_index_oob
-    idxw_ok_1f4bf7907950:
-    mov RBX, QWORD [rbp-128]
-    imul RAX, 1
-    add RBX, RAX
-    mov RAX, 92
-    mov BYTE [RBX], al
-; list index assignment
-    mov RAX, QWORD[rbp-136]
-    mov RCX, QWORD[rbp-88]
-    add RAX, RCX
-    mov RCX, 1
-    add RAX, RCX
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf793c0f0
-    add RAX, QWORD [rbp-128+8]
-    idx_norm_ok_1f4bf793c0f0:
-    test RAX, RAX
-    js idxw_oob_1f4bf793c3c0
-    cmp QWORD [rbp-128+8], RAX
-    jg idxw_ok_1f4bf793c3c0
-    idxw_oob_1f4bf793c3c0:
-    push RAX
-    call _panic_index_oob
-    idxw_ok_1f4bf793c3c0:
-    mov RCX, QWORD [rbp-128]
-    imul RAX, 1
-    add RCX, RAX
-    mov RAX, 110
-    mov BYTE [RCX], al
-; list index assignment
-    mov RAX, QWORD[rbp-136]
-    mov RDX, 1
-    mov QWORD[rbp-136], RAX
-    add QWORD[rbp-136], RDX
-; 设置变量w
-    jmp switch_end_switch_4
-    case_switch_4_1:
-    mov RAX, QWORD[rbp-136]
-    mov RDX, QWORD[rbp-88]
-    add RAX, RDX
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf793cc30
-    add RAX, QWORD [rbp-128+8]
-    idx_norm_ok_1f4bf793cc30:
-    test RAX, RAX
-    js idxw_oob_1f4bf793cf00
-    cmp QWORD [rbp-128+8], RAX
-    jg idxw_ok_1f4bf793cf00
-    idxw_oob_1f4bf793cf00:
-    push RAX
-    call _panic_index_oob
-    idxw_ok_1f4bf793cf00:
-    mov RDX, QWORD [rbp-128]
-    imul RAX, 1
-    add RDX, RAX
-    mov RAX, 92
-    mov BYTE [RDX], al
-; list index assignment
-    mov RAX, QWORD[rbp-136]
-    mov RSI, QWORD[rbp-88]
-    add RAX, RSI
-    mov RSI, 1
-    add RAX, RSI
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf793d590
-    add RAX, QWORD [rbp-128+8]
-    idx_norm_ok_1f4bf793d590:
-    test RAX, RAX
-    js idxw_oob_1f4bf793d860
-    cmp QWORD [rbp-128+8], RAX
-    jg idxw_ok_1f4bf793d860
-    idxw_oob_1f4bf793d860:
-    push RAX
-    call _panic_index_oob
-    idxw_ok_1f4bf793d860:
-    mov RSI, QWORD [rbp-128]
-    imul RAX, 1
-    add RSI, RAX
-    mov RAX, 114
-    mov BYTE [RSI], al
-; list index assignment
-    mov RAX, QWORD[rbp-136]
-    mov RDI, 1
-    mov QWORD[rbp-136], RAX
-    add QWORD[rbp-136], RDI
-; 设置变量w
-    jmp switch_end_switch_4
-    case_switch_4_2:
-    mov RAX, QWORD[rbp-136]
-    mov RDI, QWORD[rbp-88]
-    add RAX, RDI
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf79401e0
-    add RAX, QWORD [rbp-128+8]
-    idx_norm_ok_1f4bf79401e0:
-    test RAX, RAX
-    js idxw_oob_1f4bf79404b0
-    cmp QWORD [rbp-128+8], RAX
-    jg idxw_ok_1f4bf79404b0
-    idxw_oob_1f4bf79404b0:
-    push RAX
-    call _panic_index_oob
-    idxw_ok_1f4bf79404b0:
-    mov RDI, QWORD [rbp-128]
-    imul RAX, 1
-    add RDI, RAX
-    mov RAX, 92
-    mov BYTE [RDI], al
-; list index assignment
-    mov RAX, QWORD[rbp-136]
-    mov R8, QWORD[rbp-88]
-    add RAX, R8
-    mov R8, 1
-    add RAX, R8
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf7940b40
-    add RAX, QWORD [rbp-128+8]
-    idx_norm_ok_1f4bf7940b40:
-    test RAX, RAX
-    js idxw_oob_1f4bf7940e10
-    cmp QWORD [rbp-128+8], RAX
-    jg idxw_ok_1f4bf7940e10
-    idxw_oob_1f4bf7940e10:
-    push RAX
-    call _panic_index_oob
-    idxw_ok_1f4bf7940e10:
-    mov R8, QWORD [rbp-128]
-    imul RAX, 1
-    add R8, RAX
-    mov RAX, 116
-    mov BYTE [R8], al
-; list index assignment
-    mov RAX, QWORD[rbp-136]
-    mov R9, 1
-    mov QWORD[rbp-136], RAX
-    add QWORD[rbp-136], R9
-; 设置变量w
-    jmp switch_end_switch_4
-    case_switch_4_3:
-    mov RAX, QWORD[rbp-136]
-    mov R9, QWORD[rbp-88]
-    add RAX, R9
-    test RAX, RAX
-    jge idx_norm_ok_1f4bf7941590
-    add RAX, QWORD [rbp-128+8]
-    idx_norm_ok_1f4bf7941590:
-    test RAX, RAX
-    js idxw_oob_1f4bf7941860
-    cmp QWORD [rbp-128+8], RAX
-    jg idxw_ok_1f4bf7941860
-    idxw_oob_1f4bf7941860:
-    push RAX
-    call _panic_index_oob
-    idxw_ok_1f4bf7941860:
-    mov R9, QWORD [rbp-128]
-    imul RAX, 1
-    add R9, RAX
-    mov R10, QWORD[rbp-88]
-    test R10, R10
-    jge idx_norm_ok_1f4bf7941b30
-    add R10, QWORD [rbp-64+8]
-    idx_norm_ok_1f4bf7941b30:
-    test R10, R10
-    js idx_oob_1f4bf7941c20
-    cmp QWORD [rbp-64+8], R10
-    jg idx_ok_1f4bf7941c20
-    idx_oob_1f4bf7941c20:
-    push R10
-    call _panic_index_oob
-    idx_ok_1f4bf7941c20:
-    mov R11, QWORD [rbp-64]
-    imul R10, 1
-    add R11, R10
-    movzx RAX, BYTE [R11]
-    mov BYTE [R9], al
-; list index assignment
-    jmp switch_end_switch_4
-    switch_end_switch_4:
-    for_12_continue:
-
-
-    jmp for_12; for循环
-    for_12_end: ; for循环结束
-    mov RAX, QWORD [rbp-128]
-    mov QWORD [rbp-176+0], RAX
-    mov RAX, QWORD [rbp-128+8]
-    mov QWORD [rbp-176+8], RAX
-    mov RAX, QWORD [rbp-128+16]
-    mov QWORD [rbp-176+16], RAX
-; return值存入返回槽
-    mov R10, QWORD [rbp-152]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-176]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-168]
-    mov QWORD [R10+8], RAX
-    mov RAX, QWORD [rbp-160]
-    mov QWORD [R10+16], RAX
-    jmp func_end_selfhost_lexer_copy_renderVisible
-    func_end_selfhost_lexer_copy_renderVisible:
-    add rsp, 184; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
 section .text.std_memory_initFreeHeads progbits alloc exec nowrite align=16
 global std_memory_initFreeHeads
 ; ==============================
@@ -6815,10 +704,10 @@ std_memory_initFreeHeads:
     mov RAX, QWORD[rel __global_std_memory_gFreeHeads]
 ; left operand
     cmp RAX, 0
-    je end_if_64
-    if_64:
+    je end_if_5
+    if_5:
     jmp func_end_std_memory_initFreeHeads
-    end_if_64:
+    end_if_5:
     sub rsp, 16; register args buffer
     mov QWORD [rsp+0], 0
 ; 参数0
@@ -6846,10 +735,10 @@ std_memory_initFreeHeads:
     add RCX, RBX
 ; right operand
     cmp R12, RCX
-    jnb end_if_65
-    if_65:
+    jnb end_if_6
+    if_6:
     jmp func_end_std_memory_initFreeHeads
-    end_if_65:
+    end_if_6:
     mov RAX, QWORD[rbp-48]
     mov QWORD[rel __global_std_memory_gFreeHeads], RAX
 ; 设置变量gFreeHeads
@@ -6883,12 +772,12 @@ std_memory_blkSizeOfTiny:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 0
-    jne end_if_66
-    if_66:
+    jne end_if_7
+    if_7:
     mov RAX, 32
 ; return值存入RAX
     jmp func_end_std_memory_blkSizeOfTiny
-    end_if_66:
+    end_if_7:
     mov QWORD[rbp-56], 32
 ; 设置变量s
     mov QWORD[rbp-64], 0
@@ -6897,15 +786,15 @@ std_memory_blkSizeOfTiny:
 
 
 
-    for_13: ; for循环开始
+    for_2: ; for循环开始
     mov RAX, QWORD[rbp-64]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-48]
 ; right operand
     cmp R12, RCX
-    jnb for_13_end
-    for_13_body:
+    jnb for_2_end
+    for_2_body:
 
 
     mov RAX, QWORD[rbp-56]
@@ -6921,11 +810,11 @@ std_memory_blkSizeOfTiny:
     mov RAX, QWORD[rbp-72]
 ; left operand
     cmp RAX, 16
-    jnb end_if_67
-    if_67:
+    jnb end_if_8
+    if_8:
     mov QWORD[rbp-72], 16
 ; 设置变量step
-    end_if_67:
+    end_if_8:
     mov RAX, QWORD[rbp-56]
     mov RBX, QWORD[rbp-72]
     mov QWORD[rbp-56], RAX
@@ -6936,11 +825,11 @@ std_memory_blkSizeOfTiny:
     mov QWORD[rbp-64], RAX
     add QWORD[rbp-64], RBX
 ; 设置变量i
-    for_13_continue:
+    for_2_continue:
 
 
-    jmp for_13; for循环
-    for_13_end: ; for循环结束
+    jmp for_2; for循环
+    for_2_end: ; for循环结束
     mov RAX, QWORD[rbp-56]
     mov RBX, QWORD[rel __global_std_memory_PTR_SIZE]
     add RAX, RBX
@@ -6984,12 +873,12 @@ std_memory_blkSizeOfSmall:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 0
-    jne end_if_68
-    if_68:
+    jne end_if_9
+    if_9:
     mov RAX, 2048
 ; return值存入RAX
     jmp func_end_std_memory_blkSizeOfSmall
-    end_if_68:
+    end_if_9:
     mov RAX, 4096
 ; return值存入RAX
     jmp func_end_std_memory_blkSizeOfSmall
@@ -7028,15 +917,15 @@ std_memory_blkSizeOfMiddle:
 
 
 
-    for_14: ; for循环开始
+    for_3: ; for循环开始
     mov RAX, QWORD[rbp-64]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-48]
 ; right operand
     cmp R12, RCX
-    jnb for_14_end
-    for_14_body:
+    jnb for_3_end
+    for_3_body:
 
 
     mov RAX, QWORD[rbp-56]
@@ -7052,11 +941,11 @@ std_memory_blkSizeOfMiddle:
     mov QWORD[rbp-64], RAX
     add QWORD[rbp-64], RBX
 ; 设置变量i
-    for_14_continue:
+    for_3_continue:
 
 
-    jmp for_14; for循环
-    for_14_end: ; for循环结束
+    jmp for_3; for循环
+    for_3_end: ; for循环结束
     mov RAX, QWORD[rbp-56]
 ; return值存入RAX
     jmp func_end_std_memory_blkSizeOfMiddle
@@ -7090,8 +979,8 @@ std_memory_blkSizeOf:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 33
-    jnbe end_if_69
-    if_69:
+    jnbe end_if_10
+    if_10:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-48]
     mov QWORD [rsp+0], RBX
@@ -7101,12 +990,12 @@ std_memory_blkSizeOf:
     call std_memory_blkSizeOfTiny
 ; return值存入RAX
     jmp func_end_std_memory_blkSizeOf
-    end_if_69:
+    end_if_10:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 35
-    jnbe end_if_70
-    if_70:
+    jnbe end_if_11
+    if_11:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-48]
     mov RCX, 34
@@ -7118,7 +1007,7 @@ std_memory_blkSizeOf:
     call std_memory_blkSizeOfSmall
 ; return值存入RAX
     jmp func_end_std_memory_blkSizeOf
-    end_if_70:
+    end_if_11:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-48]
     mov RCX, 36
@@ -7160,12 +1049,12 @@ std_memory_slotOfTiny:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 32
-    jnbe end_if_71
-    if_71:
+    jnbe end_if_12
+    if_12:
     mov RAX, 0
 ; return值存入RAX
     jmp func_end_std_memory_slotOfTiny
-    end_if_71:
+    end_if_12:
     mov QWORD[rbp-56], 32
 ; 设置变量s
     mov QWORD[rbp-64], 0
@@ -7174,12 +1063,12 @@ std_memory_slotOfTiny:
 
 
 
-    for_15: ; for循环开始
+    for_4: ; for循环开始
     mov RAX, QWORD[rbp-64]
 ; left operand
     cmp RAX, 33
-    jnb for_15_end
-    for_15_body:
+    jnb for_4_end
+    for_4_body:
 
 
     mov RAX, QWORD[rbp-56]
@@ -7195,11 +1084,11 @@ std_memory_slotOfTiny:
     mov RAX, QWORD[rbp-72]
 ; left operand
     cmp RAX, 16
-    jnb end_if_72
-    if_72:
+    jnb end_if_13
+    if_13:
     mov QWORD[rbp-72], 16
 ; 设置变量step
-    end_if_72:
+    end_if_13:
     mov RAX, QWORD[rbp-56]
     mov RBX, QWORD[rbp-72]
     mov QWORD[rbp-80], RAX
@@ -7211,14 +1100,14 @@ std_memory_slotOfTiny:
     mov RCX, QWORD[rbp-48]
 ; right operand
     cmp R12, RCX
-    jb end_if_73
-    if_73:
+    jb end_if_14
+    if_14:
     mov RAX, QWORD[rbp-64]
     mov RBX, 1
     add RAX, RBX
 ; return值存入RAX
     jmp func_end_std_memory_slotOfTiny
-    end_if_73:
+    end_if_14:
     mov RAX, QWORD[rbp-80]
     mov QWORD[rbp-56], RAX
 ; 设置变量s
@@ -7227,11 +1116,11 @@ std_memory_slotOfTiny:
     mov QWORD[rbp-64], RAX
     add QWORD[rbp-64], RBX
 ; 设置变量cls
-    for_15_continue:
+    for_4_continue:
 
 
-    jmp for_15; for循环
-    for_15_end: ; for循环结束
+    jmp for_4; for循环
+    for_4_end: ; for循环结束
     mov RAX, 33
 ; return值存入RAX
     jmp func_end_std_memory_slotOfTiny
@@ -7265,12 +1154,12 @@ std_memory_slotOfSmall:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 2048
-    jnbe end_if_74
-    if_74:
+    jnbe end_if_15
+    if_15:
     mov RAX, 34
 ; return值存入RAX
     jmp func_end_std_memory_slotOfSmall
-    end_if_74:
+    end_if_15:
     mov RAX, 35
 ; return值存入RAX
     jmp func_end_std_memory_slotOfSmall
@@ -7304,12 +1193,12 @@ std_memory_slotOfMiddle:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 4096
-    jnbe end_if_75
-    if_75:
+    jnbe end_if_16
+    if_16:
     mov RAX, 36
 ; return值存入RAX
     jmp func_end_std_memory_slotOfMiddle
-    end_if_75:
+    end_if_16:
     mov QWORD[rbp-56], 4096
 ; 设置变量s
     mov QWORD[rbp-64], 0
@@ -7318,12 +1207,12 @@ std_memory_slotOfMiddle:
 
 
 
-    for_16: ; for循环开始
+    for_5: ; for循环开始
     mov RAX, QWORD[rbp-64]
 ; left operand
     cmp RAX, 23
-    jnb for_16_end
-    for_16_body:
+    jnb for_5_end
+    for_5_body:
 
 
     mov RAX, QWORD[rbp-56]
@@ -7342,8 +1231,8 @@ std_memory_slotOfMiddle:
     mov RCX, QWORD[rbp-48]
 ; right operand
     cmp R12, RCX
-    jb end_if_76
-    if_76:
+    jb end_if_17
+    if_17:
     mov RBX, QWORD[rbp-64]
     mov RAX, 36
     add RAX, RBX
@@ -7351,7 +1240,7 @@ std_memory_slotOfMiddle:
     add RAX, RBX
 ; return值存入RAX
     jmp func_end_std_memory_slotOfMiddle
-    end_if_76:
+    end_if_17:
     mov RAX, QWORD[rbp-72]
     mov QWORD[rbp-56], RAX
 ; 设置变量s
@@ -7360,11 +1249,11 @@ std_memory_slotOfMiddle:
     mov QWORD[rbp-64], RAX
     add QWORD[rbp-64], RBX
 ; 设置变量cls
-    for_16_continue:
+    for_5_continue:
 
 
-    jmp for_16; for循环
-    for_16_end: ; for循环结束
+    jmp for_5; for循环
+    for_5_end: ; for循环结束
     mov RAX, 59
 ; return值存入RAX
     jmp func_end_std_memory_slotOfMiddle
@@ -7401,8 +1290,8 @@ std_memory_slotOf:
     mov RCX, QWORD[rel __global_std_memory_TINY_MAX]
 ; right operand
     cmp R12, RCX
-    jnbe end_if_77
-    if_77:
+    jnbe end_if_18
+    if_18:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-48]
     mov QWORD [rsp+0], RBX
@@ -7412,15 +1301,15 @@ std_memory_slotOf:
     call std_memory_slotOfTiny
 ; return值存入RAX
     jmp func_end_std_memory_slotOf
-    end_if_77:
+    end_if_18:
     mov RAX, QWORD[rbp-48]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rel __global_std_memory_SMALL_MAX]
 ; right operand
     cmp R12, RCX
-    jnbe end_if_78
-    if_78:
+    jnbe end_if_19
+    if_19:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-48]
     mov QWORD [rsp+0], RBX
@@ -7430,15 +1319,15 @@ std_memory_slotOf:
     call std_memory_slotOfSmall
 ; return值存入RAX
     jmp func_end_std_memory_slotOf
-    end_if_78:
+    end_if_19:
     mov RAX, QWORD[rbp-48]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rel __global_std_memory_MIDDLE_MAX]
 ; right operand
     cmp R12, RCX
-    jnbe end_if_79
-    if_79:
+    jnbe end_if_20
+    if_20:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-48]
     mov QWORD [rsp+0], RBX
@@ -7448,7 +1337,7 @@ std_memory_slotOf:
     call std_memory_slotOfMiddle
 ; return值存入RAX
     jmp func_end_std_memory_slotOf
-    end_if_79:
+    end_if_20:
     mov RAX, 60
 ; return值存入RAX
     jmp func_end_std_memory_slotOf
@@ -7568,22 +1457,22 @@ std_memory_freeListClassOf:
     mov RAX, QWORD[rbp-56]
 ; left operand
     cmp RAX, 60
-    jb end_if_80
-    if_80:
+    jb end_if_21
+    if_21:
     mov RAX, 60
 ; return值存入RAX
     jmp func_end_std_memory_freeListClassOf
-    end_if_80:
+    end_if_21:
 
 
 
 
-    for_17: ; for循环开始
+    for_6: ; for循环开始
     mov RAX, QWORD[rbp-56]
 ; left operand
     cmp RAX, 0
-    jbe for_17_end
-    for_17_body:
+    jbe for_6_end
+    for_6_body:
 
 
     sub rsp, 16; register args buffer
@@ -7598,22 +1487,22 @@ std_memory_freeListClassOf:
     mov RCX, QWORD[rbp-48]
 ; right operand
     cmp R12, RCX
-    jnbe end_if_81
-    if_81:
+    jnbe end_if_22
+    if_22:
     mov RAX, QWORD[rbp-56]
 ; return值存入RAX
     jmp func_end_std_memory_freeListClassOf
-    end_if_81:
+    end_if_22:
     mov RAX, QWORD[rbp-56]
     mov RBX, 1
     mov QWORD[rbp-56], RAX
     sub QWORD[rbp-56], RBX
 ; 设置变量cls
-    for_17_continue:
+    for_6_continue:
 
 
-    jmp for_17; for循环
-    for_17_end: ; for循环结束
+    jmp for_6; for循环
+    for_6_end: ; for循环结束
     sub rsp, 16; register args buffer
     mov QWORD [rsp+0], 0
 ; 参数0
@@ -7625,12 +1514,12 @@ std_memory_freeListClassOf:
     mov RCX, QWORD[rbp-48]
 ; right operand
     cmp R12, RCX
-    jbe end_if_82
-    if_82:
+    jbe end_if_23
+    if_23:
     mov RAX, 60
 ; return值存入RAX
     jmp func_end_std_memory_freeListClassOf
-    end_if_82:
+    end_if_23:
     mov RAX, 0
 ; return值存入RAX
     jmp func_end_std_memory_freeListClassOf
@@ -7686,10 +1575,10 @@ std_memory_insertFreeList:
     mov RAX, QWORD[rbp-64]
 ; left operand
     cmp RAX, 60
-    jb end_if_83
-    if_83:
+    jb end_if_24
+    if_24:
     jmp func_end_std_memory_insertFreeList
-    end_if_83:
+    end_if_24:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-64]
     mov QWORD [rsp+0], RAX
@@ -7723,8 +1612,8 @@ std_memory_insertFreeList:
     mov RAX, QWORD[rbp-72]
 ; left operand
     cmp RAX, 0
-    je end_if_84
-    if_84:
+    je end_if_25
+    if_25:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-72]
     mov QWORD [rsp+0], RAX
@@ -7736,7 +1625,7 @@ std_memory_insertFreeList:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     call std_memory_freeSetPrev
-    end_if_84:
+    end_if_25:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-64]
     mov QWORD [rsp+0], RAX
@@ -7818,15 +1707,15 @@ std_memory_removeFreeList:
     mov RAX, QWORD[rbp-80]
 ; left operand
     cmp RAX, 60
-    jb end_if_85
-    if_85:
+    jb end_if_26
+    if_26:
     jmp func_end_std_memory_removeFreeList
-    end_if_85:
+    end_if_26:
     mov RAX, QWORD[rbp-56]
 ; left operand
     cmp RAX, 0
-    je else_if_86
-    if_86:
+    je else_if_27
+    if_27:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-56]
     mov QWORD [rsp+0], RAX
@@ -7838,8 +1727,8 @@ std_memory_removeFreeList:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     call std_memory_freeSetNext
-    jmp end_if_86
-    else_if_86:
+    jmp end_if_27
+    else_if_27:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-80]
     mov QWORD [rsp+0], RAX
@@ -7851,12 +1740,12 @@ std_memory_removeFreeList:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     call std_memory_setHead
-    end_if_86:
+    end_if_27:
     mov RAX, QWORD[rbp-64]
 ; left operand
     cmp RAX, 0
-    je end_if_87
-    if_87:
+    je end_if_28
+    if_28:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-64]
     mov QWORD [rsp+0], RAX
@@ -7868,7 +1757,7 @@ std_memory_removeFreeList:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     call std_memory_freeSetPrev
-    end_if_87:
+    end_if_28:
     func_end_std_memory_removeFreeList:
     add rsp, 120; 清理局部变量 + 对齐
     pop R15; 恢复R15
@@ -7924,12 +1813,12 @@ std_memory_commit:
     add RCX, RAX
 ; right operand
     cmp R12, RCX
-    jnb end_if_88
-    if_88:
+    jnb end_if_29
+    if_29:
     mov RAX, 0
 ; return值存入RAX
     jmp func_end_std_memory_commit
-    end_if_88:
+    end_if_29:
     mov QWORD[rbp-80], 0
 ; 设置变量prev
     mov RAX, QWORD[rbp-64]
@@ -7945,8 +1834,8 @@ std_memory_commit:
     mov RAX, QWORD[rbp-64]
 ; left operand
     cmp RAX, 0
-    jbe end_if_89
-    if_89:
+    jbe end_if_30
+    if_30:
     mov RAX, QWORD[rbp-64]
     mov RBX, QWORD[rel __global_std_memory_PTR_SIZE]
     mov QWORD[rbp-112], RAX
@@ -7961,8 +1850,8 @@ std_memory_commit:
     and RAX, RBX
 ; left operand
     cmp RAX, 0
-    je end_if_90
-    and_mid_5:
+    je end_if_31
+    and_mid_1:
     mov RAX, QWORD[rbp-120]
     mov RDX, QWORD[rel __global_std_memory_FLAG_MASK]
     mov RBX, QWORD[rel __global_std_memory_FLAG_MASK]
@@ -7970,18 +1859,18 @@ std_memory_commit:
     and RAX, RBX
 ; left operand
     cmp RAX, 32
-    jb end_if_90
-    if_90:
+    jb end_if_31
+    if_31:
     mov RBX, QWORD[rel __global_std_memory_PREV_FREE]
     mov QWORD[rbp-104], RBX
 ; 设置变量firstPrevFree
-    end_if_90:
-    end_if_89:
+    end_if_31:
+    end_if_30:
 
 
 
 
-    for_18: ; for循环开始
+    for_7: ; for循环开始
     mov RAX, QWORD[rbp-88]
     mov RDX, QWORD[rbp-56]
     add RAX, RDX
@@ -7990,8 +1879,8 @@ std_memory_commit:
     mov RCX, QWORD[rbp-96]
 ; right operand
     cmp R12, RCX
-    jnbe for_18_end
-    for_18_body:
+    jnbe for_7_end
+    for_7_body:
 
 
     mov RBX, QWORD[rel __global_std_memory_IS_FREE]
@@ -8000,21 +1889,21 @@ std_memory_commit:
     mov RAX, QWORD[rbp-80]
 ; left operand
     cmp RAX, 0
-    je else_if_91
-    if_91:
+    je else_if_32
+    if_32:
     mov RDX, QWORD[rbp-128]
     mov RBX, QWORD[rel __global_std_memory_PREV_FREE]
     mov QWORD[rbp-128], RDX
     or QWORD[rbp-128], RBX
 ; 设置变量flags
-    jmp end_if_91
-    else_if_91:
+    jmp end_if_32
+    else_if_32:
     mov RBX, QWORD[rbp-128]
     mov RDX, QWORD[rbp-104]
     mov QWORD[rbp-128], RBX
     or QWORD[rbp-128], RDX
 ; 设置变量flags
-    end_if_91:
+    end_if_32:
     mov RBX, QWORD[rbp-56]
     mov RDX, QWORD[rbp-128]
     mov QWORD[rbp-136], RBX
@@ -8057,11 +1946,11 @@ std_memory_commit:
     mov QWORD[rbp-88], RDX
     add QWORD[rbp-88], RBX
 ; 设置变量p
-    for_18_continue:
+    for_7_continue:
 
 
-    jmp for_18; for循环
-    for_18_end: ; for循环结束
+    jmp for_7; for循环
+    for_7_end: ; for循环结束
     mov RBX, QWORD[rbp-96]
     mov RDX, QWORD[rbp-88]
     mov QWORD[rbp-144], RBX
@@ -8070,22 +1959,22 @@ std_memory_commit:
     mov RAX, QWORD[rbp-144]
 ; left operand
     cmp RAX, 32
-    jb else_if_92
-    if_92:
+    jb else_if_33
+    if_33:
     mov RBX, QWORD[rel __global_std_memory_IS_FREE]
     mov QWORD[rbp-152], RBX
 ; 设置变量flags
     mov RAX, QWORD[rbp-80]
 ; left operand
     cmp RAX, 0
-    je end_if_93
-    if_93:
+    je end_if_34
+    if_34:
     mov RDX, QWORD[rbp-152]
     mov RBX, QWORD[rel __global_std_memory_PREV_FREE]
     mov QWORD[rbp-152], RDX
     or QWORD[rbp-152], RBX
 ; 设置变量flags
-    end_if_93:
+    end_if_34:
     mov RBX, QWORD[rbp-144]
     mov RDX, QWORD[rbp-152]
     mov QWORD[rbp-160], RBX
@@ -8120,18 +2009,18 @@ std_memory_commit:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     call std_memory_insertFreeList
-    jmp end_if_92
-    else_if_92:
+    jmp end_if_33
+    else_if_33:
     mov RAX, QWORD[rbp-144]
 ; left operand
     cmp RAX, 0
-    jbe end_if_94
-    and_mid_6:
+    jbe end_if_35
+    and_mid_2:
     mov RAX, QWORD[rbp-80]
 ; left operand
     cmp RAX, 0
-    je end_if_94
-    if_94:
+    je end_if_35
+    if_35:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-80]
     mov QWORD [rsp+0], RBX
@@ -8168,14 +2057,14 @@ std_memory_commit:
     and RAX, RDX
 ; left operand
     cmp RAX, 0
-    je end_if_95
-    if_95:
+    je end_if_36
+    if_36:
     mov RDX, QWORD[rbp-192]
     mov RSI, QWORD[rel __global_std_memory_PREV_FREE]
     mov QWORD[rbp-192], RDX
     or QWORD[rbp-192], RSI
 ; 设置变量flags2
-    end_if_95:
+    end_if_36:
     mov RDX, QWORD[rbp-184]
     mov RSI, QWORD[rbp-192]
     mov QWORD[rbp-200], RDX
@@ -8210,8 +2099,8 @@ std_memory_commit:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     call std_memory_insertFreeList
-    end_if_94:
-    end_if_92:
+    end_if_35:
+    end_if_33:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-48]
     mov QWORD [rsp+0], RBX
@@ -8285,8 +2174,8 @@ std_memory_coalesce:
     mov RCX, QWORD[rbp-72]
 ; right operand
     cmp R12, RCX
-    jnbe end_if_96
-    if_96:
+    jnbe end_if_37
+    if_37:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-80]
     mov QWORD [rsp+0], RBX
@@ -8299,15 +2188,15 @@ std_memory_coalesce:
     mov RAX, QWORD[rbp-88]
 ; left operand
     cmp RAX, 0
-    je end_if_97
-    and_mid_7:
+    je end_if_38
+    and_mid_3:
     mov RAX, QWORD[rbp-88]
     mov RCX, QWORD[rel __global_std_memory_IS_FREE]
     and RAX, RCX
 ; left operand
     cmp RAX, 0
-    je end_if_97
-    if_97:
+    je end_if_38
+    if_38:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-80]
     mov QWORD [rsp+0], RBX
@@ -8322,15 +2211,15 @@ std_memory_coalesce:
     and RBX, RCX
     add QWORD[rbp-64], RBX
 ; 设置变量pure
-    end_if_97:
-    end_if_96:
+    end_if_38:
+    end_if_37:
     mov RAX, QWORD[rbp-56]
     mov RDX, QWORD[rel __global_std_memory_PREV_FREE]
     and RAX, RDX
 ; left operand
     cmp RAX, 0
-    je else_if_98
-    if_98:
+    je else_if_39
+    if_39:
     mov RDX, QWORD[rbp-48]
     mov RBX, QWORD[rel __global_std_memory_PTR_SIZE]
     mov QWORD[rbp-96], RDX
@@ -8400,8 +2289,8 @@ std_memory_coalesce:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     call std_memory_hdrSetFooter
-    jmp end_if_98
-    else_if_98:
+    jmp end_if_39
+    else_if_39:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-48]
     mov QWORD [rsp+0], RBX
@@ -8428,7 +2317,7 @@ std_memory_coalesce:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     call std_memory_hdrSetFooter
-    end_if_98:
+    end_if_39:
     mov RBX, QWORD[rbp-48]
     mov RDX, QWORD[rbp-64]
     mov QWORD[rbp-136], RBX
@@ -8442,8 +2331,8 @@ std_memory_coalesce:
     mov RCX, QWORD[rbp-72]
 ; right operand
     cmp R12, RCX
-    jnbe end_if_99
-    if_99:
+    jnbe end_if_40
+    if_40:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-136]
     mov QWORD [rsp+0], RBX
@@ -8456,8 +2345,8 @@ std_memory_coalesce:
     mov RAX, QWORD[rbp-144]
 ; left operand
     cmp RAX, 0
-    je end_if_100
-    if_100:
+    je end_if_41
+    if_41:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-136]
     mov QWORD [rsp+0], RBX
@@ -8484,8 +2373,8 @@ std_memory_coalesce:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     call std_memory_hdrSetFooter
-    end_if_100:
-    end_if_99:
+    end_if_41:
+    end_if_40:
     mov RAX, QWORD[rbp-48]
 ; return值存入RAX
     jmp func_end_std_memory_coalesce
@@ -8541,20 +2430,20 @@ std_memory_malloc:
     mov RCX, QWORD[rbp-64]
 ; right operand
     cmp R12, RCX
-    jnb end_if_101
-    if_101:
+    jnb end_if_42
+    if_42:
     mov RAX, QWORD[rbp-64]
     mov QWORD[rbp-56], RAX
 ; 设置变量req
-    end_if_101:
+    end_if_42:
     mov RAX, QWORD[rbp-56]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rel __global_std_memory_LARGE_MAX]
 ; right operand
     cmp R12, RCX
-    jbe end_if_102
-    if_102:
+    jbe end_if_43
+    if_43:
     mov RBX, QWORD[rbp-56]
     mov RAX, QWORD[rel __global_std_memory_PTR_SIZE]
     add RBX, RAX
@@ -8595,12 +2484,12 @@ std_memory_malloc:
     add RCX, RAX
 ; right operand
     cmp R12, RCX
-    jnb end_if_103
-    if_103:
+    jnb end_if_44
+    if_44:
     mov RAX, 0
 ; return值存入RAX
     jmp func_end_std_memory_malloc
-    end_if_103:
+    end_if_44:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-80]
     mov QWORD [rsp+0], RAX
@@ -8642,15 +2531,15 @@ std_memory_malloc:
     mov RAX, QWORD[rbp-96]
 ; return值存入RAX
     jmp func_end_std_memory_malloc
-    end_if_102:
+    end_if_43:
     mov RAX, QWORD[rbp-56]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rel __global_std_memory_MIDDLE_MAX]
 ; right operand
     cmp R12, RCX
-    jbe end_if_104
-    if_104:
+    jbe end_if_45
+    if_45:
     mov RBX, QWORD[rbp-56]
     mov RAX, QWORD[rel __global_std_memory_PTR_SIZE]
     add RBX, RAX
@@ -8691,12 +2580,12 @@ std_memory_malloc:
     add RCX, RAX
 ; right operand
     cmp R12, RCX
-    jnb end_if_105
-    if_105:
+    jnb end_if_46
+    if_46:
     mov RAX, 0
 ; return值存入RAX
     jmp func_end_std_memory_malloc
-    end_if_105:
+    end_if_46:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-112]
     mov QWORD [rsp+0], RAX
@@ -8791,8 +2680,8 @@ std_memory_malloc:
     mov RCX, QWORD[rbp-160]
 ; right operand
     cmp R12, RCX
-    jnbe end_if_106
-    if_106:
+    jnbe end_if_47
+    if_47:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-152]
     mov QWORD [rsp+0], RBX
@@ -8805,8 +2694,8 @@ std_memory_malloc:
     mov RAX, QWORD[rbp-168]
 ; left operand
     cmp RAX, 0
-    je end_if_107
-    if_107:
+    je end_if_48
+    if_48:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-152]
     mov QWORD [rsp+0], RBX
@@ -8837,8 +2726,8 @@ std_memory_malloc:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     call std_memory_hdrSetFooter
-    end_if_107:
-    end_if_106:
+    end_if_48:
+    end_if_47:
     mov RDX, QWORD[rbp-128]
     mov RSI, QWORD[rel __global_std_memory_PTR_SIZE]
     mov QWORD[rbp-176], RDX
@@ -8858,7 +2747,7 @@ std_memory_malloc:
     mov RAX, QWORD[rbp-176]
 ; return值存入RAX
     jmp func_end_std_memory_malloc
-    end_if_104:
+    end_if_45:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-56]
     mov QWORD [rsp+0], RAX
@@ -8889,8 +2778,8 @@ std_memory_malloc:
     mov RAX, QWORD[rbp-200]
 ; left operand
     cmp RAX, 0
-    jne end_if_108
-    if_108:
+    jne end_if_49
+    if_49:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-184]
     mov QWORD [rsp+0], RAX
@@ -8907,13 +2796,13 @@ std_memory_malloc:
     mov RAX, QWORD[rbp-200]
 ; left operand
     cmp RAX, 0
-    jne end_if_109
-    if_109:
+    jne end_if_50
+    if_50:
     mov RAX, 0
 ; return值存入RAX
     jmp func_end_std_memory_malloc
-    end_if_109:
-    end_if_108:
+    end_if_50:
+    end_if_49:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-200]
     mov QWORD [rsp+0], RAX
@@ -8937,8 +2826,8 @@ std_memory_malloc:
     mov RAX, QWORD[rbp-208]
 ; left operand
     cmp RAX, 0
-    je end_if_110
-    if_110:
+    je end_if_51
+    if_51:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-208]
     mov QWORD [rsp+0], RAX
@@ -8949,7 +2838,7 @@ std_memory_malloc:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     call std_memory_freeSetPrev
-    end_if_110:
+    end_if_51:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-200]
     mov QWORD [rsp+0], RAX
@@ -8987,8 +2876,8 @@ std_memory_malloc:
     mov RCX, RAX
 ; right operand
     cmp R12, RCX
-    jnb end_if_111
-    if_111:
+    jnb end_if_52
+    if_52:
     sub rsp, 16; register args buffer
     mov QWORD [rsp+0], 0
 ; 参数0
@@ -8997,7 +2886,7 @@ std_memory_malloc:
     call std_memory_blkSizeOf
     mov QWORD[rbp-224], RAX
 ; 设置变量minBlk
-    end_if_111:
+    end_if_52:
     mov RBX, QWORD[rbp-216]
     mov QWORD[rbp-232], RBX
 ; 设置变量useSize
@@ -9011,8 +2900,8 @@ std_memory_malloc:
     add RCX, RDX
 ; right operand
     cmp R12, RCX
-    jb else_if_112
-    if_112:
+    jb else_if_53
+    if_53:
     mov RBX, QWORD[rbp-192]
     mov QWORD[rbp-232], RBX
 ; 设置变量useSize
@@ -9021,29 +2910,29 @@ std_memory_malloc:
     mov QWORD[rbp-240], RDX
     sub QWORD[rbp-240], RSI
 ; 设置变量rem
-    jmp end_if_112
-    else_if_112:
+    jmp end_if_53
+    else_if_53:
     mov RAX, QWORD[rbp-216]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-192]
 ; right operand
     cmp R12, RCX
-    jnb end_if_113
-    if_113:
+    jnb end_if_54
+    if_54:
     mov RBX, QWORD[rbp-192]
     mov QWORD[rbp-232], RBX
 ; 设置变量useSize
-    end_if_113:
-    end_if_112:
+    end_if_54:
+    end_if_53:
     mov RAX, QWORD[rbp-240]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-224]
 ; right operand
     cmp R12, RCX
-    jb else_if_114
-    if_114:
+    jb else_if_55
+    if_55:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-200]
     mov QWORD [rsp+0], RBX
@@ -9125,8 +3014,8 @@ std_memory_malloc:
     mov RCX, QWORD[rbp-264]
 ; right operand
     cmp R12, RCX
-    jnbe end_if_115
-    if_115:
+    jnbe end_if_56
+    if_56:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-256]
     mov QWORD [rsp+0], RBX
@@ -9139,8 +3028,8 @@ std_memory_malloc:
     mov RAX, QWORD[rbp-272]
 ; left operand
     cmp RAX, 0
-    je end_if_116
-    if_116:
+    je end_if_57
+    if_57:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-256]
     mov QWORD [rsp+0], RBX
@@ -9167,10 +3056,10 @@ std_memory_malloc:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     call std_memory_hdrSetFooter
-    end_if_116:
-    end_if_115:
-    jmp end_if_114
-    else_if_114:
+    end_if_57:
+    end_if_56:
+    jmp end_if_55
+    else_if_55:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-200]
     mov QWORD [rsp+0], RBX
@@ -9193,7 +3082,7 @@ std_memory_malloc:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     call std_memory_hdrSetFooter
-    end_if_114:
+    end_if_55:
     mov RDX, QWORD[rbp-200]
     mov RSI, QWORD[rbp-232]
     mov QWORD[rbp-280], RDX
@@ -9215,8 +3104,8 @@ std_memory_malloc:
     mov RCX, QWORD[rbp-288]
 ; right operand
     cmp R12, RCX
-    jnbe end_if_117
-    if_117:
+    jnbe end_if_58
+    if_58:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-280]
     mov QWORD [rsp+0], RBX
@@ -9229,8 +3118,8 @@ std_memory_malloc:
     mov RAX, QWORD[rbp-296]
 ; left operand
     cmp RAX, 0
-    je end_if_118
-    if_118:
+    je end_if_59
+    if_59:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-280]
     mov QWORD [rsp+0], RBX
@@ -9261,8 +3150,8 @@ std_memory_malloc:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     call std_memory_hdrSetFooter
-    end_if_118:
-    end_if_117:
+    end_if_59:
+    end_if_58:
     mov RDX, QWORD[rbp-200]
     mov RSI, QWORD[rel __global_std_memory_PTR_SIZE]
     mov QWORD[rbp-304], RDX
@@ -9331,8 +3220,8 @@ std_memory_freeAt:
     mov RCX, QWORD[rel __global_std_memory_LARGE_MAX]
 ; right operand
     cmp R12, RCX
-    jbe end_if_119
-    if_119:
+    jbe end_if_60
+    if_60:
     sub rsp, 16; register args buffer
     mov QWORD [rsp+0], 0
 ; 参数0
@@ -9349,8 +3238,8 @@ std_memory_freeAt:
     mov RCX, QWORD[rbp-72]
 ; right operand
     cmp R12, RCX
-    jne end_if_120
-    if_120:
+    jne end_if_61
+    if_61:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-48]
     mov QWORD [rsp+0], RBX
@@ -9361,19 +3250,19 @@ std_memory_freeAt:
     mov RAX, 1
 ; return值存入RAX
     jmp func_end_std_memory_freeAt
-    end_if_120:
+    end_if_61:
     mov RAX, 0
 ; return值存入RAX
     jmp func_end_std_memory_freeAt
-    end_if_119:
+    end_if_60:
     mov RAX, QWORD[rbp-64]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rel __global_std_memory_MIDDLE_MAX]
 ; right operand
     cmp R12, RCX
-    jbe end_if_121
-    if_121:
+    jbe end_if_62
+    if_62:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-48]
     mov QWORD [rsp+0], RBX
@@ -9415,8 +3304,8 @@ std_memory_freeAt:
     mov RCX, QWORD[rbp-104]
 ; right operand
     cmp R12, RCX
-    jne end_if_122
-    if_122:
+    jne end_if_63
+    if_63:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-80]
     mov QWORD [rsp+0], RBX
@@ -9427,7 +3316,7 @@ std_memory_freeAt:
     mov RAX, 1
 ; return值存入RAX
     jmp func_end_std_memory_freeAt
-    end_if_122:
+    end_if_63:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-80]
     mov QWORD [rsp+0], RBX
@@ -9438,7 +3327,7 @@ std_memory_freeAt:
     mov RAX, 1
 ; return值存入RAX
     jmp func_end_std_memory_freeAt
-    end_if_121:
+    end_if_62:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-48]
     mov QWORD [rsp+0], RBX
@@ -9488,22 +3377,22 @@ std_memory_free:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 0
-    jne end_if_123
-    if_123:
+    jne end_if_64
+    if_64:
     mov RAX, 1
 ; return值存入RAX
     jmp func_end_std_memory_free
-    end_if_123:
+    end_if_64:
     mov RAX, QWORD[rel __global_std_memory_gAllLeaks]
 ; left operand
     cmp RAX, 0
-    je end_if_124
-    and_mid_9:
+    je end_if_65
+    and_mid_5:
     mov RAX, QWORD[rel __global_std_memory_gAllLeakOverflow]
 ; left operand
     cmp RAX, 0
-    jne end_if_124
-    and_mid_8:
+    jne end_if_65
+    and_mid_4:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-48]
     mov QWORD [rsp+0], RBX
@@ -9516,12 +3405,12 @@ std_memory_free:
     movzx RAX, al
 ; condition
     test RAX, RAX
-    jz end_if_124
-    if_124:
+    jz end_if_65
+    if_65:
     mov RAX, 1
 ; return值存入RAX
     jmp func_end_std_memory_free
-    end_if_124:
+    end_if_65:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-48]
     mov QWORD [rsp+0], RBX
@@ -9536,8 +3425,8 @@ std_memory_free:
     and RAX, RBX
 ; left operand
     cmp RAX, 0
-    je end_if_125
-    if_125:
+    je end_if_66
+    if_66:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-48]
     mov QWORD [rsp+0], RBX
@@ -9548,7 +3437,7 @@ std_memory_free:
     mov RAX, 1
 ; return值存入RAX
     jmp func_end_std_memory_free
-    end_if_125:
+    end_if_66:
     mov RAX, QWORD[rbp-48]
     mov RBX, QWORD[rel __global_std_memory_PTR_SIZE]
     mov QWORD[rbp-64], RAX
@@ -9566,8 +3455,8 @@ std_memory_free:
     movzx RAX, BYTE[rbp-65]
 ; condition
     test RAX, RAX
-    jz end_if_126
-    if_126:
+    jz end_if_67
+    if_67:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -9575,7 +3464,7 @@ std_memory_free:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     call std_memory_trackFreeAll
-    end_if_126:
+    end_if_67:
     movzx RAX, BYTE[rbp-65]
 ; return值存入RAX
     jmp func_end_std_memory_free
@@ -9626,15 +3515,15 @@ std_memory_memcpy:
 
 
 
-    for_19: ; for循环开始
+    for_8: ; for循环开始
     mov RAX, QWORD[rbp-80]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-72]
 ; right operand
     cmp R12, RCX
-    jnb for_19_end
-    for_19_body:
+    jnb for_8_end
+    for_8_body:
 
 
     mov RAX, QWORD[rel __global_std_memory_PTR_SIZE]
@@ -9661,11 +3550,11 @@ std_memory_memcpy:
     mov QWORD[rbp-80], RBX
     add QWORD[rbp-80], RAX
 ; 设置变量i
-    for_19_continue:
+    for_8_continue:
 
 
-    jmp for_19; for循环
-    for_19_end: ; for循环结束
+    jmp for_8; for循环
+    for_8_end: ; for循环结束
     mov RAX, QWORD[rel __global_std_memory_PTR_SIZE]
     mov RBX, QWORD[rbp-72]
     imul RAX, RBX
@@ -9679,15 +3568,15 @@ std_memory_memcpy:
 
 
 
-    for_20: ; for循环开始
+    for_9: ; for循环开始
     mov RAX, QWORD[rbp-112]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-104]
 ; right operand
     cmp R12, RCX
-    jnb for_20_end
-    for_20_body:
+    jnb for_9_end
+    for_9_body:
 
 
     mov RAX, QWORD[rel __global_std_memory_PTR_SIZE]
@@ -9718,11 +3607,11 @@ std_memory_memcpy:
     mov QWORD[rbp-112], RBX
     add QWORD[rbp-112], RCX
 ; 设置变量j
-    for_20_continue:
+    for_9_continue:
 
 
-    jmp for_20; for循环
-    for_20_end: ; for循环结束
+    jmp for_9; for循环
+    for_9_end: ; for循环结束
     mov RAX, QWORD[rbp-48]
 ; return值存入RAX
     jmp func_end_std_memory_memcpy
@@ -10132,22 +4021,22 @@ std_memory_freeRC:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 0
-    jne end_if_127
-    if_127:
+    jne end_if_68
+    if_68:
     mov RAX, 1
 ; return值存入RAX
     jmp func_end_std_memory_freeRC
-    end_if_127:
+    end_if_68:
     mov RAX, QWORD[rel __global_std_memory_gAllLeaks]
 ; left operand
     cmp RAX, 0
-    je end_if_128
-    and_mid_11:
+    je end_if_69
+    and_mid_7:
     mov RAX, QWORD[rel __global_std_memory_gAllLeakOverflow]
 ; left operand
     cmp RAX, 0
-    jne end_if_128
-    and_mid_10:
+    jne end_if_69
+    and_mid_6:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-48]
     mov QWORD [rsp+0], RBX
@@ -10160,12 +4049,12 @@ std_memory_freeRC:
     movzx RAX, al
 ; condition
     test RAX, RAX
-    jz end_if_128
-    if_128:
+    jz end_if_69
+    if_69:
     mov RAX, 1
 ; return值存入RAX
     jmp func_end_std_memory_freeRC
-    end_if_128:
+    end_if_69:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rel __global_std_memory_PTR_SIZE]
     mov RBX, 3
@@ -10182,8 +4071,8 @@ std_memory_freeRC:
     movzx RAX, BYTE[rbp-49]
 ; condition
     test RAX, RAX
-    jz end_if_129
-    if_129:
+    jz end_if_70
+    if_70:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -10191,7 +4080,7 @@ std_memory_freeRC:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     call std_memory_trackFreeAll
-    end_if_129:
+    end_if_70:
     movzx RAX, BYTE[rbp-49]
 ; return值存入RAX
     jmp func_end_std_memory_freeRC
@@ -10225,12 +4114,12 @@ std_memory_rcDec:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 0
-    jne end_if_130
-    if_130:
+    jne end_if_71
+    if_71:
     mov RAX, 1
 ; return值存入RAX
     jmp func_end_std_memory_rcDec
-    end_if_130:
+    end_if_71:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -10243,17 +4132,17 @@ std_memory_rcDec:
     mov RAX, QWORD[rbp-56]
 ; left operand
     cmp RAX, 0
-    jne end_if_131
-    if_131:
+    jne end_if_72
+    if_72:
     mov RAX, 1
 ; return值存入RAX
     jmp func_end_std_memory_rcDec
-    end_if_131:
+    end_if_72:
     mov RAX, QWORD[rbp-56]
 ; left operand
     cmp RAX, 1
-    jnbe end_if_132
-    if_132:
+    jnbe end_if_73
+    if_73:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -10281,7 +4170,7 @@ std_memory_rcDec:
     mov RAX, 1
 ; return值存入RAX
     jmp func_end_std_memory_rcDec
-    end_if_132:
+    end_if_73:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -10327,10 +4216,10 @@ std_memory_initLeakTracker:
     mov RAX, QWORD[rel __global_std_memory_gLeaks]
 ; left operand
     cmp RAX, 0
-    je end_if_133
-    if_133:
+    je end_if_74
+    if_74:
     jmp func_end_std_memory_initLeakTracker
-    end_if_133:
+    end_if_74:
     sub rsp, 16; register args buffer
     mov QWORD [rsp+0], 0
 ; 参数0
@@ -10364,10 +4253,10 @@ std_memory_initLeakTracker:
     add RCX, RAX
 ; right operand
     cmp R12, RCX
-    jnb end_if_134
-    if_134:
+    jnb end_if_75
+    if_75:
     jmp func_end_std_memory_initLeakTracker
-    end_if_134:
+    end_if_75:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -10431,10 +4320,10 @@ std_memory_initAllLeakTracker:
     mov RAX, QWORD[rel __global_std_memory_gAllLeaks]
 ; left operand
     cmp RAX, 0
-    je end_if_135
-    if_135:
+    je end_if_76
+    if_76:
     jmp func_end_std_memory_initAllLeakTracker
-    end_if_135:
+    end_if_76:
     sub rsp, 16; register args buffer
     mov QWORD [rsp+0], 0
 ; 参数0
@@ -10468,10 +4357,10 @@ std_memory_initAllLeakTracker:
     add RCX, RAX
 ; right operand
     cmp R12, RCX
-    jnb end_if_136
-    if_136:
+    jnb end_if_77
+    if_77:
     jmp func_end_std_memory_initAllLeakTracker
-    end_if_136:
+    end_if_77:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -10694,10 +4583,10 @@ std_memory_trackFree:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 0
-    jne end_if_137
-    if_137:
+    jne end_if_78
+    if_78:
     jmp func_end_std_memory_trackFree
-    end_if_137:
+    end_if_78:
     call std_memory_initLeakTracker
     mov RAX, QWORD[rel __global_std_memory_gFreeCount]
     mov RBX, 1
@@ -10710,15 +4599,15 @@ std_memory_trackFree:
 
 
 
-    for_21: ; for循环开始
+    for_10: ; for循环开始
     mov RAX, QWORD[rbp-56]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rel __global_std_memory_gLeakCount]
 ; right operand
     cmp R12, RCX
-    jnb for_21_end
-    for_21_body:
+    jnb for_10_end
+    for_10_body:
 
 
     sub rsp, 16; register args buffer
@@ -10737,8 +4626,8 @@ std_memory_trackFree:
     mov RCX, QWORD[rbp-48]
 ; right operand
     cmp R12, RCX
-    jne end_if_138
-    if_138:
+    jne end_if_79
+    if_79:
     mov RAX, QWORD[rel __global_std_memory_gLeakCount]
     mov RBX, 1
     mov QWORD[rbp-64], RAX
@@ -10800,17 +4689,17 @@ std_memory_trackFree:
     sub QWORD[rel __global_std_memory_gLeakCount], RBX
 ; 设置变量gLeakCount
     jmp func_end_std_memory_trackFree
-    end_if_138:
+    end_if_79:
     mov RAX, QWORD[rbp-56]
     mov RBX, 1
     mov QWORD[rbp-56], RAX
     add QWORD[rbp-56], RBX
 ; 设置变量i
-    for_21_continue:
+    for_10_continue:
 
 
-    jmp for_21; for循环
-    for_21_end: ; for循环结束
+    jmp for_10; for循环
+    for_10_end: ; for循环结束
     func_end_std_memory_trackFree:
     add rsp, 104; 清理局部变量 + 对齐
     pop R15; 恢复R15
@@ -10842,10 +4731,10 @@ std_memory_trackAllocAll:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 0
-    jne end_if_139
-    if_139:
+    jne end_if_80
+    if_80:
     jmp func_end_std_memory_trackAllocAll
-    end_if_139:
+    end_if_80:
     call std_memory_initAllLeakTracker
     mov RAX, QWORD[rel __global_std_memory_gAllAllocCount]
     mov RBX, 1
@@ -10855,8 +4744,8 @@ std_memory_trackAllocAll:
     mov RAX, QWORD[rel __global_std_memory_gAllLeakCount]
 ; left operand
     cmp RAX, 4096
-    jnb else_if_140
-    if_140:
+    jnb else_if_81
+    if_81:
     mov RAX, QWORD[rel __global_std_memory_gAllLeakCount]
     mov QWORD[rbp-64], RAX
 ; 设置变量cntV
@@ -10895,11 +4784,11 @@ std_memory_trackAllocAll:
     mov QWORD[rel __global_std_memory_gAllLeakCount], RAX
     add QWORD[rel __global_std_memory_gAllLeakCount], RBX
 ; 设置变量gAllLeakCount
-    jmp end_if_140
-    else_if_140:
+    jmp end_if_81
+    else_if_81:
     mov QWORD[rel __global_std_memory_gAllLeakOverflow], 1
 ; 设置变量gAllLeakOverflow
-    end_if_140:
+    end_if_81:
     func_end_std_memory_trackAllocAll:
     add rsp, 104; 清理局部变量 + 对齐
     pop R15; 恢复R15
@@ -10930,10 +4819,10 @@ std_memory_trackFreeAll:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 0
-    jne end_if_141
-    if_141:
+    jne end_if_82
+    if_82:
     jmp func_end_std_memory_trackFreeAll
-    end_if_141:
+    end_if_82:
     call std_memory_initAllLeakTracker
     mov RAX, QWORD[rel __global_std_memory_gAllFreeCount]
     mov RBX, 1
@@ -10946,15 +4835,15 @@ std_memory_trackFreeAll:
 
 
 
-    for_22: ; for循环开始
+    for_11: ; for循环开始
     mov RAX, QWORD[rbp-56]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rel __global_std_memory_gAllLeakCount]
 ; right operand
     cmp R12, RCX
-    jnb for_22_end
-    for_22_body:
+    jnb for_11_end
+    for_11_body:
 
 
     sub rsp, 16; register args buffer
@@ -10973,8 +4862,8 @@ std_memory_trackFreeAll:
     mov RCX, QWORD[rbp-48]
 ; right operand
     cmp R12, RCX
-    jne end_if_142
-    if_142:
+    jne end_if_83
+    if_83:
     mov RAX, QWORD[rel __global_std_memory_gAllLeakCount]
     mov RBX, 1
     mov QWORD[rbp-64], RAX
@@ -11036,17 +4925,17 @@ std_memory_trackFreeAll:
     sub QWORD[rel __global_std_memory_gAllLeakCount], RBX
 ; 设置变量gAllLeakCount
     jmp func_end_std_memory_trackFreeAll
-    end_if_142:
+    end_if_83:
     mov RAX, QWORD[rbp-56]
     mov RBX, 1
     mov QWORD[rbp-56], RAX
     add QWORD[rbp-56], RBX
 ; 设置变量i
-    for_22_continue:
+    for_11_continue:
 
 
-    jmp for_22; for循环
-    for_22_end: ; for循环结束
+    jmp for_11; for循环
+    for_11_end: ; for循环结束
     func_end_std_memory_trackFreeAll:
     add rsp, 104; 清理局部变量 + 对齐
     pop R15; 恢复R15
@@ -11077,36 +4966,36 @@ std_memory_isTrackedAll:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 0
-    jne end_if_143
-    if_143:
+    jne end_if_84
+    if_84:
     mov RAX, 0
 ; return值存入RAX
     jmp func_end_std_memory_isTrackedAll
-    end_if_143:
+    end_if_84:
     mov RAX, QWORD[rel __global_std_memory_gAllLeaks]
 ; left operand
     cmp RAX, 0
-    jne end_if_144
-    if_144:
+    jne end_if_85
+    if_85:
     mov RAX, 0
 ; return值存入RAX
     jmp func_end_std_memory_isTrackedAll
-    end_if_144:
+    end_if_85:
     mov QWORD[rbp-56], 0
 ; 设置变量i
 
 
 
 
-    for_23: ; for循环开始
+    for_12: ; for循环开始
     mov RAX, QWORD[rbp-56]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rel __global_std_memory_gAllLeakCount]
 ; right operand
     cmp R12, RCX
-    jnb for_23_end
-    for_23_body:
+    jnb for_12_end
+    for_12_body:
 
 
     sub rsp, 16; register args buffer
@@ -11125,22 +5014,22 @@ std_memory_isTrackedAll:
     mov RCX, QWORD[rbp-48]
 ; right operand
     cmp R12, RCX
-    jne end_if_145
-    if_145:
+    jne end_if_86
+    if_86:
     mov RAX, 1
 ; return值存入RAX
     jmp func_end_std_memory_isTrackedAll
-    end_if_145:
+    end_if_86:
     mov RAX, QWORD[rbp-56]
     mov RBX, 1
     mov QWORD[rbp-56], RAX
     add QWORD[rbp-56], RBX
 ; 设置变量i
-    for_23_continue:
+    for_12_continue:
 
 
-    jmp for_23; for循环
-    for_23_end: ; for循环结束
+    jmp for_12; for循环
+    for_12_end: ; for循环结束
     mov RAX, 0
 ; return值存入RAX
     jmp func_end_std_memory_isTrackedAll
@@ -11221,27 +5110,27 @@ std_strings_compare:
     mov RCX, QWORD[rbp-104]
 ; right operand
     cmp R12, RCX
-    jge end_if_146
-    if_146:
+    jge end_if_87
+    if_87:
     mov RAX, QWORD[rbp-120]
     mov QWORD[rbp-128], RAX
 ; 设置变量minLen
-    end_if_146:
+    end_if_87:
     mov QWORD[rbp-136], 0
 ; 设置变量i
 
 
 
 
-    for_24: ; for循环开始
+    for_13: ; for循环开始
     mov RAX, QWORD[rbp-136]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-128]
 ; right operand
     cmp R12, RCX
-    jge for_24_end
-    for_24_body:
+    jge for_13_end
+    for_13_body:
 
 
     mov RAX, QWORD[rbp-96]
@@ -11268,58 +5157,58 @@ std_strings_compare:
     mov RCX, QWORD[rbp-168]
 ; right operand
     cmp R12, RCX
-    jge end_if_147
-    if_147:
+    jge end_if_88
+    if_88:
     mov RAX, -1
 ; return值存入RAX
     jmp func_end_std_strings_compare
-    end_if_147:
+    end_if_88:
     mov RAX, QWORD[rbp-152]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-168]
 ; right operand
     cmp R12, RCX
-    jle end_if_148
-    if_148:
+    jle end_if_89
+    if_89:
     mov RAX, 1
 ; return值存入RAX
     jmp func_end_std_strings_compare
-    end_if_148:
+    end_if_89:
     mov RAX, QWORD[rbp-136]
     mov RBX, 1
     mov QWORD[rbp-136], RAX
     add QWORD[rbp-136], RBX
 ; 设置变量i
-    for_24_continue:
+    for_13_continue:
 
 
-    jmp for_24; for循环
-    for_24_end: ; for循环结束
+    jmp for_13; for循环
+    for_13_end: ; for循环结束
     mov RAX, QWORD[rbp-104]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-120]
 ; right operand
     cmp R12, RCX
-    jge end_if_149
-    if_149:
+    jge end_if_90
+    if_90:
     mov RAX, -1
 ; return值存入RAX
     jmp func_end_std_strings_compare
-    end_if_149:
+    end_if_90:
     mov RAX, QWORD[rbp-104]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-120]
 ; right operand
     cmp R12, RCX
-    jle end_if_150
-    if_150:
+    jle end_if_91
+    if_91:
     mov RAX, 1
 ; return值存入RAX
     jmp func_end_std_strings_compare
-    end_if_150:
+    end_if_91:
     mov RAX, 0
 ; return值存入RAX
     jmp func_end_std_strings_compare
@@ -11423,8 +5312,8 @@ std_strings_clone:
     mov RAX, QWORD[rbp-72]
 ; left operand
     cmp RAX, 0
-    jne end_if_151
-    if_151:
+    jne end_if_92
+    if_92:
     mov RAX, QWORD [rbp-64]
     mov QWORD [rbp-176+0], RAX
     mov RAX, QWORD [rbp-64+8]
@@ -11440,7 +5329,7 @@ std_strings_clone:
     mov RAX, QWORD [rbp-160]
     mov QWORD [R10+16], RAX
     jmp func_end_std_strings_clone
-    end_if_151:
+    end_if_92:
     mov RAX, QWORD [rbp-64]
     mov QWORD [rbp-80], RAX
 ; 设置变量sPtr
@@ -11464,15 +5353,15 @@ std_strings_clone:
 
 
 
-    for_25: ; for循环开始
+    for_14: ; for循环开始
     mov RAX, QWORD[rbp-104]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-72]
 ; right operand
     cmp R12, RCX
-    jge for_25_end
-    for_25_body:
+    jge for_14_end
+    for_14_body:
 
 
     mov RAX, QWORD[rbp-96]
@@ -11498,11 +5387,11 @@ std_strings_clone:
     mov QWORD[rbp-104], RAX
     add QWORD[rbp-104], RBX
 ; 设置变量i
-    for_25_continue:
+    for_14_continue:
 
 
-    jmp for_25; for循环
-    for_25_end: ; for循环结束
+    jmp for_14; for循环
+    for_14_end: ; for循环结束
     mov RAX, QWORD[rbp-96]
     mov RBX, QWORD[rbp-72]
     mov QWORD[rbp-136], RAX
@@ -11598,8 +5487,8 @@ std_strings_replaceAll:
     mov RAX, QWORD[rbp-120]
 ; left operand
     cmp RAX, 0
-    jne end_if_152
-    if_152:
+    jne end_if_93
+    if_93:
     sub rsp, 32; register args buffer
     mov RAX, QWORD [rbp-64]
     mov QWORD [rsp+0+0], RAX
@@ -11627,7 +5516,7 @@ std_strings_replaceAll:
     mov RAX, QWORD [rbp-240]
     mov QWORD [R10+16], RAX
     jmp func_end_std_strings_replaceAll
-    end_if_152:
+    end_if_93:
     sub rsp, 32; register args buffer
     mov RAX, QWORD [rbp-64]
     mov QWORD [rsp+0+0], RAX
@@ -11675,7 +5564,7 @@ std_strings_replaceAll:
 
 
 
-    for_26: ; for循环开始
+    for_15: ; for循环开始
 
 
     sub rsp, 8; align stack for stack args
@@ -11713,10 +5602,10 @@ std_strings_replaceAll:
     mov RCX, QWORD[rbp-176]
 ; right operand
     cmp R12, RCX
-    jl end_if_153
-    if_153:
-    jmp for_26_end
-    end_if_153:
+    jl end_if_94
+    if_94:
+    jmp for_15_end
+    end_if_94:
     mov RAX, QWORD[rbp-160]
     mov RBX, 1
     mov QWORD[rbp-160], RAX
@@ -11727,11 +5616,11 @@ std_strings_replaceAll:
     mov QWORD[rbp-168], RAX
     add QWORD[rbp-168], RBX
 ; 设置变量scan
-    for_26_continue:
+    for_15_continue:
 
 
-    jmp for_26; for循环
-    for_26_end: ; for循环结束
+    jmp for_15; for循环
+    for_15_end: ; for循环结束
     mov RBX, QWORD[rbp-136]
     mov RCX, QWORD[rbp-120]
     sub RBX, RCX
@@ -11760,7 +5649,7 @@ std_strings_replaceAll:
 
 
 
-    for_27: ; for循环开始
+    for_16: ; for循环开始
 
 
     sub rsp, 8; align stack for stack args
@@ -11798,21 +5687,21 @@ std_strings_replaceAll:
     mov RCX, QWORD[rbp-176]
 ; right operand
     cmp R12, RCX
-    jl end_if_154
-    if_154:
+    jl end_if_95
+    if_95:
 
 
 
 
-    for_28: ; for循环开始
+    for_17: ; for循环开始
     mov RAX, QWORD[rbp-168]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-128]
 ; right operand
     cmp R12, RCX
-    jge for_28_end
-    for_28_body:
+    jge for_17_end
+    for_17_body:
 
 
     mov RAX, QWORD[rbp-144]
@@ -11834,26 +5723,26 @@ std_strings_replaceAll:
     mov QWORD[rbp-168], RCX
     add QWORD[rbp-168], RAX
 ; 设置变量scan
-    for_28_continue:
+    for_17_continue:
 
 
-    jmp for_28; for循环
-    for_28_end: ; for循环结束
-    jmp for_27_end
-    end_if_154:
+    jmp for_17; for循环
+    for_17_end: ; for循环结束
+    jmp for_16_end
+    end_if_95:
 
 
 
 
-    for_29: ; for循环开始
+    for_18: ; for循环开始
     mov RAX, QWORD[rbp-168]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-216]
 ; right operand
     cmp R12, RCX
-    jge for_29_end
-    for_29_body:
+    jge for_18_end
+    for_18_body:
 
 
     mov RAX, QWORD[rbp-144]
@@ -11875,26 +5764,26 @@ std_strings_replaceAll:
     mov QWORD[rbp-168], RCX
     add QWORD[rbp-168], RAX
 ; 设置变量scan
-    for_29_continue:
+    for_18_continue:
 
 
-    jmp for_29; for循环
-    for_29_end: ; for循环结束
+    jmp for_18; for循环
+    for_18_end: ; for循环结束
     mov QWORD[rbp-224], 0
 ; 设置变量j
 
 
 
 
-    for_30: ; for循环开始
+    for_19: ; for循环开始
     mov RAX, QWORD[rbp-224]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-136]
 ; right operand
     cmp R12, RCX
-    jge for_30_end
-    for_30_body:
+    jge for_19_end
+    for_19_body:
 
 
     mov RAX, QWORD[rbp-152]
@@ -11916,21 +5805,21 @@ std_strings_replaceAll:
     mov QWORD[rbp-224], RCX
     add QWORD[rbp-224], RAX
 ; 设置变量j
-    for_30_continue:
+    for_19_continue:
 
 
-    jmp for_30; for循环
-    for_30_end: ; for循环结束
+    jmp for_19; for循环
+    for_19_end: ; for循环结束
     mov RCX, QWORD[rbp-216]
     mov RAX, QWORD[rbp-120]
     mov QWORD[rbp-168], RCX
     add QWORD[rbp-168], RAX
 ; 设置变量scan
-    for_27_continue:
+    for_16_continue:
 
 
-    jmp for_27; for循环
-    for_27_end: ; for循环结束
+    jmp for_16; for循环
+    for_16_end: ; for循环结束
     mov RAX, 0
     mov RBX, QWORD[rbp-200]
     mov RCX, QWORD[rbp-208]
@@ -12014,14 +5903,14 @@ std_strings_parseUint:
     mov RAX, QWORD[rbp-80]
 ; left operand
     cmp RAX, 0
-    jne end_if_155
-    if_155:
+    jne end_if_96
+    if_96:
     mov RAX, 0
 ; return值存入RAX
     mov RDX, 0
 ; return值存入RDX
     jmp func_end_std_strings_parseUint
-    end_if_155:
+    end_if_96:
     mov RAX, QWORD [rbp-64]
     mov QWORD [rbp-88], RAX
 ; 设置变量p
@@ -12036,15 +5925,15 @@ std_strings_parseUint:
 
 
 
-    for_31: ; for循环开始
+    for_20: ; for循环开始
     mov RAX, QWORD[rbp-112]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-80]
 ; right operand
     cmp R12, RCX
-    jge for_31_end
-    for_31_body:
+    jge for_20_end
+    for_20_body:
 
 
     mov RAX, QWORD[rbp-96]
@@ -12058,30 +5947,30 @@ std_strings_parseUint:
     movzx RAX, BYTE[rbp-113]
 ; left operand
     cmp RAX, 48
-    jb else_if_156
-    and_mid_12:
+    jb else_if_97
+    and_mid_8:
     movzx RAX, BYTE[rbp-113]
 ; left operand
     cmp RAX, 57
-    jnbe else_if_156
-    if_156:
+    jnbe else_if_97
+    if_97:
     movzx RAX, BYTE[rbp-113]
     mov RBX, 48
     mov QWORD[rbp-121], RAX
     sub QWORD[rbp-121], RBX
 ; 设置变量d
-    jmp end_if_156
-    else_if_156:
+    jmp end_if_97
+    else_if_97:
     movzx RAX, BYTE[rbp-113]
 ; left operand
     cmp RAX, 97
-    jb else_if_157
-    and_mid_13:
+    jb else_if_98
+    and_mid_9:
     movzx RAX, BYTE[rbp-113]
 ; left operand
     cmp RAX, 122
-    jnbe else_if_157
-    if_157:
+    jnbe else_if_98
+    if_98:
     movzx RAX, BYTE[rbp-113]
     mov RBX, 97
     sub RAX, RBX
@@ -12089,18 +5978,18 @@ std_strings_parseUint:
     mov QWORD[rbp-121], RAX
     add QWORD[rbp-121], RBX
 ; 设置变量d
-    jmp end_if_157
-    else_if_157:
+    jmp end_if_98
+    else_if_98:
     movzx RAX, BYTE[rbp-113]
 ; left operand
     cmp RAX, 65
-    jb else_if_158
-    and_mid_14:
+    jb else_if_99
+    and_mid_10:
     movzx RAX, BYTE[rbp-113]
 ; left operand
     cmp RAX, 90
-    jnbe else_if_158
-    if_158:
+    jnbe else_if_99
+    if_99:
     movzx RAX, BYTE[rbp-113]
     mov RBX, 65
     sub RAX, RBX
@@ -12108,30 +5997,30 @@ std_strings_parseUint:
     mov QWORD[rbp-121], RAX
     add QWORD[rbp-121], RBX
 ; 设置变量d
-    jmp end_if_158
-    else_if_158:
+    jmp end_if_99
+    else_if_99:
     mov RAX, 0
 ; return值存入RAX
     mov RDX, 0
 ; return值存入RDX
     jmp func_end_std_strings_parseUint
-    end_if_158:
-    end_if_157:
-    end_if_156:
+    end_if_99:
+    end_if_98:
+    end_if_97:
     mov RAX, QWORD[rbp-121]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-72]
 ; right operand
     cmp R12, RCX
-    jl end_if_159
-    if_159:
+    jl end_if_100
+    if_100:
     mov RAX, 0
 ; return值存入RAX
     mov RDX, 0
 ; return值存入RDX
     jmp func_end_std_strings_parseUint
-    end_if_159:
+    end_if_100:
     mov RAX, QWORD[rbp-104]
     mov RBX, QWORD[rbp-72]
     imul RAX, RBX
@@ -12144,11 +6033,11 @@ std_strings_parseUint:
     mov QWORD[rbp-112], RAX
     add QWORD[rbp-112], RBX
 ; 设置变量i
-    for_31_continue:
+    for_20_continue:
 
 
-    jmp for_31; for循环
-    for_31_end: ; for循环结束
+    jmp for_20; for循环
+    for_20_end: ; for循环结束
     mov RAX, QWORD[rbp-104]
 ; return值存入RAX
     mov RDX, 1
@@ -12184,84 +6073,84 @@ std_strings_digitToF64:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 0
-    jne end_if_160
-    if_160:
+    jne end_if_101
+    if_101:
     mov RAX, 0x0
 ; return值存入RAX
     jmp func_end_std_strings_digitToF64
-    end_if_160:
+    end_if_101:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 1
-    jne end_if_161
-    if_161:
+    jne end_if_102
+    if_102:
     mov RAX, 0x3ff0000000000000
 ; return值存入RAX
     jmp func_end_std_strings_digitToF64
-    end_if_161:
+    end_if_102:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 2
-    jne end_if_162
-    if_162:
+    jne end_if_103
+    if_103:
     mov RAX, 0x4000000000000000
 ; return值存入RAX
     jmp func_end_std_strings_digitToF64
-    end_if_162:
+    end_if_103:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 3
-    jne end_if_163
-    if_163:
+    jne end_if_104
+    if_104:
     mov RAX, 0x4008000000000000
 ; return值存入RAX
     jmp func_end_std_strings_digitToF64
-    end_if_163:
+    end_if_104:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 4
-    jne end_if_164
-    if_164:
+    jne end_if_105
+    if_105:
     mov RAX, 0x4010000000000000
 ; return值存入RAX
     jmp func_end_std_strings_digitToF64
-    end_if_164:
+    end_if_105:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 5
-    jne end_if_165
-    if_165:
+    jne end_if_106
+    if_106:
     mov RAX, 0x4014000000000000
 ; return值存入RAX
     jmp func_end_std_strings_digitToF64
-    end_if_165:
+    end_if_106:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 6
-    jne end_if_166
-    if_166:
+    jne end_if_107
+    if_107:
     mov RAX, 0x4018000000000000
 ; return值存入RAX
     jmp func_end_std_strings_digitToF64
-    end_if_166:
+    end_if_107:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 7
-    jne end_if_167
-    if_167:
+    jne end_if_108
+    if_108:
     mov RAX, 0x401c000000000000
 ; return值存入RAX
     jmp func_end_std_strings_digitToF64
-    end_if_167:
+    end_if_108:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 8
-    jne end_if_168
-    if_168:
+    jne end_if_109
+    if_109:
     mov RAX, 0x4020000000000000
 ; return值存入RAX
     jmp func_end_std_strings_digitToF64
-    end_if_168:
+    end_if_109:
     mov RAX, 0x4022000000000000
 ; return值存入RAX
     jmp func_end_std_strings_digitToF64
@@ -12312,14 +6201,14 @@ std_strings_parseFloat:
     mov RAX, QWORD[rbp-72]
 ; left operand
     cmp RAX, 0
-    jne end_if_169
-    if_169:
+    jne end_if_110
+    if_110:
     mov RAX, 0x0
 ; return值存入RAX
     mov RDX, 0
 ; return值存入RDX
     jmp func_end_std_strings_parseFloat
-    end_if_169:
+    end_if_110:
     mov RAX, QWORD [rbp-64]
     mov QWORD [rbp-80], RAX
 ; 设置变量p
@@ -12337,23 +6226,23 @@ std_strings_parseFloat:
     movzx RAX, BYTE [RAX]
 ; left operand
     cmp RAX, 43
-    jne else_if_170
-    if_170:
+    jne else_if_111
+    if_111:
     mov RAX, QWORD[rbp-96]
     mov RBX, 1
     mov QWORD[rbp-96], RAX
     add QWORD[rbp-96], RBX
 ; 设置变量i
-    jmp end_if_170
-    else_if_170:
+    jmp end_if_111
+    else_if_111:
     mov RAX, QWORD[rbp-88]
     mov RBX, QWORD[rbp-96]
     add RAX, RBX
     movzx RAX, BYTE [RAX]
 ; left operand
     cmp RAX, 45
-    jne end_if_171
-    if_171:
+    jne end_if_112
+    if_112:
     mov DWORD[rbp-104], 0; 64bit low
     mov DWORD[rbp-100], 3220176896; 64bit high
 ; 设置变量sign
@@ -12362,8 +6251,8 @@ std_strings_parseFloat:
     mov QWORD[rbp-96], RAX
     add QWORD[rbp-96], RBX
 ; 设置变量i
-    end_if_171:
-    end_if_170:
+    end_if_112:
+    end_if_111:
     mov DWORD[rbp-112], 0; 64bit low
     mov DWORD[rbp-108], 0; 64bit high
 ; 设置变量intPart
@@ -12373,15 +6262,15 @@ std_strings_parseFloat:
 
 
 
-    for_32: ; for循环开始
+    for_21: ; for循环开始
     mov RAX, QWORD[rbp-96]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-72]
 ; right operand
     cmp R12, RCX
-    jge for_32_end
-    for_and_mid_3:
+    jge for_21_end
+    for_and_mid_1:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-88]
     mov RBX, QWORD[rbp-96]
@@ -12394,8 +6283,8 @@ std_strings_parseFloat:
     call std_strings_isDigitByte
 ; condition
     test RAX, RAX
-    jz for_32_end
-    for_32_body:
+    jz for_21_end
+    for_21_body:
 
 
     mov RAX, QWORD[rbp-112]
@@ -12431,11 +6320,11 @@ std_strings_parseFloat:
     mov QWORD[rbp-96], RCX
     add QWORD[rbp-96], RAX
 ; 设置变量i
-    for_32_continue:
+    for_21_continue:
 
 
-    jmp for_32; for循环
-    for_32_end: ; for循环结束
+    jmp for_21; for循环
+    for_21_end: ; for循环结束
     mov DWORD[rbp-121], 0; 64bit low
     mov DWORD[rbp-117], 0; 64bit high
 ; 设置变量frac
@@ -12448,16 +6337,16 @@ std_strings_parseFloat:
     mov RCX, QWORD[rbp-72]
 ; right operand
     cmp R12, RCX
-    jge end_if_172
-    and_mid_15:
+    jge end_if_113
+    and_mid_11:
     mov RCX, QWORD[rbp-88]
     mov RAX, QWORD[rbp-96]
     add RCX, RAX
     movzx RAX, BYTE [RCX]
 ; left operand
     cmp RAX, 46
-    jne end_if_172
-    if_172:
+    jne end_if_113
+    if_113:
     mov RCX, QWORD[rbp-96]
     mov RAX, 1
     mov QWORD[rbp-96], RCX
@@ -12467,15 +6356,15 @@ std_strings_parseFloat:
 
 
 
-    for_33: ; for循环开始
+    for_22: ; for循环开始
     mov RAX, QWORD[rbp-96]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-72]
 ; right operand
     cmp R12, RCX
-    jge for_33_end
-    for_and_mid_4:
+    jge for_22_end
+    for_and_mid_2:
     sub rsp, 16; register args buffer
     mov RCX, QWORD[rbp-88]
     mov RAX, QWORD[rbp-96]
@@ -12488,8 +6377,8 @@ std_strings_parseFloat:
     call std_strings_isDigitByte
 ; condition
     test RAX, RAX
-    jz for_33_end
-    for_33_body:
+    jz for_22_end
+    for_22_body:
 
 
     mov RCX, QWORD[rbp-121]
@@ -12532,12 +6421,12 @@ std_strings_parseFloat:
     mov QWORD[rbp-96], RCX
     add QWORD[rbp-96], RAX
 ; 设置变量i
-    for_33_continue:
+    for_22_continue:
 
 
-    jmp for_33; for循环
-    for_33_end: ; for循环结束
-    end_if_172:
+    jmp for_22; for循环
+    for_22_end: ; for循环结束
+    end_if_113:
     movzx RCX, BYTE[rbp-113]
     cmp RCX, 0
     sete cl
@@ -12545,14 +6434,14 @@ std_strings_parseFloat:
     mov RAX, RCX
 ; condition
     test RAX, RAX
-    jz end_if_173
-    if_173:
+    jz end_if_114
+    if_114:
     mov RAX, 0x0
 ; return值存入RAX
     mov RDX, 0
 ; return值存入RDX
     jmp func_end_std_strings_parseFloat
-    end_if_173:
+    end_if_114:
     mov RAX, QWORD[rbp-121]
     mov RCX, QWORD[rbp-129]
     movq XMM0, RAX
@@ -12576,24 +6465,24 @@ std_strings_parseFloat:
     mov RCX, QWORD[rbp-72]
 ; right operand
     cmp R12, RCX
-    jge end_if_174
-    and_mid_16:
+    jge end_if_115
+    and_mid_12:
     mov RCX, QWORD[rbp-88]
     mov RAX, QWORD[rbp-96]
     add RCX, RAX
     movzx RAX, BYTE [RCX]
 ; left operand
     cmp RAX, 101
-    je if_174
+    je if_115
     mov RCX, QWORD[rbp-88]
     mov RAX, QWORD[rbp-96]
     add RCX, RAX
     movzx RAX, BYTE [RCX]
 ; left operand
     cmp RAX, 69
-    je if_174
-    jne end_if_174
-    if_174:
+    je if_115
+    jne end_if_115
+    if_115:
     mov RCX, QWORD[rbp-96]
     mov RAX, 1
     mov QWORD[rbp-96], RCX
@@ -12605,39 +6494,39 @@ std_strings_parseFloat:
     mov RCX, QWORD[rbp-72]
 ; right operand
     cmp R12, RCX
-    jge else_if_175
-    and_mid_17:
+    jge else_if_116
+    and_mid_13:
     mov RCX, QWORD[rbp-88]
     mov RAX, QWORD[rbp-96]
     add RCX, RAX
     movzx RAX, BYTE [RCX]
 ; left operand
     cmp RAX, 43
-    jne else_if_175
-    if_175:
+    jne else_if_116
+    if_116:
     mov RCX, QWORD[rbp-96]
     mov RAX, 1
     mov QWORD[rbp-96], RCX
     add QWORD[rbp-96], RAX
 ; 设置变量i
-    jmp end_if_175
-    else_if_175:
+    jmp end_if_116
+    else_if_116:
     mov RAX, QWORD[rbp-96]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-72]
 ; right operand
     cmp R12, RCX
-    jge end_if_176
-    and_mid_18:
+    jge end_if_117
+    and_mid_14:
     mov RCX, QWORD[rbp-88]
     mov RAX, QWORD[rbp-96]
     add RCX, RAX
     movzx RAX, BYTE [RCX]
 ; left operand
     cmp RAX, 45
-    jne end_if_176
-    if_176:
+    jne end_if_117
+    if_117:
     mov QWORD[rbp-145], -1
 ; 设置变量expSign
     mov RCX, QWORD[rbp-96]
@@ -12645,15 +6534,15 @@ std_strings_parseFloat:
     mov QWORD[rbp-96], RCX
     add QWORD[rbp-96], RAX
 ; 设置变量i
-    end_if_176:
-    end_if_175:
+    end_if_117:
+    end_if_116:
     mov RAX, QWORD[rbp-96]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-72]
 ; right operand
     cmp R12, RCX
-    jge if_177
+    jge if_118
     sub rsp, 16; register args buffer
     mov RSI, QWORD[rbp-88]
     mov RAX, QWORD[rbp-96]
@@ -12671,28 +6560,28 @@ std_strings_parseFloat:
     mov RAX, RCX
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_177
-    jz end_if_177
-    if_177:
+    jnz if_118
+    jz end_if_118
+    if_118:
     mov RAX, 0x0
 ; return值存入RAX
     mov RDX, 0
 ; return值存入RDX
     jmp func_end_std_strings_parseFloat
-    end_if_177:
+    end_if_118:
 
 
 
 
-    for_34: ; for循环开始
+    for_23: ; for循环开始
     mov RAX, QWORD[rbp-96]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-72]
 ; right operand
     cmp R12, RCX
-    jge for_34_end
-    for_and_mid_5:
+    jge for_23_end
+    for_and_mid_3:
     sub rsp, 16; register args buffer
     mov RCX, QWORD[rbp-88]
     mov RAX, QWORD[rbp-96]
@@ -12705,8 +6594,8 @@ std_strings_parseFloat:
     call std_strings_isDigitByte
 ; condition
     test RAX, RAX
-    jz for_34_end
-    for_34_body:
+    jz for_23_end
+    for_23_body:
 
 
     mov RCX, QWORD[rbp-153]
@@ -12728,12 +6617,12 @@ std_strings_parseFloat:
     mov QWORD[rbp-96], RSI
     add QWORD[rbp-96], RAX
 ; 设置变量i
-    for_34_continue:
+    for_23_continue:
 
 
-    jmp for_34; for循环
-    for_34_end: ; for循环结束
-    end_if_174:
+    jmp for_23; for循环
+    for_23_end: ; for循环结束
+    end_if_115:
     mov DWORD[rbp-161], 0; 64bit low
     mov DWORD[rbp-157], 1072693248; 64bit high
 ; 设置变量pow10
@@ -12743,20 +6632,20 @@ std_strings_parseFloat:
 
 
 
-    for_35: ; for循环开始
+    for_24: ; for循环开始
     mov RAX, QWORD[rbp-169]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-153]
 ; right operand
     cmp R12, RCX
-    jge for_35_end
-    for_and_mid_6:
+    jge for_24_end
+    for_and_mid_4:
     mov RAX, QWORD[rbp-169]
 ; left operand
     cmp RAX, 308
-    jge for_35_end
-    for_35_body:
+    jge for_24_end
+    for_24_body:
 
 
     mov RSI, QWORD[rbp-161]
@@ -12771,16 +6660,16 @@ std_strings_parseFloat:
     mov QWORD[rbp-169], RSI
     add QWORD[rbp-169], RAX
 ; 设置变量k
-    for_35_continue:
+    for_24_continue:
 
 
-    jmp for_35; for循环
-    for_35_end: ; for循环结束
+    jmp for_24; for循环
+    for_24_end: ; for循环结束
     mov RAX, QWORD[rbp-145]
 ; left operand
     cmp RAX, 0
-    jge end_if_178
-    if_178:
+    jge end_if_119
+    if_119:
     mov RAX, QWORD[rbp-104]
     mov RDX, QWORD[rbp-137]
     movq XMM0, RAX
@@ -12796,7 +6685,7 @@ std_strings_parseFloat:
     mov RDX, 1
 ; return值存入RDX
     jmp func_end_std_strings_parseFloat
-    end_if_178:
+    end_if_119:
     mov RAX, QWORD[rbp-104]
     mov RDX, QWORD[rbp-137]
     movq XMM0, RAX
@@ -12960,61 +6849,6 @@ std_strings_isAlpha:
 ; ======函数完毕=======
 
 
-section .text.std_strings_isSpaceByte progbits alloc exec nowrite align=16
-global std_strings_isSpaceByte
-; ==============================
-; Function: std_strings_isSpaceByte
-std_strings_isSpaceByte:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
-    mov BYTE [rbp-48], DIL; 保存参数0到栈
-    movzx RAX, BYTE[rbp-48]
-    mov QWORD[rbp-56], RAX
-; 设置变量bi
-    mov RAX, QWORD[rbp-56]
-    mov RBX, 32
-    cmp RAX, RBX
-    sete al
-    movzx RAX, al
-    mov RBX, QWORD[rbp-56]
-    mov RCX, 9
-    cmp RBX, RCX
-    sete bl
-    movzx RBX, bl
-    or RAX, RBX
-    mov RBX, QWORD[rbp-56]
-    mov RCX, 10
-    cmp RBX, RCX
-    sete bl
-    movzx RBX, bl
-    or RAX, RBX
-    mov RBX, QWORD[rbp-56]
-    mov RCX, 13
-    cmp RBX, RCX
-    sete bl
-    movzx RBX, bl
-    or RAX, RBX
-; return值存入RAX
-    jmp func_end_std_strings_isSpaceByte
-    func_end_std_strings_isSpaceByte:
-    add rsp, 104; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
 section .text.std_strings_isIntDigit progbits alloc exec nowrite align=16
 global std_strings_isIntDigit
 ; ==============================
@@ -13038,30 +6872,30 @@ std_strings_isIntDigit:
     mov RAX, QWORD[rbp-72]
 ; left operand
     cmp RAX, 48
-    jl else_if_179
-    and_mid_19:
+    jl else_if_120
+    and_mid_15:
     mov RAX, QWORD[rbp-72]
 ; left operand
     cmp RAX, 57
-    jg else_if_179
-    if_179:
+    jg else_if_120
+    if_120:
     mov RAX, QWORD[rbp-72]
     mov RBX, 48
     mov QWORD[rbp-64], RAX
     sub QWORD[rbp-64], RBX
 ; 设置变量d
-    jmp end_if_179
-    else_if_179:
+    jmp end_if_120
+    else_if_120:
     mov RAX, QWORD[rbp-72]
 ; left operand
     cmp RAX, 97
-    jl else_if_180
-    and_mid_20:
+    jl else_if_121
+    and_mid_16:
     mov RAX, QWORD[rbp-72]
 ; left operand
     cmp RAX, 102
-    jg else_if_180
-    if_180:
+    jg else_if_121
+    if_121:
     mov RBX, QWORD[rbp-72]
     mov RAX, 97
     sub RBX, RAX
@@ -13069,18 +6903,18 @@ std_strings_isIntDigit:
     mov QWORD[rbp-64], RBX
     add QWORD[rbp-64], RAX
 ; 设置变量d
-    jmp end_if_180
-    else_if_180:
+    jmp end_if_121
+    else_if_121:
     mov RAX, QWORD[rbp-72]
 ; left operand
     cmp RAX, 65
-    jl else_if_181
-    and_mid_21:
+    jl else_if_122
+    and_mid_17:
     mov RAX, QWORD[rbp-72]
 ; left operand
     cmp RAX, 70
-    jg else_if_181
-    if_181:
+    jg else_if_122
+    if_122:
     mov RBX, QWORD[rbp-72]
     mov RAX, 65
     sub RBX, RAX
@@ -13088,14 +6922,14 @@ std_strings_isIntDigit:
     mov QWORD[rbp-64], RBX
     add QWORD[rbp-64], RAX
 ; 设置变量d
-    jmp end_if_181
-    else_if_181:
+    jmp end_if_122
+    else_if_122:
     mov RAX, 0
 ; return值存入RAX
     jmp func_end_std_strings_isIntDigit
-    end_if_181:
-    end_if_180:
-    end_if_179:
+    end_if_122:
+    end_if_121:
+    end_if_120:
     mov RAX, QWORD[rbp-64]
     mov RBX, QWORD[rbp-56]
     cmp RAX, RBX
@@ -13248,12 +7082,12 @@ std_strings_eq:
     call std_strings_compare
 ; left operand
     cmp RAX, 0
-    jne end_if_182
-    if_182:
+    jne end_if_123
+    if_123:
     mov RAX, 1
 ; return值存入RAX
     jmp func_end_std_strings_eq
-    end_if_182:
+    end_if_123:
     mov RAX, 0
 ; return值存入RAX
     jmp func_end_std_strings_eq
@@ -13317,15 +7151,15 @@ std_strings_toCstring:
 
 
 
-    for_36: ; for循环开始
+    for_25: ; for循环开始
     mov RAX, QWORD[rbp-104]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-72]
 ; right operand
     cmp R12, RCX
-    jge for_36_end
-    for_36_body:
+    jge for_25_end
+    for_25_body:
 
 
     mov RAX, QWORD[rbp-88]
@@ -13351,11 +7185,11 @@ std_strings_toCstring:
     mov QWORD[rbp-104], RAX
     add QWORD[rbp-104], RBX
 ; 设置变量i
-    for_36_continue:
+    for_25_continue:
 
 
-    jmp for_36; for循环
-    for_36_end: ; for循环结束
+    jmp for_25; for循环
+    for_25_end: ; for循环结束
     mov RAX, QWORD[rbp-88]
     mov RBX, QWORD[rbp-72]
     mov QWORD[rbp-136], RAX
@@ -13454,8 +7288,8 @@ std_strings_toString:
     mov RAX, QWORD[rbp-48]
 ; left operand
     cmp RAX, 0
-    jge else_if_183
-    if_183:
+    jge else_if_124
+    if_124:
     mov BYTE[rbp-57], 1
 ; 设置变量neg
     sub rsp, 16; register args buffer
@@ -13468,8 +7302,8 @@ std_strings_toString:
     call std_strings_toU64
     mov QWORD[rbp-65], RAX
 ; 设置变量num
-    jmp end_if_183
-    else_if_183:
+    jmp end_if_124
+    else_if_124:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -13479,7 +7313,7 @@ std_strings_toString:
     call std_strings_toU64
     mov QWORD[rbp-65], RAX
 ; 设置变量num
-    end_if_183:
+    end_if_124:
     mov QWORD[rbp-73], 1
 ; 设置变量digits
     mov RAX, QWORD[rbp-65]
@@ -13489,15 +7323,15 @@ std_strings_toString:
 
 
 
-    for_37: ; for循环开始
+    for_26: ; for循环开始
     mov RAX, QWORD[rbp-81]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-56]
 ; right operand
     cmp R12, RCX
-    jl for_37_end
-    for_37_body:
+    jl for_26_end
+    for_26_body:
 
 
     mov RAX, QWORD[rbp-81]
@@ -13517,25 +7351,25 @@ std_strings_toString:
     mov QWORD[rbp-73], RAX
     add QWORD[rbp-73], RBX
 ; 设置变量digits
-    for_37_continue:
+    for_26_continue:
 
 
-    jmp for_37; for循环
-    for_37_end: ; for循环结束
+    jmp for_26; for循环
+    for_26_end: ; for循环结束
     mov RAX, QWORD[rbp-73]
     mov QWORD[rbp-89], RAX
 ; 设置变量total
     movzx RAX, BYTE[rbp-57]
 ; condition
     test RAX, RAX
-    jz end_if_184
-    if_184:
+    jz end_if_125
+    if_125:
     mov RAX, QWORD[rbp-89]
     mov RBX, 1
     mov QWORD[rbp-89], RAX
     add QWORD[rbp-89], RBX
 ; 设置变量total
-    end_if_184:
+    end_if_125:
     mov RAX, QWORD[rbp-89]
     mov RBX, 1
     mov QWORD[rbp-97], RAX
@@ -13556,8 +7390,8 @@ std_strings_toString:
     mov RAX, QWORD[rbp-113]
 ; left operand
     cmp RAX, 0
-    jne else_if_185
-    if_185:
+    jne else_if_126
+    if_126:
     mov RAX, QWORD[rbp-105]
     mov QWORD[rbp-121], RAX
 ; 设置变量_p14
@@ -13565,20 +7399,20 @@ std_strings_toString:
     mov RBX, QWORD[rbp-121]
     mov BYTE [RBX], al
 ; expression statement
-    jmp end_if_185
-    else_if_185:
+    jmp end_if_126
+    else_if_126:
     mov QWORD[rbp-129], 0
 ; 设置变量i
 
 
 
 
-    for_38: ; for循环开始
+    for_27: ; for循环开始
     mov RAX, QWORD[rbp-113]
 ; left operand
     cmp RAX, 0
-    jle for_38_end
-    for_38_body:
+    jle for_27_end
+    for_27_body:
 
 
     mov RAX, QWORD[rbp-113]
@@ -13598,20 +7432,20 @@ std_strings_toString:
     mov RAX, QWORD[rbp-137]
 ; left operand
     cmp RAX, 10
-    jge else_if_186
-    if_186:
+    jge else_if_127
+    if_127:
     mov RAX, QWORD[rbp-137]
     mov RBX, 48
     mov QWORD[rbp-145], RAX
     add QWORD[rbp-145], RBX
 ; 设置变量ch
-    jmp end_if_186
-    else_if_186:
+    jmp end_if_127
+    else_if_127:
     mov RAX, QWORD[rbp-137]
 ; left operand
     cmp RAX, 36
-    jge else_if_187
-    if_187:
+    jge else_if_128
+    if_128:
     mov RAX, QWORD[rbp-137]
     mov RBX, 97
     add RAX, RBX
@@ -13619,8 +7453,8 @@ std_strings_toString:
     mov QWORD[rbp-145], RAX
     sub QWORD[rbp-145], RBX
 ; 设置变量ch
-    jmp end_if_187
-    else_if_187:
+    jmp end_if_128
+    else_if_128:
     mov RAX, QWORD[rbp-137]
     mov RBX, 65
     add RAX, RBX
@@ -13628,8 +7462,8 @@ std_strings_toString:
     mov QWORD[rbp-145], RAX
     sub QWORD[rbp-145], RBX
 ; 设置变量ch
-    end_if_187:
-    end_if_186:
+    end_if_128:
+    end_if_127:
     mov RAX, QWORD[rbp-89]
     mov RBX, 1
     sub RAX, RBX
@@ -13660,17 +7494,17 @@ std_strings_toString:
     mov QWORD[rbp-129], RAX
     add QWORD[rbp-129], RBX
 ; 设置变量i
-    for_38_continue:
+    for_27_continue:
 
 
-    jmp for_38; for循环
-    for_38_end: ; for循环结束
-    end_if_185:
+    jmp for_27; for循环
+    for_27_end: ; for循环结束
+    end_if_126:
     movzx RAX, BYTE[rbp-57]
 ; condition
     test RAX, RAX
-    jz end_if_188
-    if_188:
+    jz end_if_129
+    if_129:
     mov RAX, QWORD[rbp-105]
     mov QWORD[rbp-161], RAX
 ; 设置变量_p16
@@ -13678,7 +7512,7 @@ std_strings_toString:
     mov RBX, QWORD[rbp-161]
     mov BYTE [RBX], al
 ; expression statement
-    end_if_188:
+    end_if_129:
     mov RAX, QWORD[rbp-105]
     mov RBX, QWORD[rbp-89]
     mov QWORD[rbp-169], RAX
@@ -13902,24 +7736,24 @@ std_strings_indexFrom:
     mov RAX, QWORD[rbp-112]
 ; left operand
     cmp RAX, 0
-    jne end_if_189
-    if_189:
+    jne end_if_130
+    if_130:
     mov RAX, 0
 ; return值存入RAX
     jmp func_end_std_strings_indexFrom
-    end_if_189:
+    end_if_130:
     mov RAX, QWORD[rbp-112]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-104]
 ; right operand
     cmp R12, RCX
-    jle end_if_190
-    if_190:
+    jle end_if_131
+    if_131:
     call std_strings_notFound
 ; return值存入RAX
     jmp func_end_std_strings_indexFrom
-    end_if_190:
+    end_if_131:
     mov RAX, QWORD [rbp-64]
     mov QWORD [rbp-120], RAX
 ; 设置变量sPtr
@@ -13938,15 +7772,15 @@ std_strings_indexFrom:
 
 
 
-    for_39: ; for循环开始
+    for_28: ; for循环开始
     mov RAX, QWORD[rbp-136]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-144]
 ; right operand
     cmp R12, RCX
-    jg for_39_end
-    for_39_body:
+    jg for_28_end
+    for_28_body:
 
 
     mov BYTE[rbp-145], 1
@@ -13957,15 +7791,15 @@ std_strings_indexFrom:
 
 
 
-    for_40: ; for循环开始
+    for_29: ; for循环开始
     mov RAX, QWORD[rbp-153]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-112]
 ; right operand
     cmp R12, RCX
-    jge for_40_end
-    for_40_body:
+    jge for_29_end
+    for_29_body:
 
 
     mov RAX, QWORD[rbp-120]
@@ -13988,46 +7822,6818 @@ std_strings_indexFrom:
     movzx RCX, BYTE [RAX]
 ; right operand
     cmp R12, RCX
-    je end_if_191
-    if_191:
+    je end_if_132
+    if_132:
     mov BYTE[rbp-145], 0
 ; 设置变量found
-    jmp for_40_end
-    end_if_191:
+    jmp for_29_end
+    end_if_132:
     mov RAX, QWORD[rbp-153]
     mov RBX, 1
     mov QWORD[rbp-153], RAX
     add QWORD[rbp-153], RBX
 ; 设置变量j
-    for_40_continue:
+    for_29_continue:
 
 
-    jmp for_40; for循环
-    for_40_end: ; for循环结束
+    jmp for_29; for循环
+    for_29_end: ; for循环结束
     movzx RAX, BYTE[rbp-145]
 ; condition
     test RAX, RAX
-    jz end_if_192
-    if_192:
+    jz end_if_133
+    if_133:
     mov RAX, QWORD[rbp-136]
 ; return值存入RAX
     jmp func_end_std_strings_indexFrom
-    end_if_192:
+    end_if_133:
     mov RAX, QWORD[rbp-136]
     mov RBX, 1
     mov QWORD[rbp-136], RAX
     add QWORD[rbp-136], RBX
 ; 设置变量i
-    for_39_continue:
+    for_28_continue:
 
 
-    jmp for_39; for循环
-    for_39_end: ; for循环结束
+    jmp for_28; for循环
+    for_28_end: ; for循环结束
     call std_strings_notFound
 ; return值存入RAX
     jmp func_end_std_strings_indexFrom
     func_end_std_strings_indexFrom:
     add rsp, 216; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_errors_newReporter progbits alloc exec nowrite align=16
+global selfhost_errors_newReporter
+; ==============================
+; Function: selfhost_errors_newReporter
+selfhost_errors_newReporter:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov QWORD [rbp-56], RSI; 保存参数1到栈
+    mov RDI, 56
+    call std_memory_malloc
+    push RAX; save new obj
+    mov RBX, QWORD [RSP]
+    mov RAX, 0
+    mov QWORD [RBX+0], RAX
+    mov QWORD [RBX+8], RAX
+    mov QWORD [RBX+16], RAX
+    mov QWORD [RBX+24], RAX
+    mov QWORD [RBX+32], RAX
+    mov QWORD [RBX+40], RAX
+    mov QWORD [RBX+48], RAX
+    mov RBX, QWORD [RSP]
+    add RSP, 8; drop new obj
+    mov QWORD [rbp-64], RBX
+; 设置变量r
+    mov RBX, QWORD [RBP-64]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD[rbp-48]
+    mov QWORD[RBX], RAX
+; 设置变量r.Lang
+    mov RBX, QWORD [RBP-64]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD[rbp-56]
+    mov QWORD[RBX+8], RAX
+; 设置变量r.Catalog
+    mov RBX, QWORD [RBP-64]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov QWORD QWORD[RBX+24], 0
+    mov QWORD [RBX+24+8], 0
+    mov QWORD [RBX+24+16], 0; 空容器
+; 设置变量r.Diags
+    mov RBX, QWORD [RBP-64]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov BYTE[RBX+48], 0
+; 设置变量r.HasError
+    mov RBX, QWORD [RBP-64]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov BYTE[RBX+49], 0
+; 设置变量r.HasPanic
+    mov RAX, QWORD[rbp-64]
+; return值存入RAX
+    jmp func_end_selfhost_errors_newReporter
+    func_end_selfhost_errors_newReporter:
+    add rsp, 104; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_errors_langName progbits alloc exec nowrite align=16
+global selfhost_errors_langName
+; ==============================
+; Function: selfhost_errors_langName
+selfhost_errors_langName:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 88; 分配局部变量空间(88字节, 含对齐)
+    mov QWORD [rbp-56], R10; 保存返回槽地址
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov RAX, QWORD[rbp-48]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rel __global_selfhost_errors_ZH]
+; right operand
+    cmp R12, RCX
+    jne end_if_134
+    if_134:
+    mov QWORD QWORD[rbp-80], str_4
+    mov QWORD [rbp-80+8], 2
+    mov QWORD [rbp-80+16], 2
+; return值存入返回槽
+    mov R10, QWORD [rbp-56]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_errors_langName
+    end_if_134:
+    mov QWORD QWORD[rbp-80], str_5
+    mov QWORD [rbp-80+8], 2
+    mov QWORD [rbp-80+16], 2
+; return值存入返回槽
+    mov R10, QWORD [rbp-56]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_errors_langName
+    func_end_selfhost_errors_langName:
+    add rsp, 88; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_errors_levelName progbits alloc exec nowrite align=16
+global selfhost_errors_levelName
+; ==============================
+; Function: selfhost_errors_levelName
+selfhost_errors_levelName:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
+    mov QWORD [rbp-72], R10; 保存返回槽地址
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov QWORD [rbp-56], RSI; 保存参数1到栈
+    mov RAX, QWORD[rbp-56]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rel __global_selfhost_errors_ZH]
+; right operand
+    cmp R12, RCX
+    jne end_if_135
+    if_135:
+    mov RAX, QWORD[rbp-48]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rel __global_selfhost_errors_ERROR]
+; right operand
+    cmp R12, RCX
+    jne end_if_136
+    if_136:
+    mov QWORD QWORD[rbp-96], str_6
+    mov QWORD [rbp-96+8], 6
+    mov QWORD [rbp-96+16], 6
+; return值存入返回槽
+    mov R10, QWORD [rbp-72]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-96]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-88]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_errors_levelName
+    end_if_136:
+    mov RAX, QWORD[rbp-48]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rel __global_selfhost_errors_WARNING]
+; right operand
+    cmp R12, RCX
+    jne end_if_137
+    if_137:
+    mov QWORD QWORD[rbp-96], str_7
+    mov QWORD [rbp-96+8], 6
+    mov QWORD [rbp-96+16], 6
+; return值存入返回槽
+    mov R10, QWORD [rbp-72]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-96]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-88]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_errors_levelName
+    end_if_137:
+    mov RAX, QWORD[rbp-48]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rel __global_selfhost_errors_NOTE]
+; right operand
+    cmp R12, RCX
+    jne end_if_138
+    if_138:
+    mov QWORD QWORD[rbp-96], str_8
+    mov QWORD [rbp-96+8], 6
+    mov QWORD [rbp-96+16], 6
+; return值存入返回槽
+    mov R10, QWORD [rbp-72]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-96]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-88]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_errors_levelName
+    end_if_138:
+    mov RAX, QWORD[rbp-48]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rel __global_selfhost_errors_PANIC]
+; right operand
+    cmp R12, RCX
+    jne end_if_139
+    if_139:
+    mov QWORD QWORD[rbp-96], str_9
+    mov QWORD [rbp-96+8], 6
+    mov QWORD [rbp-96+16], 6
+; return值存入返回槽
+    mov R10, QWORD [rbp-72]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-96]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-88]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_errors_levelName
+    end_if_139:
+    mov QWORD QWORD[rbp-96], str_10
+    mov QWORD [rbp-96+8], 6
+    mov QWORD [rbp-96+16], 6
+; return值存入返回槽
+    mov R10, QWORD [rbp-72]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-96]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-88]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_errors_levelName
+    end_if_135:
+    mov RAX, QWORD[rbp-48]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rel __global_selfhost_errors_ERROR]
+; right operand
+    cmp R12, RCX
+    jne end_if_140
+    if_140:
+    mov QWORD QWORD[rbp-96], str_11
+    mov QWORD [rbp-96+8], 5
+    mov QWORD [rbp-96+16], 5
+; return值存入返回槽
+    mov R10, QWORD [rbp-72]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-96]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-88]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_errors_levelName
+    end_if_140:
+    mov RAX, QWORD[rbp-48]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rel __global_selfhost_errors_WARNING]
+; right operand
+    cmp R12, RCX
+    jne end_if_141
+    if_141:
+    mov QWORD QWORD[rbp-96], str_12
+    mov QWORD [rbp-96+8], 7
+    mov QWORD [rbp-96+16], 7
+; return值存入返回槽
+    mov R10, QWORD [rbp-72]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-96]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-88]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_errors_levelName
+    end_if_141:
+    mov RAX, QWORD[rbp-48]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rel __global_selfhost_errors_NOTE]
+; right operand
+    cmp R12, RCX
+    jne end_if_142
+    if_142:
+    mov QWORD QWORD[rbp-96], str_13
+    mov QWORD [rbp-96+8], 4
+    mov QWORD [rbp-96+16], 4
+; return值存入返回槽
+    mov R10, QWORD [rbp-72]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-96]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-88]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_errors_levelName
+    end_if_142:
+    mov RAX, QWORD[rbp-48]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rel __global_selfhost_errors_PANIC]
+; right operand
+    cmp R12, RCX
+    jne end_if_143
+    if_143:
+    mov QWORD QWORD[rbp-96], str_14
+    mov QWORD [rbp-96+8], 5
+    mov QWORD [rbp-96+16], 5
+; return值存入返回槽
+    mov R10, QWORD [rbp-72]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-96]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-88]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_errors_levelName
+    end_if_143:
+    mov QWORD QWORD[rbp-96], str_15
+    mov QWORD [rbp-96+8], 4
+    mov QWORD [rbp-96+16], 4
+; return值存入返回槽
+    mov R10, QWORD [rbp-72]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-96]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-88]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_errors_levelName
+    func_end_selfhost_errors_levelName:
+    add rsp, 104; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_errors_readFile progbits alloc exec nowrite align=16
+global selfhost_errors_readFile
+; ==============================
+; Function: selfhost_errors_readFile
+selfhost_errors_readFile:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 168; 分配局部变量空间(168字节, 含对齐)
+    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
+    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
+    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
+    mov RDI, 32
+    call std_memory_malloc
+    push RAX; save new obj
+    mov RBX, QWORD [RSP]
+    mov RAX, 0
+    mov QWORD [RBX+0], RAX
+    mov QWORD [RBX+8], RAX
+    mov QWORD [RBX+16], RAX
+    mov QWORD [RBX+24], RAX
+    mov RBX, QWORD [RSP]
+    add RSP, 8; drop new obj
+    mov QWORD [rbp-72], RBX
+; 设置变量r
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov QWORD QWORD[RBX], 0
+    mov QWORD [RBX+8], 0
+    mov QWORD [RBX+16], 0
+; 设置变量r.Text
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov BYTE[RBX+24], 0
+; 设置变量r.Ok
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-64+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-64+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_strings_toCstring
+    mov QWORD[rbp-80], RAX
+; 设置变量cpath
+    sub rsp, 48; register args buffer
+    mov QWORD [rsp+0], 2
+; 参数0
+    mov RAX, QWORD[rbp-80]
+    mov QWORD [rsp+8], RAX
+; 参数1
+    mov QWORD [rsp+16], 0
+; 参数2
+    mov QWORD [rsp+24], 0
+; 参数3
+    mov QWORD [rsp+32], 0
+; 参数4
+    mov QWORD [rsp+40], 0
+; 参数5
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    mov RDX, QWORD [rsp+16]; 装载参数2
+    mov RCX, QWORD [rsp+24]; 装载参数3
+    mov R8, QWORD [rsp+32]; 装载参数4
+    mov R9, QWORD [rsp+40]; 装载参数5
+    add rsp, 48; 释放寄存器参数 buffer
+    call std_syscall_syscall64
+    mov QWORD[rbp-88], RAX
+; 设置变量rawfd
+    sub rsp, 16; register args buffer
+    mov RAX, QWORD[rbp-80]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call std_memory_free
+    mov RAX, QWORD[rbp-88]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, 0x43e0000000000000
+; right operand
+    cmp R12, RCX
+    jbe end_if_144
+    if_144:
+    mov RAX, QWORD[rbp-72]
+; return值存入RAX
+    jmp func_end_selfhost_errors_readFile
+    end_if_144:
+    mov RAX, QWORD[rbp-88]
+    mov DWORD[rbp-92], EAX
+; 设置变量fd
+    sub rsp, 16; register args buffer
+    mov QWORD [rsp+0], 65536
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call std_memory_malloc
+    mov QWORD[rbp-100], RAX
+; 设置变量buf
+    mov QWORD[rbp-108], 0
+; 设置变量pos
+
+
+
+
+    for_30: ; for循环开始
+    mov RAX, QWORD[rbp-108]
+; left operand
+    cmp RAX, 65536
+    jnb for_30_end
+    for_30_body:
+
+
+    sub rsp, 32; register args buffer
+    mov EAX, DWORD[rbp-92]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RAX, QWORD[rbp-100]
+    mov RBX, QWORD[rbp-108]
+    mov QWORD [rsp+8], RAX
+    add QWORD [rsp+8], RBX
+; 参数1
+    mov RAX, QWORD[rbp-108]
+    mov QWORD [rsp+16], 65536
+    sub QWORD [rsp+16], RAX
+; 参数2
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    mov RDX, QWORD [rsp+16]; 装载参数2
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_syscall_read
+    mov DWORD[rbp-112], EAX
+; 设置变量n
+    mov EAX, DWORD[rbp-112]
+; left operand
+    cmp RAX, 0
+    jg end_if_145
+    if_145:
+    jmp for_30_end
+    end_if_145:
+    mov RBX, QWORD[rbp-108]
+    mov RBX, RBX
+    mov EAX, DWORD[rbp-112]
+    mov QWORD[rbp-108], RBX
+    add QWORD[rbp-108], RAX
+; 设置变量pos
+    for_30_continue:
+
+
+    jmp for_30; for循环
+    for_30_end: ; for循环结束
+    sub rsp, 16; register args buffer
+    mov EAX, DWORD[rbp-92]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call std_syscall_close
+    sub rsp, 16; register args buffer
+    mov RAX, QWORD[rbp-108]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call std_memory_malloc
+    mov QWORD[rbp-120], RAX
+; 设置变量dst
+    mov RAX, QWORD[rbp-108]
+; left operand
+    cmp RAX, 0
+    jbe end_if_146
+    if_146:
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD[rbp-120]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RAX, QWORD[rbp-100]
+    mov QWORD [rsp+8], RAX
+; 参数1
+    mov RAX, QWORD[rbp-108]
+    mov QWORD [rsp+16], RAX
+; 参数2
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    mov RDX, QWORD [rsp+16]; 装载参数2
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_memory_memcpy
+    end_if_146:
+    sub rsp, 16; register args buffer
+    mov RAX, QWORD[rbp-100]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call std_memory_free
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD[rbp-120]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RAX, QWORD[rbp-108]
+    mov QWORD [rsp+8], RAX
+; 参数1
+    mov RAX, QWORD[rbp-108]
+    mov QWORD [rsp+16], RAX
+; 参数2
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    mov RDX, QWORD [rsp+16]; 装载参数2
+    add rsp, 32; 释放寄存器参数 buffer
+    lea R10, [rbp-160]; 大值返回槽地址
+    call std_strings_view
+    mov RAX, QWORD [RBP-160]
+    mov QWORD [RBX+0], RAX
+    mov RAX, QWORD [RBP-160+8]
+    mov QWORD [RBX+8], RAX
+    mov RAX, QWORD [RBP-160+16]
+    mov QWORD [RBX+16], RAX
+; 设置变量r.Text
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov BYTE[RBX+24], 1
+; 设置变量r.Ok
+    mov RAX, QWORD[rbp-72]
+; return值存入RAX
+    jmp func_end_selfhost_errors_readFile
+    func_end_selfhost_errors_readFile:
+    add rsp, 168; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_errors_loadCatalog progbits alloc exec nowrite align=16
+global selfhost_errors_loadCatalog
+; ==============================
+; Function: selfhost_errors_loadCatalog
+selfhost_errors_loadCatalog:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 136; 分配局部变量空间(136字节, 含对齐)
+    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
+    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
+    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
+    mov QWORD [rbp-72], RCX; 保存参数1到栈
+    mov RDI, 56
+    call std_memory_malloc
+    push RAX; save new obj
+    mov RBX, QWORD [RSP]
+    mov RAX, 0
+    mov QWORD [RBX+0], RAX
+    mov QWORD [RBX+8], RAX
+    mov QWORD [RBX+16], RAX
+    mov QWORD [RBX+24], RAX
+    mov QWORD [RBX+32], RAX
+    mov QWORD [RBX+40], RAX
+    mov QWORD [RBX+48], RAX
+    mov RBX, QWORD [RSP]
+    add RSP, 8; drop new obj
+    mov QWORD [rbp-80], RBX
+; 设置变量cat
+    mov RBX, QWORD [RBP-80]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD[rbp-72]
+    mov QWORD[RBX], RAX
+; 设置变量cat.Lang
+    mov RBX, QWORD [RBP-80]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov QWORD QWORD[RBX+24], 0
+    mov QWORD [RBX+24+8], 0
+    mov QWORD [RBX+24+16], 0
+; 设置变量cat.Text
+    mov RBX, QWORD [RBP-80]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov BYTE[RBX+48], 0
+; 设置变量cat.Ok
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-64+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-64+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call selfhost_errors_readFile
+    mov QWORD[rbp-88], RAX
+; 设置变量ft
+    mov RBX, QWORD [RBP-88]
+    test RBX, RBX
+    je _panic_nil_deref
+    movzx RAX, BYTE [RBX+24]
+    cmp RAX, 0
+    sete al
+    movzx RAX, al
+; condition
+    test RAX, RAX
+    jz end_if_147
+    if_147:
+    mov RAX, QWORD[rbp-80]
+; return值存入RAX
+    jmp func_end_selfhost_errors_loadCatalog
+    end_if_147:
+    mov RBX, QWORD [RBP-80]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RCX, QWORD [RBP-88]
+    test RCX, RCX
+    je _panic_nil_deref
+    mov RDX, RCX; copySlots base
+    mov RAX, QWORD [RDX]
+    mov QWORD [RBX+24+0], RAX
+    mov RAX, QWORD [RDX+8]
+    mov QWORD [RBX+24+8], RAX
+    mov RAX, QWORD [RDX+16]
+    mov QWORD [RBX+24+16], RAX
+; 设置变量cat.Text
+    mov RBX, QWORD [RBP-80]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov BYTE[RBX+48], 1
+; 设置变量cat.Ok
+    mov RAX, QWORD[rbp-80]
+; return值存入RAX
+    jmp func_end_selfhost_errors_loadCatalog
+    func_end_selfhost_errors_loadCatalog:
+    add rsp, 136; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_errors_loadLocale progbits alloc exec nowrite align=16
+global selfhost_errors_loadLocale
+; ==============================
+; Function: selfhost_errors_loadLocale
+selfhost_errors_loadLocale:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 152; 分配局部变量空间(152字节, 含对齐)
+    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
+    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
+    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
+    mov QWORD [rbp-72], RCX; 保存参数1到栈
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [rbp-96+0], RAX
+    mov RAX, QWORD [rbp-64+8]
+    mov QWORD [rbp-96+8], RAX
+    mov RAX, QWORD [rbp-64+16]
+    mov QWORD [rbp-96+16], RAX
+; 设置变量p
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD [rbp-96]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-96+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-96+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_strings_len
+; left operand
+    cmp RAX, 0
+    jle end_if_148
+    if_148:
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD [rbp-96]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-96+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-96+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_strings_len
+    mov RBX, 1
+    sub RAX, RBX
+    test RAX, RAX
+    jge idx_norm_ok_2cccad1d2c0
+    add RAX, QWORD [rbp-96+8]
+    idx_norm_ok_2cccad1d2c0:
+    test RAX, RAX
+    js idx_oob_2cccad1d4a0
+    cmp QWORD [rbp-96+8], RAX
+    jg idx_ok_2cccad1d4a0
+    idx_oob_2cccad1d4a0:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2cccad1d4a0:
+    mov RBX, QWORD [rbp-96]
+    imul RAX, 1
+    add RBX, RAX
+    movzx RAX, BYTE [RBX]
+    movzx RAX, al; zero-extend u8
+    movzx RAX, al; zero-extend u8
+    mov BYTE[rbp-97], al
+; 设置变量last
+    movzx RAX, BYTE[rbp-97]
+; left operand
+    cmp RAX, 47
+    je end_if_149
+    if_149:
+    mov RAX, QWORD [rbp-96]
+    push RAX
+    mov RAX, QWORD [rbp-96+8]
+    push RAX
+    push str_16
+    push 1
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [rbp-96], RAX
+    mov QWORD [rbp-96+8], R9
+    mov QWORD [rbp-96+16], R12
+; 设置变量p
+    end_if_149:
+    end_if_148:
+    mov RBX, QWORD [rbp-96]
+    push RBX
+    mov RBX, QWORD [rbp-96+8]
+    push RBX
+    sub rsp, 16; register args buffer
+    mov RCX, QWORD[rbp-72]
+    mov QWORD [rsp+0], RCX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    lea R10, [rbp-144]; 大值返回槽地址
+    call selfhost_errors_langName
+    push QWORD [RBP-144]
+    push QWORD [RBP-144+8]
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [RBP-144], RAX
+    mov QWORD [RBP-144+8], R9
+    mov QWORD [RBP-144+16], R12
+    push QWORD [RBP-144]
+    push QWORD [RBP-144+8]
+    push str_17
+    push 9
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [rbp-96], RAX
+    mov QWORD [rbp-96+8], R9
+    mov QWORD [rbp-96+16], R12
+; 设置变量p
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD [rbp-96]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-96+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-96+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RCX, QWORD[rbp-72]
+    mov QWORD [rsp+24], RCX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    mov RCX, QWORD [rsp+24]; 装载参数1
+    add rsp, 32; 释放寄存器参数 buffer
+    call selfhost_errors_loadCatalog
+; return值存入RAX
+    jmp func_end_selfhost_errors_loadLocale
+    func_end_selfhost_errors_loadLocale:
+    add rsp, 152; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_errors_formatPos progbits alloc exec nowrite align=16
+global selfhost_errors_formatPos
+; ==============================
+; Function: selfhost_errors_formatPos
+selfhost_errors_formatPos:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 152; 分配局部变量空间(152字节, 含对齐)
+    mov QWORD [rbp-120], R10; 保存返回槽地址
+    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
+    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
+    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
+    mov QWORD [rbp-72], RCX; 保存参数1到栈
+    mov QWORD [rbp-80], R8; 保存参数2到栈
+    mov QWORD [rbp-104], 0
+    mov QWORD [rbp-104+8], 0
+    mov QWORD [rbp-104+16], 0
+; 设置变量p
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-64+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-64+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_strings_len
+; left operand
+    cmp RAX, 0
+    jle end_if_150
+    if_150:
+    mov RAX, QWORD [rbp-64]
+    push RAX
+    mov RAX, QWORD [rbp-64+8]
+    push RAX
+    push str_18
+    push 1
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [rbp-104], RAX
+    mov QWORD [rbp-104+8], R9
+    mov QWORD [rbp-104+16], R12
+; 设置变量p
+    end_if_150:
+    mov RCX, QWORD [rbp-104]
+    push RCX
+    mov RCX, QWORD [rbp-104+8]
+    push RCX
+    sub rsp, 16; register args buffer
+    mov RDX, QWORD[rbp-72]
+    mov QWORD [rsp+0], RDX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    lea R10, [rbp-144]; 大值返回槽地址
+    call std_strings_itoa
+    push QWORD [RBP-144]
+    push QWORD [RBP-144+8]
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [RBP-144], RAX
+    mov QWORD [RBP-144+8], R9
+    mov QWORD [RBP-144+16], R12
+    push QWORD [RBP-144]
+    push QWORD [RBP-144+8]
+    push str_18
+    push 1
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [RBP-144], RAX
+    mov QWORD [RBP-144+8], R9
+    mov QWORD [RBP-144+16], R12
+    push QWORD [RBP-144]
+    push QWORD [RBP-144+8]
+    sub rsp, 16; register args buffer
+    mov RDX, QWORD[rbp-80]
+    mov QWORD [rsp+0], RDX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    lea R10, [rbp-144]; 大值返回槽地址
+    call std_strings_itoa
+    push QWORD [RBP-144]
+    push QWORD [RBP-144+8]
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [rbp-104], RAX
+    mov QWORD [rbp-104+8], R9
+    mov QWORD [rbp-104+16], R12
+; 设置变量p
+    mov RAX, QWORD [rbp-104]
+    mov QWORD [rbp-144+0], RAX
+    mov RAX, QWORD [rbp-104+8]
+    mov QWORD [rbp-144+8], RAX
+    mov RAX, QWORD [rbp-104+16]
+    mov QWORD [rbp-144+16], RAX
+; return值存入返回槽
+    mov R10, QWORD [rbp-120]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-144]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-136]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-128]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_errors_formatPos
+    func_end_selfhost_errors_formatPos:
+    add rsp, 152; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_errors_render progbits alloc exec nowrite align=16
+global selfhost_errors_render
+; ==============================
+; Function: selfhost_errors_render
+selfhost_errors_render:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 152; 分配局部变量空间(152字节, 含对齐)
+    mov QWORD [rbp-120], R10; 保存返回槽地址
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov QWORD [rbp-56], RSI; 保存参数1到栈
+    mov QWORD [rbp-80], 0
+    mov QWORD [rbp-80+8], 0
+    mov QWORD [rbp-80+16], 0
+; 设置变量out
+    sub rsp, 48; register args buffer
+    mov RBX, QWORD [RBP-48]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD [RBX+48]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [RBX+48+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [RBX+48+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RBX, QWORD [RBP-48]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD [RBX+72]
+    mov QWORD [rsp+24], RAX
+; 参数1
+    mov RBX, QWORD [RBP-48]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD [RBX+80]
+    mov QWORD [rsp+32], RAX
+; 参数2
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    mov RCX, QWORD [rsp+24]; 装载参数1
+    mov R8, QWORD [rsp+32]; 装载参数2
+    add rsp, 48; 释放寄存器参数 buffer
+    lea R10, [rbp-144]; 大值返回槽地址
+    call selfhost_errors_formatPos
+    mov RAX, QWORD [RBP-144]
+    mov QWORD [rbp-104+0], RAX
+    mov RAX, QWORD [RBP-144+8]
+    mov QWORD [rbp-104+8], RAX
+    mov RAX, QWORD [RBP-144+16]
+    mov QWORD [rbp-104+16], RAX
+; 设置变量p
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD [rbp-104]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-104+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-104+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_strings_len
+; left operand
+    cmp RAX, 0
+    jle end_if_151
+    if_151:
+    mov RAX, QWORD [rbp-104]
+    push RAX
+    mov RAX, QWORD [rbp-104+8]
+    push RAX
+    push str_19
+    push 1
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [rbp-80], RAX
+    mov QWORD [rbp-80+8], R9
+    mov QWORD [rbp-80+16], R12
+; 设置变量out
+    end_if_151:
+    mov RAX, QWORD [rbp-80]
+    push RAX
+    mov RAX, QWORD [rbp-80+8]
+    push RAX
+    sub rsp, 16; register args buffer
+    mov RBX, QWORD [RBP-48]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD [RBX]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RBX, QWORD[rbp-56]
+    mov QWORD [rsp+8], RBX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    add rsp, 16; 释放寄存器参数 buffer
+    lea R10, [rbp-144]; 大值返回槽地址
+    call selfhost_errors_levelName
+    push QWORD [RBP-144]
+    push QWORD [RBP-144+8]
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [rbp-80], RAX
+    mov QWORD [rbp-80+8], R9
+    mov QWORD [rbp-80+16], R12
+; 设置变量out
+    sub rsp, 32; register args buffer
+    mov RBX, QWORD [RBP-48]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD [RBX+24]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [RBX+24+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [RBX+24+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_strings_len
+; left operand
+    cmp RAX, 0
+    jle end_if_152
+    if_152:
+    mov RCX, QWORD [rbp-80]
+    push RCX
+    mov RCX, QWORD [rbp-80+8]
+    push RCX
+    push str_20
+    push 1
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [RBP-144], RAX
+    mov QWORD [RBP-144+8], R9
+    mov QWORD [RBP-144+16], R12
+    push QWORD [RBP-144]
+    push QWORD [RBP-144+8]
+    mov RCX, QWORD [RBP-48]
+    test RCX, RCX
+    je _panic_nil_deref
+    mov RBX, QWORD [RCX+24]
+    push RBX
+    mov RBX, QWORD [RCX+24+8]
+    push RBX
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [RBP-144], RAX
+    mov QWORD [RBP-144+8], R9
+    mov QWORD [RBP-144+16], R12
+    push QWORD [RBP-144]
+    push QWORD [RBP-144+8]
+    push str_21
+    push 1
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [rbp-80], RAX
+    mov QWORD [rbp-80+8], R9
+    mov QWORD [rbp-80+16], R12
+; 设置变量out
+    end_if_152:
+    mov RBX, QWORD [rbp-80]
+    push RBX
+    mov RBX, QWORD [rbp-80+8]
+    push RBX
+    push str_22
+    push 2
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [RBP-144], RAX
+    mov QWORD [RBP-144+8], R9
+    mov QWORD [RBP-144+16], R12
+    push QWORD [RBP-144]
+    push QWORD [RBP-144+8]
+    mov RBX, QWORD [RBP-48]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD [RBX+96]
+    push RAX
+    mov RAX, QWORD [RBX+96+8]
+    push RAX
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [rbp-80], RAX
+    mov QWORD [rbp-80+8], R9
+    mov QWORD [rbp-80+16], R12
+; 设置变量out
+    mov RCX, QWORD [rbp-80]
+    push RCX
+    mov RCX, QWORD [rbp-80+8]
+    push RCX
+    push str_23
+    push 9
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [RBP-144], RAX
+    mov QWORD [RBP-144+8], R9
+    mov QWORD [RBP-144+16], R12
+    push QWORD [RBP-144]
+    push QWORD [RBP-144+8]
+    sub rsp, 16; register args buffer
+    mov RCX, QWORD [RBP-48]
+    test RCX, RCX
+    je _panic_nil_deref
+    mov RAX, QWORD [RCX+88]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    lea R10, [rbp-144]; 大值返回槽地址
+    call std_strings_itoa
+    push QWORD [RBP-144]
+    push QWORD [RBP-144+8]
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [RBP-144], RAX
+    mov QWORD [RBP-144+8], R9
+    mov QWORD [RBP-144+16], R12
+    push QWORD [RBP-144]
+    push QWORD [RBP-144+8]
+    push str_24
+    push 1
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [rbp-80], RAX
+    mov QWORD [rbp-80+8], R9
+    mov QWORD [rbp-80+16], R12
+; 设置变量out
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [rbp-144+0], RAX
+    mov RAX, QWORD [rbp-80+8]
+    mov QWORD [rbp-144+8], RAX
+    mov RAX, QWORD [rbp-80+16]
+    mov QWORD [rbp-144+16], RAX
+; return值存入返回槽
+    mov R10, QWORD [rbp-120]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-144]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-136]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-128]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_errors_render
+    func_end_selfhost_errors_render:
+    add rsp, 152; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_errors_Reporter_formatAll progbits alloc exec nowrite align=16
+global selfhost_errors_Reporter_formatAll
+; ==============================
+; Function: selfhost_errors_Reporter_formatAll
+selfhost_errors_Reporter_formatAll:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 136; 分配局部变量空间(136字节, 含对齐)
+    mov QWORD [rbp-104], R10; 保存返回槽地址
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov QWORD [rbp-72], 0
+    mov QWORD [rbp-72+8], 0
+    mov QWORD [rbp-72+16], 0
+; 设置变量out
+    mov QWORD[rbp-80], 0
+; 设置变量i
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+24+8]
+    mov QWORD[rbp-88], RAX
+; 设置变量n
+
+
+
+
+    for_31: ; for循环开始
+    mov RAX, QWORD[rbp-80]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-88]
+; right operand
+    cmp R12, RCX
+    jge for_31_end
+    for_31_body:
+
+
+    mov RAX, QWORD[rbp-80]
+; left operand
+    cmp RAX, 0
+    jle end_if_153
+    if_153:
+    mov RAX, QWORD [rbp-72]
+    push RAX
+    mov RAX, QWORD [rbp-72+8]
+    push RAX
+    push str_25
+    push 1
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [rbp-72], RAX
+    mov QWORD [rbp-72+8], R9
+    mov QWORD [rbp-72+16], R12
+; 设置变量out
+    end_if_153:
+    mov RAX, QWORD [rbp-72]
+    push RAX
+    mov RAX, QWORD [rbp-72+8]
+    push RAX
+    sub rsp, 16; register args buffer
+    mov RCX, QWORD[rbp-80]
+    mov RBX, QWORD[rbp+-48]
+    test RCX, RCX
+    jge idx_norm_ok_2cccab320f0
+    add RCX, QWORD [RBX+24+8]
+    idx_norm_ok_2cccab320f0:
+    test RCX, RCX
+    js idx_oob_2cccab321e0
+    cmp QWORD [RBX+24+8], RCX
+    jg idx_ok_2cccab321e0
+    idx_oob_2cccab321e0:
+    push RCX
+    call _panic_index_oob
+    idx_ok_2cccab321e0:
+    mov RDX, QWORD[rbp+-48]
+    mov RBX, QWORD [RDX+24]
+    imul RCX, 8
+    add RBX, RCX
+    mov RAX, QWORD [RBX]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX]
+    mov QWORD [rsp+8], RAX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    add rsp, 16; 释放寄存器参数 buffer
+    lea R10, [rbp-128]; 大值返回槽地址
+    call selfhost_errors_render
+    push QWORD [RBP-128]
+    push QWORD [RBP-128+8]
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [rbp-72], RAX
+    mov QWORD [rbp-72+8], R9
+    mov QWORD [rbp-72+16], R12
+; 设置变量out
+    mov RAX, QWORD[rbp-80]
+    mov RBX, 1
+    mov QWORD[rbp-80], RAX
+    add QWORD[rbp-80], RBX
+; 设置变量i
+    for_31_continue:
+
+
+    jmp for_31; for循环
+    for_31_end: ; for循环结束
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [rbp-128+0], RAX
+    mov RAX, QWORD [rbp-72+8]
+    mov QWORD [rbp-128+8], RAX
+    mov RAX, QWORD [rbp-72+16]
+    mov QWORD [rbp-128+16], RAX
+; return值存入返回槽
+    mov R10, QWORD [rbp-104]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-128]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-120]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-112]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_errors_Reporter_formatAll
+    func_end_selfhost_errors_Reporter_formatAll:
+    add rsp, 136; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_kwTable progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_kwTable
+; ==============================
+; Function: selfhost_lexer_copy_kwTable
+selfhost_lexer_copy_kwTable:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 88; 分配局部变量空间(88字节, 含对齐)
+    mov QWORD [rbp-56], R10; 保存返回槽地址
+    movzx RAX, BYTE[rel __global_selfhost_lexer_copy_gKwReady]
+; condition
+    test RAX, RAX
+    jz end_if_154
+    if_154:
+    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gKwList]
+    mov QWORD [rbp-80+0], RAX
+    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gKwList+8]
+    mov QWORD [rbp-80+8], RAX
+    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gKwList+16]
+    mov QWORD [rbp-80+16], RAX
+; return值存入返回槽
+    mov R10, QWORD [rbp-56]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_lexer_copy_kwTable
+    end_if_154:
+    mov RDI, 720
+    call std_memory_malloc
+    mov R12, RAX; list buffer
+    mov QWORD [R12+0], str_26
+    mov QWORD [R12+8], 5
+    mov QWORD [R12+16], 5
+    mov QWORD [R12+24], str_27
+    mov QWORD [R12+32], 5
+    mov QWORD [R12+40], 5
+    mov QWORD [R12+48], str_28
+    mov QWORD [R12+56], 4
+    mov QWORD [R12+64], 4
+    mov QWORD [R12+72], str_29
+    mov QWORD [R12+80], 5
+    mov QWORD [R12+88], 5
+    mov QWORD [R12+96], str_30
+    mov QWORD [R12+104], 8
+    mov QWORD [R12+112], 8
+    mov QWORD [R12+120], str_31
+    mov QWORD [R12+128], 7
+    mov QWORD [R12+136], 7
+    mov QWORD [R12+144], str_32
+    mov QWORD [R12+152], 5
+    mov QWORD [R12+160], 5
+    mov QWORD [R12+168], str_33
+    mov QWORD [R12+176], 4
+    mov QWORD [R12+184], 4
+    mov QWORD [R12+192], str_34
+    mov QWORD [R12+200], 4
+    mov QWORD [R12+208], 4
+    mov QWORD [R12+216], str_35
+    mov QWORD [R12+224], 6
+    mov QWORD [R12+232], 6
+    mov QWORD [R12+240], str_36
+    mov QWORD [R12+248], 11
+    mov QWORD [R12+256], 11
+    mov QWORD [R12+264], str_37
+    mov QWORD [R12+272], 5
+    mov QWORD [R12+280], 5
+    mov QWORD [R12+288], str_38
+    mov QWORD [R12+296], 7
+    mov QWORD [R12+304], 7
+    mov QWORD [R12+312], str_39
+    mov QWORD [R12+320], 2
+    mov QWORD [R12+328], 2
+    mov QWORD [R12+336], str_40
+    mov QWORD [R12+344], 3
+    mov QWORD [R12+352], 3
+    mov QWORD [R12+360], str_41
+    mov QWORD [R12+368], 2
+    mov QWORD [R12+376], 2
+    mov QWORD [R12+384], str_42
+    mov QWORD [R12+392], 6
+    mov QWORD [R12+400], 6
+    mov QWORD [R12+408], str_43
+    mov QWORD [R12+416], 9
+    mov QWORD [R12+424], 9
+    mov QWORD [R12+432], str_44
+    mov QWORD [R12+440], 3
+    mov QWORD [R12+448], 3
+    mov QWORD [R12+456], str_45
+    mov QWORD [R12+464], 3
+    mov QWORD [R12+472], 3
+    mov QWORD [R12+480], str_46
+    mov QWORD [R12+488], 5
+    mov QWORD [R12+496], 5
+    mov QWORD [R12+504], str_47
+    mov QWORD [R12+512], 3
+    mov QWORD [R12+520], 3
+    mov QWORD [R12+528], str_48
+    mov QWORD [R12+536], 6
+    mov QWORD [R12+544], 6
+    mov QWORD [R12+552], str_49
+    mov QWORD [R12+560], 6
+    mov QWORD [R12+568], 6
+    mov QWORD [R12+576], str_50
+    mov QWORD [R12+584], 6
+    mov QWORD [R12+592], 6
+    mov QWORD [R12+600], str_51
+    mov QWORD [R12+608], 4
+    mov QWORD [R12+616], 4
+    mov QWORD [R12+624], str_52
+    mov QWORD [R12+632], 3
+    mov QWORD [R12+640], 3
+    mov QWORD [R12+648], str_53
+    mov QWORD [R12+656], 4
+    mov QWORD [R12+664], 4
+    mov QWORD [R12+672], str_54
+    mov QWORD [R12+680], 3
+    mov QWORD [R12+688], 3
+    mov QWORD [R12+696], str_55
+    mov QWORD [R12+704], 5
+    mov QWORD [R12+712], 5
+    mov QWORD [rel __global_selfhost_lexer_copy_gKwList], R12
+    mov QWORD [rel __global_selfhost_lexer_copy_gKwList+8], 30
+    mov QWORD [rel __global_selfhost_lexer_copy_gKwList+16], 30
+; 设置变量gKwList
+    mov BYTE[rel __global_selfhost_lexer_copy_gKwReady], 1
+; 设置变量gKwReady
+    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gKwList]
+    mov QWORD [rbp-80+0], RAX
+    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gKwList+8]
+    mov QWORD [rbp-80+8], RAX
+    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gKwList+16]
+    mov QWORD [rbp-80+16], RAX
+; return值存入返回槽
+    mov R10, QWORD [rbp-56]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_lexer_copy_kwTable
+    func_end_selfhost_lexer_copy_kwTable:
+    add rsp, 88; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_delimTable progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_delimTable
+; ==============================
+; Function: selfhost_lexer_copy_delimTable
+selfhost_lexer_copy_delimTable:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
+    mov QWORD [rbp-72], R10; 保存返回槽地址
+    movzx RAX, BYTE[rel __global_selfhost_lexer_copy_gDelimReady]
+; condition
+    test RAX, RAX
+    jz end_if_155
+    if_155:
+    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gDelimList]
+    mov QWORD [rbp-96+0], RAX
+    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gDelimList+8]
+    mov QWORD [rbp-96+8], RAX
+    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gDelimList+16]
+    mov QWORD [rbp-96+16], RAX
+; return值存入返回槽
+    mov R10, QWORD [rbp-72]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-96]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-88]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_lexer_copy_delimTable
+    end_if_155:
+    mov RDI, 1392
+    call std_memory_malloc
+    mov R12, RAX; list buffer
+    mov QWORD [R12+0], str_56
+    mov QWORD [R12+8], 1
+    mov QWORD [R12+16], 1
+    mov QWORD [R12+24], str_25
+    mov QWORD [R12+32], 1
+    mov QWORD [R12+40], 1
+    mov QWORD [R12+48], str_57
+    mov QWORD [R12+56], 1
+    mov QWORD [R12+64], 1
+    mov QWORD [R12+72], str_19
+    mov QWORD [R12+80], 1
+    mov QWORD [R12+88], 1
+    mov QWORD [R12+96], str_58
+    mov QWORD [R12+104], 1
+    mov QWORD [R12+112], 1
+    mov QWORD [R12+120], str_59
+    mov QWORD [R12+128], 2
+    mov QWORD [R12+136], 2
+    mov QWORD [R12+144], str_60
+    mov QWORD [R12+152], 1
+    mov QWORD [R12+160], 1
+    mov QWORD [R12+168], str_61
+    mov QWORD [R12+176], 1
+    mov QWORD [R12+184], 1
+    mov QWORD [R12+192], str_62
+    mov QWORD [R12+200], 2
+    mov QWORD [R12+208], 2
+    mov QWORD [R12+216], str_63
+    mov QWORD [R12+224], 1
+    mov QWORD [R12+232], 1
+    mov QWORD [R12+240], str_64
+    mov QWORD [R12+248], 2
+    mov QWORD [R12+256], 2
+    mov QWORD [R12+264], str_65
+    mov QWORD [R12+272], 2
+    mov QWORD [R12+280], 2
+    mov QWORD [R12+288], str_66
+    mov QWORD [R12+296], 1
+    mov QWORD [R12+304], 1
+    mov QWORD [R12+312], str_67
+    mov QWORD [R12+320], 1
+    mov QWORD [R12+328], 1
+    mov QWORD [R12+336], str_24
+    mov QWORD [R12+344], 1
+    mov QWORD [R12+352], 1
+    mov QWORD [R12+360], str_68
+    mov QWORD [R12+368], 1
+    mov QWORD [R12+376], 1
+    mov QWORD [R12+384], str_69
+    mov QWORD [R12+392], 2
+    mov QWORD [R12+400], 2
+    mov QWORD [R12+408], str_70
+    mov QWORD [R12+416], 1
+    mov QWORD [R12+424], 1
+    mov QWORD [R12+432], str_71
+    mov QWORD [R12+440], 2
+    mov QWORD [R12+448], 2
+    mov QWORD [R12+456], str_72
+    mov QWORD [R12+464], 2
+    mov QWORD [R12+472], 2
+    mov QWORD [R12+480], str_73
+    mov QWORD [R12+488], 1
+    mov QWORD [R12+496], 1
+    mov QWORD [R12+504], str_74
+    mov QWORD [R12+512], 1
+    mov QWORD [R12+520], 1
+    mov QWORD [R12+528], str_75
+    mov QWORD [R12+536], 2
+    mov QWORD [R12+544], 2
+    mov QWORD [R12+552], str_76
+    mov QWORD [R12+560], 2
+    mov QWORD [R12+568], 2
+    mov QWORD [R12+576], str_77
+    mov QWORD [R12+584], 2
+    mov QWORD [R12+592], 2
+    mov QWORD [R12+600], str_78
+    mov QWORD [R12+608], 1
+    mov QWORD [R12+616], 1
+    mov QWORD [R12+624], str_79
+    mov QWORD [R12+632], 3
+    mov QWORD [R12+640], 3
+    mov QWORD [R12+648], str_16
+    mov QWORD [R12+656], 1
+    mov QWORD [R12+664], 1
+    mov QWORD [R12+672], str_80
+    mov QWORD [R12+680], 2
+    mov QWORD [R12+688], 2
+    mov QWORD [R12+696], str_81
+    mov QWORD [R12+704], 2
+    mov QWORD [R12+712], 2
+    mov QWORD [R12+720], str_82
+    mov QWORD [R12+728], 2
+    mov QWORD [R12+736], 2
+    mov QWORD [R12+744], str_18
+    mov QWORD [R12+752], 1
+    mov QWORD [R12+760], 1
+    mov QWORD [R12+768], str_83
+    mov QWORD [R12+776], 2
+    mov QWORD [R12+784], 2
+    mov QWORD [R12+792], str_84
+    mov QWORD [R12+800], 1
+    mov QWORD [R12+808], 1
+    mov QWORD [R12+816], str_85
+    mov QWORD [R12+824], 1
+    mov QWORD [R12+832], 1
+    mov QWORD [R12+840], str_86
+    mov QWORD [R12+848], 2
+    mov QWORD [R12+856], 2
+    mov QWORD [R12+864], str_87
+    mov QWORD [R12+872], 3
+    mov QWORD [R12+880], 3
+    mov QWORD [R12+888], str_88
+    mov QWORD [R12+896], 2
+    mov QWORD [R12+904], 2
+    mov QWORD [R12+912], str_89
+    mov QWORD [R12+920], 1
+    mov QWORD [R12+928], 1
+    mov QWORD [R12+936], str_90
+    mov QWORD [R12+944], 2
+    mov QWORD [R12+952], 2
+    mov QWORD [R12+960], str_91
+    mov QWORD [R12+968], 1
+    mov QWORD [R12+976], 1
+    mov QWORD [R12+984], str_92
+    mov QWORD [R12+992], 2
+    mov QWORD [R12+1000], 2
+    mov QWORD [R12+1008], str_93
+    mov QWORD [R12+1016], 2
+    mov QWORD [R12+1024], 2
+    mov QWORD [R12+1032], str_94
+    mov QWORD [R12+1040], 3
+    mov QWORD [R12+1048], 3
+    mov QWORD [R12+1056], str_95
+    mov QWORD [R12+1064], 1
+    mov QWORD [R12+1072], 1
+    mov QWORD [R12+1080], str_96
+    mov QWORD [R12+1088], 1
+    mov QWORD [R12+1096], 1
+    mov QWORD [R12+1104], str_20
+    mov QWORD [R12+1112], 1
+    mov QWORD [R12+1120], 1
+    mov QWORD [R12+1128], str_97
+    mov QWORD [R12+1136], 1
+    mov QWORD [R12+1144], 1
+    mov QWORD [R12+1152], str_21
+    mov QWORD [R12+1160], 1
+    mov QWORD [R12+1168], 1
+    mov QWORD [R12+1176], str_98
+    mov QWORD [R12+1184], 1
+    mov QWORD [R12+1192], 1
+    mov QWORD [R12+1200], str_99
+    mov QWORD [R12+1208], 2
+    mov QWORD [R12+1216], 2
+    mov QWORD [R12+1224], str_100
+    mov QWORD [R12+1232], 1
+    mov QWORD [R12+1240], 1
+    mov QWORD [R12+1248], str_101
+    mov QWORD [R12+1256], 1
+    mov QWORD [R12+1264], 1
+    mov QWORD [R12+1272], str_102
+    mov QWORD [R12+1280], 1
+    mov QWORD [R12+1288], 1
+    mov QWORD [R12+1296], str_103
+    mov QWORD [R12+1304], 2
+    mov QWORD [R12+1312], 2
+    mov QWORD [R12+1320], str_104
+    mov QWORD [R12+1328], 2
+    mov QWORD [R12+1336], 2
+    mov QWORD [R12+1344], str_105
+    mov QWORD [R12+1352], 1
+    mov QWORD [R12+1360], 1
+    mov QWORD [R12+1368], str_106
+    mov QWORD [R12+1376], 1
+    mov QWORD [R12+1384], 1
+    mov QWORD [rbp-64], R12
+    mov QWORD [rbp-64+8], 58
+    mov QWORD [rbp-64+16], 58
+; 设置变量ds
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [rel __global_selfhost_lexer_copy_gDelimList+0], RAX
+    mov RAX, QWORD [rbp-64+8]
+    mov QWORD [rel __global_selfhost_lexer_copy_gDelimList+8], RAX
+    mov RAX, QWORD [rbp-64+16]
+    mov QWORD [rel __global_selfhost_lexer_copy_gDelimList+16], RAX
+; 设置变量gDelimList
+    mov BYTE[rel __global_selfhost_lexer_copy_gDelimReady], 1
+; 设置变量gDelimReady
+    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gDelimList]
+    mov QWORD [rbp-96+0], RAX
+    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gDelimList+8]
+    mov QWORD [rbp-96+8], RAX
+    mov RAX, QWORD [rel __global_selfhost_lexer_copy_gDelimList+16]
+    mov QWORD [rbp-96+16], RAX
+; return值存入返回槽
+    mov R10, QWORD [rbp-72]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-96]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-88]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_lexer_copy_delimTable
+    func_end_selfhost_lexer_copy_delimTable:
+    add rsp, 104; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_isKeyword progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_isKeyword
+; ==============================
+; Function: selfhost_lexer_copy_isKeyword
+selfhost_lexer_copy_isKeyword:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 168; 分配局部变量空间(168字节, 含对齐)
+    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
+    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
+    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
+    lea R10, [rbp-160]; 大值返回槽地址
+    call selfhost_lexer_copy_kwTable
+    mov RAX, QWORD [RBP-160]
+    mov QWORD [rbp-88+0], RAX
+    mov RAX, QWORD [RBP-160+8]
+    mov QWORD [rbp-88+8], RAX
+    mov RAX, QWORD [RBP-160+16]
+    mov QWORD [rbp-88+16], RAX
+; 设置变量kwList
+    mov QWORD[rbp-96], 0
+; 设置变量lo
+    mov RAX, QWORD [rbp-88+8]
+    mov RBX, 1
+    mov QWORD[rbp-104], RAX
+    sub QWORD[rbp-104], RBX
+; 设置变量hi
+
+
+
+
+    for_32: ; for循环开始
+    mov RAX, QWORD[rbp-96]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-104]
+; right operand
+    cmp R12, RCX
+    jg for_32_end
+    for_32_body:
+
+
+    mov RAX, QWORD[rbp-96]
+    mov RBX, QWORD[rbp-104]
+    add RAX, RBX
+    mov RBX, 2
+    mov QWORD[rbp-112], RAX
+    push RAX; 保护RAX(左子结果)
+    push RBX; 保存除数
+    mov rax, QWORD[rbp-112]
+    cqo
+    idiv qword [rsp]
+    add rsp, 8; 清理除数
+    mov QWORD[rbp-112], rax
+    pop RAX; 恢复RAX(左子结果)
+; 设置变量mid
+    sub rsp, 48; register args buffer
+    mov RAX, QWORD[rbp-112]
+    test RAX, RAX
+    jge idx_norm_ok_2cccac78960
+    add RAX, QWORD [rbp-88+8]
+    idx_norm_ok_2cccac78960:
+    test RAX, RAX
+    js idx_oob_2cccac78a50
+    cmp QWORD [rbp-88+8], RAX
+    jg idx_ok_2cccac78a50
+    idx_oob_2cccac78a50:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2cccac78a50:
+    mov RBX, QWORD [rbp-88]
+    imul RAX, 24
+    add RBX, RAX
+    mov RCX, RBX; copySlots base
+    mov RAX, QWORD [RCX]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [RCX+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [RCX+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [rsp+24+0], RAX
+    mov RAX, QWORD [rbp-64+8]
+    mov QWORD [rsp+24+8], RAX
+    mov RAX, QWORD [rbp-64+16]
+    mov QWORD [rsp+24+16], RAX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    mov RCX, QWORD [rsp+24]; 装载参数1
+    mov R8, QWORD [rsp+32]; 装载参数1
+    mov R9, QWORD [rsp+40]; 装载参数1
+    add rsp, 48; 释放寄存器参数 buffer
+    call std_strings_compare
+    mov QWORD[rbp-120], RAX
+; 设置变量cmp
+    mov RAX, QWORD[rbp-120]
+; left operand
+    cmp RAX, 0
+    jne end_if_156
+    if_156:
+    mov RAX, 1
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_isKeyword
+    end_if_156:
+    mov RAX, QWORD[rbp-120]
+; left operand
+    cmp RAX, 0
+    jge else_if_157
+    if_157:
+    mov RBX, QWORD[rbp-112]
+    mov RAX, 1
+    mov QWORD[rbp-96], RBX
+    add QWORD[rbp-96], RAX
+; 设置变量lo
+    jmp end_if_157
+    else_if_157:
+    mov RBX, QWORD[rbp-112]
+    mov RAX, 1
+    mov QWORD[rbp-104], RBX
+    sub QWORD[rbp-104], RAX
+; 设置变量hi
+    end_if_157:
+    for_32_continue:
+
+
+    jmp for_32; for循环
+    for_32_end: ; for循环结束
+    mov RAX, 0
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_isKeyword
+    func_end_selfhost_lexer_copy_isKeyword:
+    add rsp, 168; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_isDelimiter progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_isDelimiter
+; ==============================
+; Function: selfhost_lexer_copy_isDelimiter
+selfhost_lexer_copy_isDelimiter:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 152; 分配局部变量空间(152字节, 含对齐)
+    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
+    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
+    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
+    lea R10, [rbp-144]; 大值返回槽地址
+    call selfhost_lexer_copy_delimTable
+    mov RAX, QWORD [RBP-144]
+    mov QWORD [rbp-88+0], RAX
+    mov RAX, QWORD [RBP-144+8]
+    mov QWORD [rbp-88+8], RAX
+    mov RAX, QWORD [RBP-144+16]
+    mov QWORD [rbp-88+16], RAX
+; 设置变量delimList
+    mov QWORD[rbp-96], 0
+; 设置变量i
+    mov RAX, QWORD [rbp-88+8]
+    mov QWORD[rbp-104], RAX
+; 设置变量n
+
+
+
+
+    for_33: ; for循环开始
+    mov RAX, QWORD[rbp-96]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-104]
+; right operand
+    cmp R12, RCX
+    jge for_33_end
+    for_33_body:
+
+
+    sub rsp, 48; register args buffer
+    mov RAX, QWORD[rbp-96]
+    test RAX, RAX
+    jge idx_norm_ok_2cccac805a0
+    add RAX, QWORD [rbp-88+8]
+    idx_norm_ok_2cccac805a0:
+    test RAX, RAX
+    js idx_oob_2cccac80690
+    cmp QWORD [rbp-88+8], RAX
+    jg idx_ok_2cccac80690
+    idx_oob_2cccac80690:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2cccac80690:
+    mov RBX, QWORD [rbp-88]
+    imul RAX, 24
+    add RBX, RAX
+    mov RCX, RBX; copySlots base
+    mov RAX, QWORD [RCX]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [RCX+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [RCX+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [rsp+24+0], RAX
+    mov RAX, QWORD [rbp-64+8]
+    mov QWORD [rsp+24+8], RAX
+    mov RAX, QWORD [rbp-64+16]
+    mov QWORD [rsp+24+16], RAX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    mov RCX, QWORD [rsp+24]; 装载参数1
+    mov R8, QWORD [rsp+32]; 装载参数1
+    mov R9, QWORD [rsp+40]; 装载参数1
+    add rsp, 48; 释放寄存器参数 buffer
+    call std_strings_eq
+; condition
+    test RAX, RAX
+    jz end_if_158
+    if_158:
+    mov RAX, 1
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_isDelimiter
+    end_if_158:
+    mov RBX, QWORD[rbp-96]
+    mov RAX, 1
+    mov QWORD[rbp-96], RBX
+    add QWORD[rbp-96], RAX
+; 设置变量i
+    for_33_continue:
+
+
+    jmp for_33; for循环
+    for_33_end: ; for循环结束
+    mov RAX, 0
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_isDelimiter
+    func_end_selfhost_lexer_copy_isDelimiter:
+    add rsp, 152; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_newRingBuffer progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_newRingBuffer
+; ==============================
+; Function: selfhost_lexer_copy_newRingBuffer
+selfhost_lexer_copy_newRingBuffer:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 120; 分配局部变量空间(120字节, 含对齐)
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov RAX, QWORD[rbp-48]
+; left operand
+    cmp RAX, 0
+    jg end_if_159
+    if_159:
+    sub rsp, 32; register args buffer
+    mov QWORD [rsp+0], str_107
+    mov QWORD [rsp+0+8], 13
+    mov QWORD [rsp+0+16], 13
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_builtin_panic
+    end_if_159:
+    mov RDI, 48
+    call std_memory_malloc
+    push RAX; save new obj
+    mov RBX, QWORD [RSP]
+    mov RAX, 0
+    mov QWORD [RBX+0], RAX
+    mov QWORD [RBX+8], RAX
+    mov QWORD [RBX+16], RAX
+    mov QWORD [RBX+24], RAX
+    mov QWORD [RBX+32], RAX
+    mov QWORD [RBX+40], RAX
+    mov RBX, QWORD [RSP]
+    add RSP, 8; drop new obj
+    mov QWORD [rbp-56], RBX
+; 设置变量r
+    mov RAX, QWORD[rbp-48]
+    mov R12, RAX
+    imul RAX, 8
+    add RAX, 7
+    and RAX, ~7
+    mov RDI, RAX
+    call std_memory_malloc
+    mov RBX, RAX; list buffer
+    mov RAX, 0
+    mov RAX, QWORD[rbp-48]
+    mov R13, RAX
+    imul RAX, 8
+    shr RAX, 3
+    mov RAX, RAX
+    cmp RAX, 0
+    je make_1_zero_done
+    make_1_zero_loop:
+    mov QWORD [RBX+RAX*8 - 8], 0
+    sub RAX, 1
+    jnz make_1_zero_loop
+    make_1_zero_done:
+    mov QWORD [rbp-80], RBX
+    mov QWORD [rbp-80+8], R13
+    mov QWORD [rbp-80+16], R12
+; 设置变量arr
+    mov RBX, QWORD [RBP-56]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [RBX+0], RAX
+    mov RAX, QWORD [rbp-80+8]
+    mov QWORD [RBX+8], RAX
+    mov RAX, QWORD [rbp-80+16]
+    mov QWORD [RBX+16], RAX
+; 设置变量r.buf
+    mov RAX, QWORD[rbp-56]
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_newRingBuffer
+    func_end_selfhost_lexer_copy_newRingBuffer:
+    add rsp, 120; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_RingBuffer_isFull progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_RingBuffer_isFull
+; ==============================
+; Function: selfhost_lexer_copy_RingBuffer_isFull
+selfhost_lexer_copy_RingBuffer_isFull:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 88; 分配局部变量空间(88字节, 含对齐)
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov RBX, QWORD[rbp+-48]
+    movzx RAX, BYTE [RBX+40]
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_RingBuffer_isFull
+    func_end_selfhost_lexer_copy_RingBuffer_isFull:
+    add rsp, 88; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_RingBuffer_isEmpty progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_RingBuffer_isEmpty
+; ==============================
+; Function: selfhost_lexer_copy_RingBuffer_isEmpty
+selfhost_lexer_copy_RingBuffer_isEmpty:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 88; 分配局部变量空间(88字节, 含对齐)
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov RCX, QWORD[rbp+-48]
+    mov RBX, QWORD [RCX+24]
+    mov RDX, QWORD[rbp+-48]
+    mov RCX, QWORD [RDX+32]
+    cmp RBX, RCX
+    sete bl
+    movzx RBX, bl
+    mov RDX, QWORD[rbp+-48]
+    movzx RCX, BYTE [RDX+40]
+    cmp RCX, 0
+    sete cl
+    movzx RCX, cl
+    mov RAX, RCX
+    and RAX, RBX
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_RingBuffer_isEmpty
+    func_end_selfhost_lexer_copy_RingBuffer_isEmpty:
+    add rsp, 88; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_RingBuffer_write progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_RingBuffer_write
+; ==============================
+; Function: selfhost_lexer_copy_RingBuffer_write
+selfhost_lexer_copy_RingBuffer_write:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov QWORD [rbp-56], RSI; 保存参数1到栈
+    sub rsp, 16; register args buffer
+    mov RAX, QWORD[rbp-48]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_RingBuffer_isFull
+; condition
+    test RAX, RAX
+    jz end_if_160
+    if_160:
+    mov RAX, 0
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_RingBuffer_write
+    end_if_160:
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+32]
+    mov RBX, QWORD[rbp+-48]
+    test RAX, RAX
+    jge idx_norm_ok_2cccac8e4b0
+    add RAX, QWORD [RBX+8]
+    idx_norm_ok_2cccac8e4b0:
+    test RAX, RAX
+    js idxw_oob_2cccac8e690
+    cmp QWORD [RBX+8], RAX
+    jg idxw_ok_2cccac8e690
+    idxw_oob_2cccac8e690:
+    push RAX
+    call _panic_index_oob
+    idxw_ok_2cccac8e690:
+    mov RCX, QWORD[rbp+-48]
+    mov RBX, QWORD [RCX]
+    imul RAX, 8
+    add RBX, RAX
+    mov RAX, [rbp-56]
+    mov QWORD [RBX], RAX
+; list index assignment
+    mov RCX, QWORD[rbp+-48]
+    mov RDX, QWORD[rbp+-48]
+    mov RAX, QWORD [RDX+32]
+    mov RDX, 1
+    add RAX, RDX
+    mov R12, RAX
+    mov RDX, QWORD[rbp+-48]
+    mov RAX, QWORD [RDX+8]
+    mov QWORD[RCX+32], R12
+    push RAX; 保护RAX(左子结果)
+    push RAX; 保存除数
+    mov rax, QWORD[RCX+32]
+    cqo
+    idiv qword [rsp]
+    add rsp, 8; 清理除数
+    mov QWORD[RCX+32], rdx
+    pop RAX; 恢复RAX(左子结果)
+; 设置变量self.WritePos
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+32]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp+-48]
+    mov RCX, QWORD [RCX+24]
+; right operand
+    cmp R12, RCX
+    jne end_if_161
+    if_161:
+    mov RCX, QWORD[rbp+-48]
+    mov BYTE[RCX+40], 1
+; 设置变量self.f
+    end_if_161:
+    mov RAX, 1
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_RingBuffer_write
+    func_end_selfhost_lexer_copy_RingBuffer_write:
+    add rsp, 104; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_RingBuffer_read progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_RingBuffer_read
+; ==============================
+; Function: selfhost_lexer_copy_RingBuffer_read
+selfhost_lexer_copy_RingBuffer_read:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    sub rsp, 16; register args buffer
+    mov RAX, QWORD[rbp-48]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_RingBuffer_isEmpty
+; condition
+    test RAX, RAX
+    jz end_if_162
+    if_162:
+    mov RAX, 0
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_RingBuffer_read
+    end_if_162:
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+24]
+    mov RBX, QWORD[rbp+-48]
+    test RAX, RAX
+    jge idx_norm_ok_2cccac962d0
+    add RAX, QWORD [RBX+8]
+    idx_norm_ok_2cccac962d0:
+    test RAX, RAX
+    js idx_oob_2cccac963c0
+    cmp QWORD [RBX+8], RAX
+    jg idx_ok_2cccac963c0
+    idx_oob_2cccac963c0:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2cccac963c0:
+    mov RCX, QWORD[rbp+-48]
+    mov RBX, QWORD [RCX]
+    imul RAX, 8
+    add RBX, RAX
+    mov RAX, QWORD [RBX]
+    mov QWORD[rbp-56], RAX
+; 设置变量val
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+24]
+    mov RBX, QWORD[rbp+-48]
+    test RAX, RAX
+    jge idx_norm_ok_2cccac96690
+    add RAX, QWORD [RBX+8]
+    idx_norm_ok_2cccac96690:
+    test RAX, RAX
+    js idxw_oob_2cccac96870
+    cmp QWORD [RBX+8], RAX
+    jg idxw_ok_2cccac96870
+    idxw_oob_2cccac96870:
+    push RAX
+    call _panic_index_oob
+    idxw_ok_2cccac96870:
+    mov RCX, QWORD[rbp+-48]
+    mov RBX, QWORD [RCX]
+    imul RAX, 8
+    add RBX, RAX
+    mov RAX, 0
+    mov QWORD [RBX], 0
+; list index assignment
+    mov RCX, QWORD[rbp+-48]
+    mov RDX, QWORD[rbp+-48]
+    mov RAX, QWORD [RDX+24]
+    mov RDX, 1
+    add RAX, RDX
+    mov R12, RAX
+    mov RDX, QWORD[rbp+-48]
+    mov RAX, QWORD [RDX+8]
+    mov QWORD[RCX+24], R12
+    push RAX; 保护RAX(左子结果)
+    push RAX; 保存除数
+    mov rax, QWORD[RCX+24]
+    cqo
+    idiv qword [rsp]
+    add rsp, 8; 清理除数
+    mov QWORD[RCX+24], rdx
+    pop RAX; 恢复RAX(左子结果)
+; 设置变量self.ReadPos
+    mov RCX, QWORD[rbp+-48]
+    mov BYTE[RCX+40], 0
+; 设置变量self.f
+    mov RAX, QWORD[rbp-56]
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_RingBuffer_read
+    func_end_selfhost_lexer_copy_RingBuffer_read:
+    add rsp, 104; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_newLexer progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_newLexer
+; ==============================
+; Function: selfhost_lexer_copy_newLexer
+selfhost_lexer_copy_newLexer:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 120; 分配局部变量空间(120字节, 含对齐)
+    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
+    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
+    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
+    mov RDI, 104
+    call std_memory_malloc
+    push RAX; save new obj
+    mov RBX, QWORD [RSP]
+    mov RAX, 0
+    mov QWORD [RBX+0], RAX
+    mov QWORD [RBX+8], RAX
+    mov QWORD [RBX+16], RAX
+    mov QWORD [RBX+24], RAX
+    mov QWORD [RBX+32], RAX
+    mov QWORD [RBX+40], RAX
+    mov QWORD [RBX+48], RAX
+    mov QWORD [RBX+56], RAX
+    mov QWORD [RBX+64], RAX
+    mov QWORD [RBX+72], RAX
+    mov QWORD [RBX+80], RAX
+    mov QWORD [RBX+88], RAX
+    mov QWORD [RBX+96], RAX
+    mov RBX, QWORD [RSP]
+    add RSP, 8; drop new obj
+    mov QWORD [rbp-72], RBX
+; 设置变量l
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [RBX+0], RAX
+    mov RAX, QWORD [rbp-64+8]
+    mov QWORD [RBX+8], RAX
+    mov RAX, QWORD [rbp-64+16]
+    mov QWORD [RBX+16], RAX
+; 设置变量l.text
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov QWORD[RBX+32], 1
+; 设置变量l.Line
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov QWORD[RBX+40], 1
+; 设置变量l.Col
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov QWORD[RBX+88], 1
+; 设置变量l.pfLine
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov QWORD[RBX+80], 1
+; 设置变量l.pfCol
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov QWORD[RBX+24], 0
+; 设置变量l.Pos
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov QWORD[RBX+72], 0
+; 设置变量l.pfPos
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    sub rsp, 16; register args buffer
+    mov RAX, QWORD[rel __global_selfhost_lexer_copy_PREFETCH_CAP]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_newRingBuffer
+    mov QWORD[RBX+96], RAX
+; 设置变量l.pfCache
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov QWORD QWORD[RBX+48], 0
+    mov QWORD [RBX+48+8], 0
+    mov QWORD [RBX+48+16], 0
+; 设置变量l.File
+    mov RAX, QWORD[rbp-72]
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_newLexer
+    func_end_selfhost_lexer_copy_newLexer:
+    add rsp, 120; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_numberBase progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_numberBase
+; ==============================
+; Function: selfhost_lexer_copy_numberBase
+selfhost_lexer_copy_numberBase:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 120; 分配局部变量空间(120字节, 含对齐)
+    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
+    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
+    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
+    mov QWORD [rbp-72], RCX; 保存参数1到栈
+    mov RAX, QWORD[rbp-72]
+    mov RBX, 1
+    add RAX, RBX
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RDI, QWORD [rbp-64]
+    mov RSI, QWORD [rbp-64+8]
+    mov RDX, QWORD [rbp-64+16]
+    call __string_len
+    mov RCX, RAX; len/cap 结果
+; right operand
+    cmp R12, RCX
+    jl end_if_163
+    if_163:
+    mov RAX, 0
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_numberBase
+    end_if_163:
+    mov RAX, QWORD[rbp-72]
+    test RAX, RAX
+    jge idx_norm_ok_2cccab7d3b0
+    add RAX, QWORD [rbp-64+8]
+    idx_norm_ok_2cccab7d3b0:
+    test RAX, RAX
+    js idx_oob_2cccab7d770
+    cmp QWORD [rbp-64+8], RAX
+    jg idx_ok_2cccab7d770
+    idx_oob_2cccab7d770:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2cccab7d770:
+    mov RBX, QWORD [rbp-64]
+    imul RAX, 1
+    add RBX, RAX
+    movzx RAX, BYTE [RBX]
+; left operand
+    cmp RAX, 48
+    je end_if_164
+    if_164:
+    mov RAX, 0
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_numberBase
+    end_if_164:
+    mov RAX, QWORD[rbp-72]
+    mov RBX, 1
+    add RAX, RBX
+    test RAX, RAX
+    jge idx_norm_ok_2cccab86780
+    add RAX, QWORD [rbp-64+8]
+    idx_norm_ok_2cccab86780:
+    test RAX, RAX
+    js idx_oob_2cccab86c30
+    cmp QWORD [rbp-64+8], RAX
+    jg idx_ok_2cccab86c30
+    idx_oob_2cccab86c30:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2cccab86c30:
+    mov RBX, QWORD [rbp-64]
+    imul RAX, 1
+    add RBX, RAX
+    movzx RAX, BYTE [RBX]
+    mov BYTE[rbp-73], al
+; 设置变量c
+    movzx RAX, BYTE[rbp-73]
+; left operand
+    cmp RAX, 120
+    je if_165
+    movzx RAX, BYTE[rbp-73]
+; left operand
+    cmp RAX, 88
+    je if_165
+    jne end_if_165
+    if_165:
+    mov RAX, 16
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_numberBase
+    end_if_165:
+    movzx RAX, BYTE[rbp-73]
+; left operand
+    cmp RAX, 98
+    je if_166
+    movzx RAX, BYTE[rbp-73]
+; left operand
+    cmp RAX, 66
+    je if_166
+    jne end_if_166
+    if_166:
+    mov RAX, 2
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_numberBase
+    end_if_166:
+    movzx RAX, BYTE[rbp-73]
+; left operand
+    cmp RAX, 111
+    je if_167
+    movzx RAX, BYTE[rbp-73]
+; left operand
+    cmp RAX, 79
+    je if_167
+    jne end_if_167
+    if_167:
+    mov RAX, 8
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_numberBase
+    end_if_167:
+    mov RAX, 0
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_numberBase
+    func_end_selfhost_lexer_copy_numberBase:
+    add rsp, 120; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_Lexer_prefetch progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_Lexer_prefetch
+; ==============================
+; Function: selfhost_lexer_copy_Lexer_prefetch
+selfhost_lexer_copy_Lexer_prefetch:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 216; 分配局部变量空间(216字节, 含对齐)
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48] ; copySlots base
+    mov RAX, QWORD [RCX]
+    mov QWORD [rbp-72+0], RAX
+    mov RAX, QWORD [RCX+8]
+    mov QWORD [rbp-72+8], RAX
+    mov RAX, QWORD [RCX+16]
+    mov QWORD [rbp-72+16], RAX
+; 设置变量text
+    mov RDI, QWORD [rbp-72]
+    mov RSI, QWORD [rbp-72+8]
+    mov RDX, QWORD [rbp-72+16]
+    call __string_len
+    mov QWORD[rbp-80], RAX
+; 设置变量plen
+
+
+
+
+    for_34: ; for循环开始
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+72]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-80]
+; right operand
+    cmp R12, RCX
+    jge for_34_end
+    for_34_body:
+
+
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+72]
+    test RAX, RAX
+    jge idx_norm_ok_2cccaba73b0
+    add RAX, QWORD [rbp-72+8]
+    idx_norm_ok_2cccaba73b0:
+    test RAX, RAX
+    js idx_oob_2cccaba74a0
+    cmp QWORD [rbp-72+8], RAX
+    jg idx_ok_2cccaba74a0
+    idx_oob_2cccaba74a0:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2cccaba74a0:
+    mov RBX, QWORD [rbp-72]
+    imul RAX, 1
+    add RBX, RAX
+    movzx RAX, BYTE [RBX]
+    mov BYTE[rbp-81], al
+; 设置变量c
+    movzx RAX, BYTE[rbp-81]
+; left operand
+    cmp RAX, 32
+    je if_168
+    movzx RAX, BYTE[rbp-81]
+; left operand
+    cmp RAX, 9
+    je if_168
+    jne else_if_168
+    if_168:
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+80]
+    mov RCX, 1
+    mov QWORD[RBX+80], RAX
+    add QWORD[RBX+80], RCX
+; 设置变量self.pfCol
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+72]
+    mov RCX, 1
+    mov QWORD[RBX+72], RAX
+    add QWORD[RBX+72], RCX
+; 设置变量self.pfPos
+    jmp end_if_168
+    else_if_168:
+    jmp for_34_end
+    end_if_168:
+    for_34_continue:
+
+
+    jmp for_34; for循环
+    for_34_end: ; for循环结束
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+72]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-80]
+; right operand
+    cmp R12, RCX
+    jl end_if_169
+    if_169:
+    mov RDI, 104
+    call std_memory_malloc
+    push RAX; save new obj
+    mov RBX, QWORD [RSP]
+    mov RAX, 0
+    mov QWORD [RBX+0], RAX
+    mov QWORD [RBX+8], RAX
+    mov QWORD [RBX+16], RAX
+    mov QWORD [RBX+24], RAX
+    mov QWORD [RBX+32], RAX
+    mov QWORD [RBX+40], RAX
+    mov QWORD [RBX+48], RAX
+    mov QWORD [RBX+56], RAX
+    mov QWORD [RBX+64], RAX
+    mov QWORD [RBX+72], RAX
+    mov QWORD [RBX+80], RAX
+    mov QWORD [RBX+88], RAX
+    mov QWORD [RBX+96], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rel __global_selfhost_lexer_copy_NONE]
+    mov QWORD [RBX+0], RAX
+    mov RBX, QWORD [RSP]
+    mov QWORD [RBX+24], 0
+    mov QWORD [RBX+24+8], 0
+    mov QWORD [RBX+24+16], 0
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+72]
+    mov QWORD [RBX+56], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+72]
+    mov QWORD [RBX+64], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+88]
+    mov QWORD [RBX+72], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+80]
+    mov QWORD [RBX+80], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+88]
+    mov QWORD [RBX+88], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+80]
+    mov QWORD [RBX+96], RAX
+    mov RBX, QWORD [RSP]
+    add RSP, 8; drop new obj
+    mov QWORD [rbp-89], RBX
+; 设置变量tok
+    sub rsp, 16; register args buffer
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+96]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RAX, QWORD[rbp-89]
+    mov QWORD [rsp+8], RAX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_RingBuffer_write
+    mov RAX, QWORD[rbp-89]
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_Lexer_prefetch
+    end_if_169:
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+72]
+    test RAX, RAX
+    jge idx_norm_ok_2cccabd12c0
+    add RAX, QWORD [rbp-72+8]
+    idx_norm_ok_2cccabd12c0:
+    test RAX, RAX
+    js idx_oob_2cccabd1680
+    cmp QWORD [rbp-72+8], RAX
+    jg idx_ok_2cccabd1680
+    idx_oob_2cccabd1680:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2cccabd1680:
+    mov RBX, QWORD [rbp-72]
+    imul RAX, 1
+    add RBX, RAX
+    movzx RAX, BYTE [RBX]
+; left operand
+    cmp RAX, 10
+    jne end_if_170
+    if_170:
+    mov RDI, 104
+    call std_memory_malloc
+    push RAX; save new obj
+    mov RBX, QWORD [RSP]
+    mov RAX, 0
+    mov QWORD [RBX+0], RAX
+    mov QWORD [RBX+8], RAX
+    mov QWORD [RBX+16], RAX
+    mov QWORD [RBX+24], RAX
+    mov QWORD [RBX+32], RAX
+    mov QWORD [RBX+40], RAX
+    mov QWORD [RBX+48], RAX
+    mov QWORD [RBX+56], RAX
+    mov QWORD [RBX+64], RAX
+    mov QWORD [RBX+72], RAX
+    mov QWORD [RBX+80], RAX
+    mov QWORD [RBX+88], RAX
+    mov QWORD [RBX+96], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rel __global_selfhost_lexer_copy_DELIMITER]
+    mov QWORD [RBX+0], RAX
+    mov RBX, QWORD [RSP]
+    mov QWORD [RBX+24], str_25
+    mov QWORD [RBX+24+8], 1
+    mov QWORD [RBX+24+16], 1
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+72]
+    mov QWORD [RBX+56], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+72]
+    mov RCX, 1
+    add RAX, RCX
+    mov QWORD [RBX+64], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+88]
+    mov QWORD [RBX+72], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+80]
+    mov QWORD [RBX+80], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+88]
+    mov RCX, 1
+    add RAX, RCX
+    mov QWORD [RBX+88], RAX
+    mov RBX, QWORD [RSP]
+    mov QWORD [RBX+96], 1
+    mov RBX, QWORD [RSP]
+    add RSP, 8; drop new obj
+    mov QWORD [rbp-97], RBX
+; 设置变量tok
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+72]
+    mov RCX, 1
+    mov QWORD[RBX+72], RAX
+    add QWORD[RBX+72], RCX
+; 设置变量self.pfPos
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+88]
+    mov RCX, 1
+    mov QWORD[RBX+88], RAX
+    add QWORD[RBX+88], RCX
+; 设置变量self.pfLine
+    mov RBX, QWORD[rbp+-48]
+    mov QWORD[RBX+80], 1
+; 设置变量self.pfCol
+    sub rsp, 16; register args buffer
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+96]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RAX, QWORD[rbp-97]
+    mov QWORD [rsp+8], RAX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_RingBuffer_write
+    mov RAX, QWORD[rbp-97]
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_Lexer_prefetch
+    end_if_170:
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+72]
+    test RAX, RAX
+    jge idx_norm_ok_2cccac4a3c0
+    add RAX, QWORD [rbp-72+8]
+    idx_norm_ok_2cccac4a3c0:
+    test RAX, RAX
+    js idx_oob_2cccac4a4b0
+    cmp QWORD [rbp-72+8], RAX
+    jg idx_ok_2cccac4a4b0
+    idx_oob_2cccac4a4b0:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2cccac4a4b0:
+    mov RBX, QWORD [rbp-72]
+    imul RAX, 1
+    add RBX, RAX
+    movzx RAX, BYTE [RBX]
+; left operand
+    cmp RAX, 13
+    jne end_if_171
+    if_171:
+    mov RCX, QWORD[rbp+-48]
+    mov RBX, QWORD [RCX+72]
+    mov RAX, 1
+    mov QWORD[rbp-105], RBX
+    add QWORD[rbp-105], RAX
+; 设置变量endPos
+    mov RAX, QWORD[rbp-105]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-80]
+; right operand
+    cmp R12, RCX
+    jge end_if_172
+    and_mid_18:
+    mov RAX, QWORD[rbp-105]
+    test RAX, RAX
+    jge idx_norm_ok_2cccac78d20
+    add RAX, QWORD [rbp-72+8]
+    idx_norm_ok_2cccac78d20:
+    test RAX, RAX
+    js idx_oob_2cccac78e10
+    cmp QWORD [rbp-72+8], RAX
+    jg idx_ok_2cccac78e10
+    idx_oob_2cccac78e10:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2cccac78e10:
+    mov RBX, QWORD [rbp-72]
+    imul RAX, 1
+    add RBX, RAX
+    movzx RAX, BYTE [RBX]
+; left operand
+    cmp RAX, 10
+    jne end_if_172
+    if_172:
+    mov RBX, QWORD[rbp-105]
+    mov RAX, 1
+    mov QWORD[rbp-105], RBX
+    add QWORD[rbp-105], RAX
+; 设置变量endPos
+    end_if_172:
+    mov RDI, 104
+    call std_memory_malloc
+    push RAX; save new obj
+    mov RBX, QWORD [RSP]
+    mov RAX, 0
+    mov QWORD [RBX+0], RAX
+    mov QWORD [RBX+8], RAX
+    mov QWORD [RBX+16], RAX
+    mov QWORD [RBX+24], RAX
+    mov QWORD [RBX+32], RAX
+    mov QWORD [RBX+40], RAX
+    mov QWORD [RBX+48], RAX
+    mov QWORD [RBX+56], RAX
+    mov QWORD [RBX+64], RAX
+    mov QWORD [RBX+72], RAX
+    mov QWORD [RBX+80], RAX
+    mov QWORD [RBX+88], RAX
+    mov QWORD [RBX+96], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rel __global_selfhost_lexer_copy_DELIMITER]
+    mov QWORD [RBX+0], RAX
+    mov RBX, QWORD [RSP]
+    sub RSP, 40
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [RSP+32], RAX; staging right
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+72]
+    mov QWORD [RSP+24], RAX; staging lo idx
+    mov RAX, [RSP+24]
+    imul RAX, 1
+    add RAX, [RSP+32]
+    mov QWORD [RSP], RAX; R.ptr
+    mov RAX, QWORD[rbp-105]
+    sub RAX, [RSP+24]; R.len = hi|len - lo
+    mov QWORD [RSP+8], RAX; R.len
+    mov RAX, QWORD [rbp-72+16]
+    sub RAX, [RSP+24]
+    mov QWORD [RSP+16], RAX; R.cap
+    mov RCX, [RSP]
+    mov RDX, [RSP+8]
+    mov RSI, [RSP+16]
+    add RSP, 40
+    mov QWORD [RBX+24], RCX
+    mov QWORD [RBX+24+8], RDX
+    mov QWORD [RBX+24+16], RSI
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+72]
+    mov QWORD [RBX+56], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-105]
+    mov QWORD [RBX+64], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+88]
+    mov QWORD [RBX+72], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+80]
+    mov QWORD [RBX+80], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+88]
+    mov RCX, 1
+    add RAX, RCX
+    mov QWORD [RBX+88], RAX
+    mov RBX, QWORD [RSP]
+    mov QWORD [RBX+96], 1
+    mov RBX, QWORD [RSP]
+    add RSP, 8; drop new obj
+    mov QWORD [rbp-113], RBX
+; 设置变量tok
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD[rbp-105]
+    mov QWORD[RBX+72], RAX
+; 设置变量self.pfPos
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+88]
+    mov RCX, 1
+    mov QWORD[RBX+88], RAX
+    add QWORD[RBX+88], RCX
+; 设置变量self.pfLine
+    mov RBX, QWORD[rbp+-48]
+    mov QWORD[RBX+80], 1
+; 设置变量self.pfCol
+    sub rsp, 16; register args buffer
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+96]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RAX, QWORD[rbp-113]
+    mov QWORD [rsp+8], RAX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_RingBuffer_write
+    mov RAX, QWORD[rbp-113]
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_Lexer_prefetch
+    end_if_171:
+    sub rsp, 16; register args buffer
+    mov RAX, QWORD[rbp-48]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_Lexer_findDelimiter
+    mov QWORD[rbp-121], RAX
+; 设置变量delimiterStart
+    mov RAX, QWORD[rbp-121]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD [RBX+72]
+; right operand
+    cmp R12, RCX
+    jne end_if_173
+    if_173:
+    sub rsp, 16; register args buffer
+    mov RBX, QWORD[rbp-48]
+    mov QWORD [rsp+0], RBX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_Lexer_handleDelimiter
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_Lexer_prefetch
+    end_if_173:
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+72]
+    test RAX, RAX
+    jge idx_norm_ok_2ccca7600f0
+    add RAX, QWORD [rbp-72+8]
+    idx_norm_ok_2ccca7600f0:
+    test RAX, RAX
+    js idx_oob_2ccca7601e0
+    cmp QWORD [rbp-72+8], RAX
+    jg idx_ok_2ccca7601e0
+    idx_oob_2ccca7601e0:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2ccca7601e0:
+    mov RBX, QWORD [rbp-72]
+    imul RAX, 1
+    add RBX, RAX
+    movzx RAX, BYTE [RBX]
+; left operand
+    cmp RAX, 48
+    jl end_if_174
+    and_mid_19:
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+72]
+    test RAX, RAX
+    jge idx_norm_ok_2ccca760780
+    add RAX, QWORD [rbp-72+8]
+    idx_norm_ok_2ccca760780:
+    test RAX, RAX
+    js idx_oob_2ccca760870
+    cmp QWORD [rbp-72+8], RAX
+    jg idx_ok_2ccca760870
+    idx_oob_2ccca760870:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2ccca760870:
+    mov RBX, QWORD [rbp-72]
+    imul RAX, 1
+    add RBX, RAX
+    movzx RAX, BYTE [RBX]
+; left operand
+    cmp RAX, 57
+    jg end_if_174
+    if_174:
+    sub rsp, 16; register args buffer
+    mov RBX, QWORD[rbp-48]
+    mov QWORD [rsp+0], RBX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_Lexer_handleNumber
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_Lexer_prefetch
+    end_if_174:
+    mov RBX, QWORD[rel __global_selfhost_lexer_copy_NAME]
+    mov QWORD[rbp-129], RBX
+; 设置变量ttype
+    sub RSP, 40
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [RSP+32], RAX; staging right
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+72]
+    mov QWORD [RSP+24], RAX; staging lo idx
+    mov RAX, [RSP+24]
+    imul RAX, 1
+    add RAX, [RSP+32]
+    mov QWORD [RSP], RAX; R.ptr
+    mov RAX, QWORD[rbp-121]
+    sub RAX, [RSP+24]; R.len = hi|len - lo
+    mov QWORD [RSP+8], RAX; R.len
+    mov RAX, QWORD [rbp-72+16]
+    sub RAX, [RSP+24]
+    mov QWORD [RSP+16], RAX; R.cap
+    mov RBX, [RSP]
+    mov RCX, [RSP+8]
+    mov RDX, [RSP+16]
+    add RSP, 40
+    mov QWORD [rbp-153], RBX
+    mov QWORD [rbp-153+8], RCX
+    mov QWORD [rbp-153+16], RDX
+; 设置变量word
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD [rbp-153]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-153+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-153+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_isKeyword
+; condition
+    test RAX, RAX
+    jz end_if_175
+    if_175:
+    mov RAX, QWORD[rel __global_selfhost_lexer_copy_KEYWORD]
+    mov QWORD[rbp-129], RAX
+; 设置变量ttype
+    end_if_175:
+    mov RDI, 104
+    call std_memory_malloc
+    push RAX; save new obj
+    mov RBX, QWORD [RSP]
+    mov RAX, 0
+    mov QWORD [RBX+0], RAX
+    mov QWORD [RBX+8], RAX
+    mov QWORD [RBX+16], RAX
+    mov QWORD [RBX+24], RAX
+    mov QWORD [RBX+32], RAX
+    mov QWORD [RBX+40], RAX
+    mov QWORD [RBX+48], RAX
+    mov QWORD [RBX+56], RAX
+    mov QWORD [RBX+64], RAX
+    mov QWORD [RBX+72], RAX
+    mov QWORD [RBX+80], RAX
+    mov QWORD [RBX+88], RAX
+    mov QWORD [RBX+96], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-129]
+    mov QWORD [RBX+0], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD [rbp-153]
+    mov QWORD [RBX+24+0], RAX
+    mov RAX, QWORD [rbp-153+8]
+    mov QWORD [RBX+24+8], RAX
+    mov RAX, QWORD [rbp-153+16]
+    mov QWORD [RBX+24+16], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+72]
+    mov QWORD [RBX+56], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-121]
+    mov QWORD [RBX+64], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+88]
+    mov QWORD [RBX+72], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+80]
+    mov QWORD [RBX+80], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+88]
+    mov QWORD [RBX+88], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp-121]
+    mov RSI, QWORD[rbp+-48]
+    mov RDX, QWORD [RSI+72]
+    sub RCX, RDX
+    mov RDX, QWORD[rbp+-48]
+    mov RAX, QWORD [RDX+80]
+    add RAX, RCX
+    mov QWORD [RBX+96], RAX
+    mov RBX, QWORD [RSP]
+    add RSP, 8; drop new obj
+    mov QWORD [rbp-161], RBX
+; 设置变量tok
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD[rbp-121]
+    mov RDX, QWORD[rbp+-48]
+    mov RCX, QWORD [RDX+72]
+    sub RAX, RCX
+    mov RDX, QWORD[rbp+-48]
+    mov RCX, QWORD [RDX+80]
+    mov QWORD[RBX+80], RCX
+    add QWORD[RBX+80], RAX
+; 设置变量self.pfCol
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD[rbp-121]
+    mov QWORD[RBX+72], RAX
+; 设置变量self.pfPos
+    sub rsp, 16; register args buffer
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+96]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RAX, QWORD[rbp-161]
+    mov QWORD [rsp+8], RAX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_RingBuffer_write
+    mov RAX, QWORD[rbp-161]
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_Lexer_prefetch
+    func_end_selfhost_lexer_copy_Lexer_prefetch:
+    add rsp, 216; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_Lexer_handleNumber progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_Lexer_handleNumber
+; ==============================
+; Function: selfhost_lexer_copy_Lexer_handleNumber
+selfhost_lexer_copy_Lexer_handleNumber:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 280; 分配局部变量空间(280字节, 含对齐)
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48] ; copySlots base
+    mov RAX, QWORD [RCX]
+    mov QWORD [rbp-72+0], RAX
+    mov RAX, QWORD [RCX+8]
+    mov QWORD [rbp-72+8], RAX
+    mov RAX, QWORD [RCX+16]
+    mov QWORD [rbp-72+16], RAX
+; 设置变量text
+    mov RDI, QWORD [rbp-72]
+    mov RSI, QWORD [rbp-72+8]
+    mov RDX, QWORD [rbp-72+16]
+    call __string_len
+    mov QWORD[rbp-80], RAX
+; 设置变量plen
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+72]
+    mov QWORD[rbp-88], RAX
+; 设置变量i
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+88]
+    mov QWORD[rbp-96], RAX
+; 设置变量startLine
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+80]
+    mov QWORD[rbp-104], RAX
+; 设置变量startCol
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-72+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-72+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RAX, QWORD[rbp-88]
+    mov QWORD [rsp+24], RAX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    mov RCX, QWORD [rsp+24]; 装载参数1
+    add rsp, 32; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_numberBase
+    mov QWORD[rbp-112], RAX
+; 设置变量base
+    mov RAX, QWORD[rbp-88]
+    mov QWORD[rbp-120], RAX
+; 设置变量start
+    mov RAX, QWORD[rbp-112]
+; left operand
+    cmp RAX, 0
+    je end_if_176
+    if_176:
+    mov RAX, QWORD[rbp-88]
+    mov RBX, 2
+    mov QWORD[rbp-120], RAX
+    add QWORD[rbp-120], RBX
+; 设置变量start
+    end_if_176:
+    mov RAX, QWORD[rbp-120]
+    mov QWORD[rbp-128], RAX
+; 设置变量e
+    mov RAX, QWORD[rbp-112]
+    mov QWORD[rbp-136], RAX
+; 设置变量digitBase
+    mov RAX, QWORD[rbp-136]
+; left operand
+    cmp RAX, 0
+    jne end_if_177
+    if_177:
+    mov QWORD[rbp-136], 10
+; 设置变量digitBase
+    end_if_177:
+
+
+
+
+    for_35: ; for循环开始
+    mov RAX, QWORD[rbp-128]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-80]
+; right operand
+    cmp R12, RCX
+    jge for_35_end
+    for_35_body:
+
+
+    mov RAX, QWORD[rbp-128]
+    test RAX, RAX
+    jge idx_norm_ok_2ccca784c30
+    add RAX, QWORD [rbp-72+8]
+    idx_norm_ok_2ccca784c30:
+    test RAX, RAX
+    js idx_oob_2ccca784d20
+    cmp QWORD [rbp-72+8], RAX
+    jg idx_ok_2ccca784d20
+    idx_oob_2ccca784d20:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2ccca784d20:
+    mov RBX, QWORD [rbp-72]
+    imul RAX, 1
+    add RBX, RAX
+    movzx RAX, BYTE [RBX]
+    mov BYTE[rbp-137], al
+; 设置变量c
+    mov BYTE[rbp-138], 0
+; 设置变量okc
+    sub rsp, 16; register args buffer
+    movzx RAX, BYTE[rbp-137]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RAX, QWORD[rbp-136]
+    mov QWORD [rsp+8], RAX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    add rsp, 16; 释放寄存器参数 buffer
+    call std_strings_isIntDigit
+; ||-chain leaf
+    test RAX, RAX
+    jnz if_178
+    movzx RAX, BYTE[rbp-137]
+; left operand
+    cmp RAX, 95
+    je if_178
+    jne else_if_178
+    if_178:
+    mov BYTE[rbp-138], 1
+; 设置变量okc
+    jmp end_if_178
+    else_if_178:
+    mov RAX, QWORD[rbp-112]
+; left operand
+    cmp RAX, 0
+    jne end_if_179
+    if_179:
+    movzx RAX, BYTE[rbp-137]
+; switch target
+    mov RCX, 46
+; case value
+    mov R12, RAX; 保存switch目标到callee-save
+    cmp RAX, RCX
+    mov RAX, R12; 恢复switch目标
+    je case_switch_1_0
+    mov RCX, 101
+; case value
+    mov R12, RAX; 保存switch目标到callee-save
+    cmp RAX, RCX
+    mov RAX, R12; 恢复switch目标
+    je case_switch_1_0
+    mov RCX, 69
+; case value
+    mov R12, RAX; 保存switch目标到callee-save
+    cmp RAX, RCX
+    mov RAX, R12; 恢复switch目标
+    je case_switch_1_0
+    mov RCX, 43
+; case value
+    mov R12, RAX; 保存switch目标到callee-save
+    cmp RAX, RCX
+    mov RAX, R12; 恢复switch目标
+    je case_switch_1_1
+    mov RCX, 45
+; case value
+    mov R12, RAX; 保存switch目标到callee-save
+    cmp RAX, RCX
+    mov RAX, R12; 恢复switch目标
+    je case_switch_1_1
+    jmp case_switch_1_2
+    case_switch_1_0:
+    mov BYTE[rbp-138], 1
+; 设置变量okc
+    jmp switch_end_switch_1
+    case_switch_1_1:
+    mov RBX, QWORD[rbp-128]
+    mov RCX, 1
+    sub RBX, RCX
+    test RBX, RBX
+    jge idx_norm_ok_2ccca788b40
+    add RBX, QWORD [rbp-72+8]
+    idx_norm_ok_2ccca788b40:
+    test RBX, RBX
+    js idx_oob_2ccca788d20
+    cmp QWORD [rbp-72+8], RBX
+    jg idx_ok_2ccca788d20
+    idx_oob_2ccca788d20:
+    push RBX
+    call _panic_index_oob
+    idx_ok_2ccca788d20:
+    mov RCX, QWORD [rbp-72]
+    imul RBX, 1
+    add RCX, RBX
+    movzx RAX, BYTE [RCX]
+    mov RBX, 101
+    cmp RAX, RBX
+    sete al
+    movzx RAX, al
+    mov RCX, QWORD[rbp-128]
+    mov RDX, 1
+    sub RCX, RDX
+    test RCX, RCX
+    jge idx_norm_ok_2ccca7893b0
+    add RCX, QWORD [rbp-72+8]
+    idx_norm_ok_2ccca7893b0:
+    test RCX, RCX
+    js idx_oob_2ccca789590
+    cmp QWORD [rbp-72+8], RCX
+    jg idx_ok_2ccca789590
+    idx_oob_2ccca789590:
+    push RCX
+    call _panic_index_oob
+    idx_ok_2ccca789590:
+    mov RDX, QWORD [rbp-72]
+    imul RCX, 1
+    add RDX, RCX
+    movzx RBX, BYTE [RDX]
+    mov RCX, 69
+    cmp RBX, RCX
+    sete bl
+    movzx RBX, bl
+    or RAX, RBX
+    mov RDX, QWORD[rbp-128]
+    mov RBX, QWORD[rbp-120]
+    mov BYTE[rbp-138], dl
+    cmp BYTE[rbp-138], bl
+    setg al
+    mov BYTE[rbp-138], al
+    and BYTE[rbp-138], al
+; 设置变量okc
+    jmp switch_end_switch_1
+    case_switch_1_2:
+    mov BYTE[rbp-138], 0
+; 设置变量okc
+    jmp switch_end_switch_1
+    switch_end_switch_1:
+    end_if_179:
+    end_if_178:
+    movzx RAX, BYTE[rbp-138]
+    cmp RAX, 0
+    sete al
+    movzx RAX, al
+; condition
+    test RAX, RAX
+    jz end_if_180
+    if_180:
+    jmp for_35_end
+    end_if_180:
+    mov RAX, QWORD[rbp-128]
+    mov RBX, 1
+    mov QWORD[rbp-128], RAX
+    add QWORD[rbp-128], RBX
+; 设置变量e
+    for_35_continue:
+
+
+    jmp for_35; for循环
+    for_35_end: ; for循环结束
+    mov RAX, QWORD[rbp-128]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-80]
+; right operand
+    cmp R12, RCX
+    jge end_if_181
+    if_181:
+    mov RAX, QWORD[rbp-128]
+    test RAX, RAX
+    jge idx_norm_ok_2ccca78a4b0
+    add RAX, QWORD [rbp-72+8]
+    idx_norm_ok_2ccca78a4b0:
+    test RAX, RAX
+    js idx_oob_2ccca78a5a0
+    cmp QWORD [rbp-72+8], RAX
+    jg idx_ok_2ccca78a5a0
+    idx_oob_2ccca78a5a0:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2ccca78a5a0:
+    mov RBX, QWORD [rbp-72]
+    imul RAX, 1
+    add RBX, RAX
+    movzx RAX, BYTE [RBX]
+    mov BYTE[rbp-139], al
+; 设置变量c
+    sub rsp, 16; register args buffer
+    movzx RAX, BYTE[rbp-139]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call std_strings_isAlpha
+; ||-chain leaf
+    test RAX, RAX
+    jnz if_182
+    sub rsp, 16; register args buffer
+    movzx RAX, BYTE[rbp-139]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call std_strings_isDigit
+; ||-chain leaf
+    test RAX, RAX
+    jnz if_182
+    movzx RAX, BYTE[rbp-139]
+; left operand
+    cmp RAX, 95
+    je if_182
+    movzx RAX, BYTE[rbp-139]
+; left operand
+    cmp RAX, 46
+    je if_182
+    jne end_if_182
+    if_182:
+    end_if_182:
+    end_if_181:
+    sub rsp, 8; align stack for stack args
+    push 0
+    push 0
+    push 0
+; 参数2
+    sub rsp, 48; register args buffer
+    sub RSP, 40
+    mov RBX, QWORD [rbp-72]
+    mov QWORD [RSP+32], RBX; staging right
+    mov RAX, QWORD[rbp-120]
+    mov QWORD [RSP+24], RAX; staging lo idx
+    mov RAX, [RSP+24]
+    imul RAX, 1
+    add RAX, [RSP+32]
+    mov QWORD [RSP], RAX; R.ptr
+    mov RAX, QWORD[rbp-128]
+    sub RAX, [RSP+24]; R.len = hi|len - lo
+    mov QWORD [RSP+8], RAX; R.len
+    mov RAX, QWORD [rbp-72+16]
+    sub RAX, [RSP+24]
+    mov QWORD [RSP+16], RAX; R.cap
+    mov RCX, [RSP]
+    mov RDX, [RSP+8]
+    mov RSI, [RSP+16]
+    add RSP, 40
+    mov QWORD [rsp+0], RCX
+    mov QWORD [rsp+0+8], RDX
+    mov QWORD [rsp+0+16], RSI
+; 参数0
+    mov QWORD [rsp+24], str_108
+    mov QWORD [rsp+24+8], 1
+    mov QWORD [rsp+24+16], 1
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    mov RCX, QWORD [rsp+24]; 装载参数1
+    mov R8, QWORD [rsp+32]; 装载参数1
+    mov R9, QWORD [rsp+40]; 装载参数1
+    add rsp, 48; 释放寄存器参数 buffer
+    lea R10, [rbp-272]; 大值返回槽地址
+    call std_strings_replaceAll
+    add rsp, 32; clean stack args
+    mov RAX, QWORD [RBP-272]
+    mov QWORD [rbp-163+0], RAX
+    mov RAX, QWORD [RBP-272+8]
+    mov QWORD [rbp-163+8], RAX
+    mov RAX, QWORD [RBP-272+16]
+    mov QWORD [rbp-163+16], RAX
+; 设置变量raw
+    mov RAX, QWORD[rbp-112]
+; left operand
+    cmp RAX, 0
+    je end_if_183
+    and_mid_20:
+    mov RDI, QWORD [rbp-163]
+    mov RSI, QWORD [rbp-163+8]
+    mov RDX, QWORD [rbp-163+16]
+    call __string_len
+    mov RAX, RAX; len/cap 结果
+; left operand
+    cmp RAX, 0
+    jne end_if_183
+    if_183:
+    mov RDI, 104
+    call std_memory_malloc
+    push RAX; save new obj
+    mov RBX, QWORD [RSP]
+    mov RAX, 0
+    mov QWORD [RBX+0], RAX
+    mov QWORD [RBX+8], RAX
+    mov QWORD [RBX+16], RAX
+    mov QWORD [RBX+24], RAX
+    mov QWORD [RBX+32], RAX
+    mov QWORD [RBX+40], RAX
+    mov QWORD [RBX+48], RAX
+    mov QWORD [RBX+56], RAX
+    mov QWORD [RBX+64], RAX
+    mov QWORD [RBX+72], RAX
+    mov QWORD [RBX+80], RAX
+    mov QWORD [RBX+88], RAX
+    mov QWORD [RBX+96], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rel __global_selfhost_lexer_copy_NAME]
+    mov QWORD [RBX+0], RAX
+    mov RBX, QWORD [RSP]
+    sub RSP, 40
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [RSP+32], RAX; staging right
+    mov RAX, QWORD[rbp-88]
+    mov QWORD [RSP+24], RAX; staging lo idx
+    mov RAX, [RSP+24]
+    imul RAX, 1
+    add RAX, [RSP+32]
+    mov QWORD [RSP], RAX; R.ptr
+    mov RAX, QWORD[rbp-88]
+    mov RCX, 2
+    add RAX, RCX
+    sub RAX, [RSP+24]; R.len = hi|len - lo
+    mov QWORD [RSP+8], RAX; R.len
+    mov RAX, QWORD [rbp-72+16]
+    sub RAX, [RSP+24]
+    mov QWORD [RSP+16], RAX; R.cap
+    mov RCX, [RSP]
+    mov RDX, [RSP+8]
+    mov RSI, [RSP+16]
+    add RSP, 40
+    mov QWORD [RBX+24], RCX
+    mov QWORD [RBX+24+8], RDX
+    mov QWORD [RBX+24+16], RSI
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-88]
+    mov QWORD [RBX+56], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-88]
+    mov RCX, 2
+    add RAX, RCX
+    mov QWORD [RBX+64], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-96]
+    mov QWORD [RBX+72], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-104]
+    mov QWORD [RBX+80], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-96]
+    mov QWORD [RBX+88], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-104]
+    mov RCX, 2
+    add RAX, RCX
+    mov QWORD [RBX+96], RAX
+    mov RBX, QWORD [RSP]
+    add RSP, 8; drop new obj
+    mov QWORD [rbp-171], RBX
+; 设置变量tok
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD[rbp-88]
+    mov RCX, 2
+    mov QWORD[RBX+72], RAX
+    add QWORD[RBX+72], RCX
+; 设置变量self.pfPos
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD[rbp-104]
+    mov RCX, 2
+    mov QWORD[RBX+80], RAX
+    add QWORD[RBX+80], RCX
+; 设置变量self.pfCol
+    sub rsp, 16; register args buffer
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+96]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RAX, QWORD[rbp-171]
+    mov QWORD [rsp+8], RAX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_RingBuffer_write
+    mov RAX, QWORD[rbp-171]
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_Lexer_handleNumber
+    end_if_183:
+    mov DWORD[rbp-179], 0; 64bit low
+    mov DWORD[rbp-175], 0; 64bit high
+; 设置变量num
+    mov BYTE[rbp-180], 0
+; 设置变量ok
+    mov RAX, QWORD[rbp-112]
+; left operand
+    cmp RAX, 0
+    je else_if_184
+    if_184:
+    mov QWORD[rbp-188], 0
+; 设置变量v
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD [rbp-163]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-163+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-163+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RAX, QWORD[rbp-112]
+    mov QWORD [rsp+24], RAX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    mov RCX, QWORD [rsp+24]; 装载参数1
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_strings_parseUint
+; multi-return call
+    mov QWORD [rbp-204], RAX; multi-return: __mvt1_0
+    mov QWORD [rbp-196], RDX; multi-return: __mvt1_1
+    mov RAX, QWORD[rbp-204]
+    mov QWORD[rbp-188], RAX
+; 设置变量v
+    movzx RAX, BYTE[rbp-196]
+    mov BYTE[rbp-180], al
+; 设置变量ok
+    movzx RAX, BYTE[rbp-180]
+; condition
+    test RAX, RAX
+    jz end_if_185
+    if_185:
+    mov RAX, QWORD[rbp-188]
+    cvtsi2sd XMM0, RAX; int -> f64
+    movq RAX, XMM0
+    mov QWORD[rbp-179], RAX
+; 设置变量num
+    end_if_185:
+    jmp end_if_184
+    else_if_184:
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD [rbp-163]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-163+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-163+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_strings_parseFloat
+; multi-return call
+    mov QWORD [rbp-220], RAX; multi-return: __mvt2_0
+    mov QWORD [rbp-212], RDX; multi-return: __mvt2_1
+    mov RAX, QWORD[rbp-220]
+    mov QWORD[rbp-179], RAX
+; 设置变量num
+    movzx RAX, BYTE[rbp-212]
+    mov BYTE[rbp-180], al
+; 设置变量ok
+    end_if_184:
+    movzx RAX, BYTE[rbp-180]
+    cmp RAX, 0
+    sete al
+    movzx RAX, al
+; condition
+    test RAX, RAX
+    jz end_if_186
+    if_186:
+    end_if_186:
+    mov RDI, 104
+    call std_memory_malloc
+    push RAX; save new obj
+    mov RBX, QWORD [RSP]
+    mov RAX, 0
+    mov QWORD [RBX+0], RAX
+    mov QWORD [RBX+8], RAX
+    mov QWORD [RBX+16], RAX
+    mov QWORD [RBX+24], RAX
+    mov QWORD [RBX+32], RAX
+    mov QWORD [RBX+40], RAX
+    mov QWORD [RBX+48], RAX
+    mov QWORD [RBX+56], RAX
+    mov QWORD [RBX+64], RAX
+    mov QWORD [RBX+72], RAX
+    mov QWORD [RBX+80], RAX
+    mov QWORD [RBX+88], RAX
+    mov QWORD [RBX+96], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rel __global_selfhost_lexer_copy_NUMBER]
+    mov QWORD [RBX+0], RAX
+    mov RBX, QWORD [RSP]
+    sub RSP, 40
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [RSP+32], RAX; staging right
+    mov RAX, QWORD[rbp-88]
+    mov QWORD [RSP+24], RAX; staging lo idx
+    mov RAX, [RSP+24]
+    imul RAX, 1
+    add RAX, [RSP+32]
+    mov QWORD [RSP], RAX; R.ptr
+    mov RAX, QWORD[rbp-128]
+    sub RAX, [RSP+24]; R.len = hi|len - lo
+    mov QWORD [RSP+8], RAX; R.len
+    mov RAX, QWORD [rbp-72+16]
+    sub RAX, [RSP+24]
+    mov QWORD [RSP+16], RAX; R.cap
+    mov RCX, [RSP]
+    mov RDX, [RSP+8]
+    mov RSI, [RSP+16]
+    add RSP, 40
+    mov QWORD [RBX+24], RCX
+    mov QWORD [RBX+24+8], RDX
+    mov QWORD [RBX+24+16], RSI
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-179]
+    mov QWORD [RBX+48], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-88]
+    mov QWORD [RBX+56], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-128]
+    mov QWORD [RBX+64], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-96]
+    mov QWORD [RBX+72], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-104]
+    mov QWORD [RBX+80], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-96]
+    mov QWORD [RBX+88], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp-128]
+    mov RDX, QWORD[rbp-88]
+    sub RCX, RDX
+    mov RAX, QWORD[rbp-104]
+    add RAX, RCX
+    mov QWORD [RBX+96], RAX
+    mov RBX, QWORD [RSP]
+    add RSP, 8; drop new obj
+    mov QWORD [rbp-228], RBX
+; 设置变量tok
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD[rbp-128]
+    mov QWORD[RBX+72], RAX
+; 设置变量self.pfPos
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD[rbp-128]
+    mov RDX, QWORD[rbp-88]
+    sub RAX, RDX
+    mov RDX, QWORD[rbp-104]
+    mov QWORD[RBX+80], RDX
+    add QWORD[RBX+80], RAX
+; 设置变量self.pfCol
+    sub rsp, 16; register args buffer
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+96]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RAX, QWORD[rbp-228]
+    mov QWORD [rsp+8], RAX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_RingBuffer_write
+    mov RAX, QWORD[rbp-228]
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_Lexer_handleNumber
+    func_end_selfhost_lexer_copy_Lexer_handleNumber:
+    add rsp, 280; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_Lexer_handleString progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_Lexer_handleString
+; ==============================
+; Function: selfhost_lexer_copy_Lexer_handleString
+selfhost_lexer_copy_Lexer_handleString:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 184; 分配局部变量空间(184字节, 含对齐)
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov BYTE [rbp-56], SIL; 保存参数1到栈
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48] ; copySlots base
+    mov RAX, QWORD [RCX]
+    mov QWORD [rbp-80+0], RAX
+    mov RAX, QWORD [RCX+8]
+    mov QWORD [rbp-80+8], RAX
+    mov RAX, QWORD [RCX+16]
+    mov QWORD [rbp-80+16], RAX
+; 设置变量text
+    mov RDI, QWORD [rbp-80]
+    mov RSI, QWORD [rbp-80+8]
+    mov RDX, QWORD [rbp-80+16]
+    call __string_len
+    mov QWORD[rbp-88], RAX
+; 设置变量plen
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+72]
+    mov QWORD[rbp-96], RAX
+; 设置变量startPos
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+88]
+    mov QWORD[rbp-104], RAX
+; 设置变量startLine
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+80]
+    mov QWORD[rbp-112], RAX
+; 设置变量startCol
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+72]
+    mov RCX, 1
+    mov QWORD[RBX+72], RAX
+    add QWORD[RBX+72], RCX
+; 设置变量self.pfPos
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+80]
+    mov RCX, 1
+    mov QWORD[RBX+80], RAX
+    add QWORD[RBX+80], RCX
+; 设置变量self.pfCol
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+72]
+    mov QWORD[rbp-120], RAX
+; 设置变量i
+
+
+
+
+    for_36: ; for循环开始
+    mov RAX, QWORD[rbp-120]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-88]
+; right operand
+    cmp R12, RCX
+    jge for_36_end
+    for_36_body:
+
+
+    mov RAX, QWORD[rbp-120]
+    test RAX, RAX
+    jge idx_norm_ok_2ccca793680
+    add RAX, QWORD [rbp-80+8]
+    idx_norm_ok_2ccca793680:
+    test RAX, RAX
+    js idx_oob_2ccca793770
+    cmp QWORD [rbp-80+8], RAX
+    jg idx_ok_2ccca793770
+    idx_oob_2ccca793770:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2ccca793770:
+    mov RBX, QWORD [rbp-80]
+    imul RAX, 1
+    add RBX, RAX
+    movzx RAX, BYTE [RBX]
+    mov BYTE[rbp-121], al
+; 设置变量c
+    movzx RAX, BYTE[rbp-121]
+; left operand
+    cmp RAX, 10
+    jne end_if_187
+    if_187:
+    movzx RAX, BYTE[rbp-56]
+; left operand
+    cmp RAX, 96
+    je end_if_188
+    if_188:
+    sub rsp, 32; register args buffer
+    mov QWORD [rsp+0], str_109
+    mov QWORD [rsp+0+8], 15
+    mov QWORD [rsp+0+16], 15
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_builtin_panic
+    end_if_188:
+    mov RBX, QWORD[rbp-120]
+    mov RCX, 1
+    mov QWORD[rbp-120], RBX
+    add QWORD[rbp-120], RCX
+; 设置变量i
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD[rbp-120]
+    mov QWORD[RBX+72], RAX
+; 设置变量self.pfPos
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+88]
+    mov RCX, 1
+    mov QWORD[RBX+88], RAX
+    add QWORD[RBX+88], RCX
+; 设置变量self.pfLine
+    mov RBX, QWORD[rbp+-48]
+    mov QWORD[RBX+80], 1
+; 设置变量self.pfCol
+    jmp for_36_continue
+    end_if_187:
+    movzx RAX, BYTE[rbp-121]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    movzx RCX, BYTE[rbp-56]
+; right operand
+    cmp R12, RCX
+    jne end_if_189
+    if_189:
+    mov RDI, 104
+    call std_memory_malloc
+    push RAX; save new obj
+    mov RBX, QWORD [RSP]
+    mov RAX, 0
+    mov QWORD [RBX+0], RAX
+    mov QWORD [RBX+8], RAX
+    mov QWORD [RBX+16], RAX
+    mov QWORD [RBX+24], RAX
+    mov QWORD [RBX+32], RAX
+    mov QWORD [RBX+40], RAX
+    mov QWORD [RBX+48], RAX
+    mov QWORD [RBX+56], RAX
+    mov QWORD [RBX+64], RAX
+    mov QWORD [RBX+72], RAX
+    mov QWORD [RBX+80], RAX
+    mov QWORD [RBX+88], RAX
+    mov QWORD [RBX+96], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rel __global_selfhost_lexer_copy_STRING]
+    mov QWORD [RBX+0], RAX
+    mov RBX, QWORD [RSP]
+    sub RSP, 40
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [RSP+32], RAX; staging right
+    mov RAX, QWORD[rbp-96]
+    mov QWORD [RSP+24], RAX; staging lo idx
+    mov RAX, [RSP+24]
+    imul RAX, 1
+    add RAX, [RSP+32]
+    mov QWORD [RSP], RAX; R.ptr
+    mov RAX, QWORD[rbp-120]
+    mov RCX, 1
+    add RAX, RCX
+    sub RAX, [RSP+24]; R.len = hi|len - lo
+    mov QWORD [RSP+8], RAX; R.len
+    mov RAX, QWORD [rbp-80+16]
+    sub RAX, [RSP+24]
+    mov QWORD [RSP+16], RAX; R.cap
+    mov RCX, [RSP]
+    mov RDX, [RSP+8]
+    mov RSI, [RSP+16]
+    add RSP, 40
+    mov QWORD [RBX+24], RCX
+    mov QWORD [RBX+24+8], RDX
+    mov QWORD [RBX+24+16], RSI
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-96]
+    mov QWORD [RBX+56], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-120]
+    mov RCX, 1
+    add RAX, RCX
+    mov QWORD [RBX+64], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-104]
+    mov QWORD [RBX+72], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-112]
+    mov QWORD [RBX+80], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+88]
+    mov QWORD [RBX+88], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+80]
+    mov RCX, 1
+    add RAX, RCX
+    mov QWORD [RBX+96], RAX
+    mov RBX, QWORD [RSP]
+    add RSP, 8; drop new obj
+    mov QWORD [rbp-129], RBX
+; 设置变量tok
+    mov RAX, QWORD[rbp-120]
+    mov RBX, 1
+    mov QWORD[rbp-120], RAX
+    add QWORD[rbp-120], RBX
+; 设置变量i
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD[rbp-120]
+    mov QWORD[RBX+72], RAX
+; 设置变量self.pfPos
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+80]
+    mov RCX, 1
+    mov QWORD[RBX+80], RAX
+    add QWORD[RBX+80], RCX
+; 设置变量self.pfCol
+    sub rsp, 16; register args buffer
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+96]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RAX, QWORD[rbp-129]
+    mov QWORD [rsp+8], RAX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_RingBuffer_write
+    mov RAX, QWORD[rbp-129]
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_Lexer_handleString
+    end_if_189:
+    mov RAX, QWORD[rbp-120]
+    mov RCX, 1
+    mov QWORD[rbp-120], RAX
+    add QWORD[rbp-120], RCX
+; 设置变量i
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD[rbp-120]
+    mov QWORD[RBX+72], RAX
+; 设置变量self.pfPos
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+80]
+    mov RCX, 1
+    mov QWORD[RBX+80], RAX
+    add QWORD[RBX+80], RCX
+; 设置变量self.pfCol
+    for_36_continue:
+
+
+    jmp for_36; for循环
+    for_36_end: ; for循环结束
+    sub rsp, 32; register args buffer
+    mov QWORD [rsp+0], str_109
+    mov QWORD [rsp+0+8], 15
+    mov QWORD [rsp+0+16], 15
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_builtin_panic
+    func_end_selfhost_lexer_copy_Lexer_handleString:
+    add rsp, 184; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_Lexer_handleDelimiter progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_Lexer_handleDelimiter
+; ==============================
+; Function: selfhost_lexer_copy_Lexer_handleDelimiter
+selfhost_lexer_copy_Lexer_handleDelimiter:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 168; 分配局部变量空间(168字节, 含对齐)
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48] ; copySlots base
+    mov RAX, QWORD [RCX]
+    mov QWORD [rbp-72+0], RAX
+    mov RAX, QWORD [RCX+8]
+    mov QWORD [rbp-72+8], RAX
+    mov RAX, QWORD [RCX+16]
+    mov QWORD [rbp-72+16], RAX
+; 设置变量text
+    mov RDI, QWORD [rbp-72]
+    mov RSI, QWORD [rbp-72+8]
+    mov RDX, QWORD [rbp-72+16]
+    call __string_len
+    mov QWORD[rbp-80], RAX
+; 设置变量plen
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+72]
+    mov RBX, 1
+    mov QWORD[rbp-88], RAX
+    add QWORD[rbp-88], RBX
+; 设置变量j
+
+
+
+
+    for_37: ; for循环开始
+    mov RAX, QWORD[rbp-88]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-80]
+; right operand
+    cmp R12, RCX
+    jg for_37_end
+    for_and_mid_5:
+    sub rsp, 32; register args buffer
+    sub RSP, 40
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [RSP+32], RAX; staging right
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+72]
+    mov QWORD [RSP+24], RAX; staging lo idx
+    mov RAX, [RSP+24]
+    imul RAX, 1
+    add RAX, [RSP+32]
+    mov QWORD [RSP], RAX; R.ptr
+    mov RAX, QWORD[rbp-88]
+    sub RAX, [RSP+24]; R.len = hi|len - lo
+    mov QWORD [RSP+8], RAX; R.len
+    mov RAX, QWORD [rbp-72+16]
+    sub RAX, [RSP+24]
+    mov QWORD [RSP+16], RAX; R.cap
+    mov RBX, [RSP]
+    mov RCX, [RSP+8]
+    mov RDX, [RSP+16]
+    add RSP, 40
+    mov QWORD [rsp+0], RBX
+    mov QWORD [rsp+0+8], RCX
+    mov QWORD [rsp+0+16], RDX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_isDelimiter
+; condition
+    test RAX, RAX
+    jz for_37_end
+    for_37_body:
+
+
+    mov RAX, QWORD[rbp-88]
+    mov RBX, 1
+    mov QWORD[rbp-88], RAX
+    add QWORD[rbp-88], RBX
+; 设置变量j
+    for_37_continue:
+
+
+    jmp for_37; for循环
+    for_37_end: ; for循环结束
+    mov RAX, QWORD[rbp-88]
+    mov RBX, 1
+    mov QWORD[rbp-88], RAX
+    sub QWORD[rbp-88], RBX
+; 设置变量j
+    mov RAX, QWORD[rbp-88]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD [RBX+72]
+; right operand
+    cmp R12, RCX
+    jg end_if_190
+    if_190:
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+72]
+    mov RBX, 1
+    mov QWORD[rbp-88], RAX
+    add QWORD[rbp-88], RBX
+; 设置变量j
+    end_if_190:
+    sub RSP, 40
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [RSP+32], RAX; staging right
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+72]
+    mov QWORD [RSP+24], RAX; staging lo idx
+    mov RAX, [RSP+24]
+    imul RAX, 1
+    add RAX, [RSP+32]
+    mov QWORD [RSP], RAX; R.ptr
+    mov RAX, QWORD[rbp-88]
+    sub RAX, [RSP+24]; R.len = hi|len - lo
+    mov QWORD [RSP+8], RAX; R.len
+    mov RAX, QWORD [rbp-72+16]
+    sub RAX, [RSP+24]
+    mov QWORD [RSP+16], RAX; R.cap
+    mov RBX, [RSP]
+    mov RCX, [RSP+8]
+    mov RDX, [RSP+16]
+    add RSP, 40
+    mov QWORD [rbp-112], RBX
+    mov QWORD [rbp-112+8], RCX
+    mov QWORD [rbp-112+16], RDX
+; 设置变量tokText
+    sub rsp, 56; switch target spill
+    mov RAX, QWORD [rbp-112]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-112+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-112+16]
+    mov QWORD [rsp+0+16], RAX
+; switch target
+    mov QWORD [rsp+32], str_81
+    mov QWORD [rsp+32+8], 2
+    mov QWORD [rsp+32+16], 2
+; switch case value
+    mov RDI, QWORD [rsp+0]
+    mov RSI, QWORD [rsp+8]
+    mov RDX, QWORD [rsp+16]
+    mov RCX, QWORD [rsp+32]
+    mov R8, QWORD [rsp+40]
+    mov R9, QWORD [rsp+48]
+    call std_strings_eq
+    cmp RAX, 0
+    jne case_switch_2_0
+    mov QWORD [rsp+32], str_80
+    mov QWORD [rsp+32+8], 2
+    mov QWORD [rsp+32+16], 2
+; switch case value
+    mov RDI, QWORD [rsp+0]
+    mov RSI, QWORD [rsp+8]
+    mov RDX, QWORD [rsp+16]
+    mov RCX, QWORD [rsp+32]
+    mov R8, QWORD [rsp+40]
+    mov R9, QWORD [rsp+48]
+    call std_strings_eq
+    cmp RAX, 0
+    jne case_switch_2_0
+    mov QWORD [rsp+32], str_60
+    mov QWORD [rsp+32+8], 1
+    mov QWORD [rsp+32+16], 1
+; switch case value
+    mov RDI, QWORD [rsp+0]
+    mov RSI, QWORD [rsp+8]
+    mov RDX, QWORD [rsp+16]
+    mov RCX, QWORD [rsp+32]
+    mov R8, QWORD [rsp+40]
+    mov R9, QWORD [rsp+48]
+    call std_strings_eq
+    cmp RAX, 0
+    jne case_switch_2_1
+    mov QWORD [rsp+32], str_66
+    mov QWORD [rsp+32+8], 1
+    mov QWORD [rsp+32+16], 1
+; switch case value
+    mov RDI, QWORD [rsp+0]
+    mov RSI, QWORD [rsp+8]
+    mov RDX, QWORD [rsp+16]
+    mov RCX, QWORD [rsp+32]
+    mov R8, QWORD [rsp+40]
+    mov R9, QWORD [rsp+48]
+    call std_strings_eq
+    cmp RAX, 0
+    jne case_switch_2_1
+    mov QWORD [rsp+32], str_100
+    mov QWORD [rsp+32+8], 1
+    mov QWORD [rsp+32+16], 1
+; switch case value
+    mov RDI, QWORD [rsp+0]
+    mov RSI, QWORD [rsp+8]
+    mov RDX, QWORD [rsp+16]
+    mov RCX, QWORD [rsp+32]
+    mov R8, QWORD [rsp+40]
+    mov R9, QWORD [rsp+48]
+    call std_strings_eq
+    cmp RAX, 0
+    jne case_switch_2_1
+    jmp case_switch_2_2
+    add rsp, 56
+    case_switch_2_0:
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD[rbp-48]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RAX, QWORD [rbp-112]
+    mov QWORD [rsp+8+0], RAX
+    mov RAX, QWORD [rbp-112+8]
+    mov QWORD [rsp+8+8], RAX
+    mov RAX, QWORD [rbp-112+16]
+    mov QWORD [rsp+8+16], RAX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    mov RDX, QWORD [rsp+16]; 装载参数1
+    mov RCX, QWORD [rsp+24]; 装载参数1
+    add rsp, 32; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_Lexer_handleComment
+    sub rsp, 16; register args buffer
+    mov RBX, QWORD[rbp-48]
+    mov QWORD [rsp+0], RBX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_Lexer_prefetch
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_Lexer_handleDelimiter
+    jmp switch_end_switch_2
+    case_switch_2_1:
+    sub rsp, 16; register args buffer
+    mov RBX, QWORD[rbp-48]
+    mov QWORD [rsp+0], RBX
+; 参数0
+    mov RBX, QWORD [rbp-112]
+    movzx RAX, BYTE [RBX]
+    mov QWORD [rsp+8], RAX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_Lexer_handleString
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_Lexer_handleDelimiter
+    jmp switch_end_switch_2
+    case_switch_2_2:
+    mov RDI, 104
+    call std_memory_malloc
+    push RAX; save new obj
+    mov RBX, QWORD [RSP]
+    mov RAX, 0
+    mov QWORD [RBX+0], RAX
+    mov QWORD [RBX+8], RAX
+    mov QWORD [RBX+16], RAX
+    mov QWORD [RBX+24], RAX
+    mov QWORD [RBX+32], RAX
+    mov QWORD [RBX+40], RAX
+    mov QWORD [RBX+48], RAX
+    mov QWORD [RBX+56], RAX
+    mov QWORD [RBX+64], RAX
+    mov QWORD [RBX+72], RAX
+    mov QWORD [RBX+80], RAX
+    mov QWORD [RBX+88], RAX
+    mov QWORD [RBX+96], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rel __global_selfhost_lexer_copy_DELIMITER]
+    mov QWORD [RBX+0], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD [rbp-112]
+    mov QWORD [RBX+24+0], RAX
+    mov RAX, QWORD [rbp-112+8]
+    mov QWORD [RBX+24+8], RAX
+    mov RAX, QWORD [rbp-112+16]
+    mov QWORD [RBX+24+16], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+72]
+    mov QWORD [RBX+56], RAX
+    mov RBX, QWORD [RSP]
+    mov RAX, QWORD[rbp-88]
+    mov QWORD [RBX+64], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+88]
+    mov QWORD [RBX+72], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+80]
+    mov QWORD [RBX+80], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+88]
+    mov QWORD [RBX+88], RAX
+    mov RBX, QWORD [RSP]
+    mov RCX, QWORD[rbp-88]
+    mov RSI, QWORD[rbp+-48]
+    mov RDX, QWORD [RSI+72]
+    sub RCX, RDX
+    mov RDX, QWORD[rbp+-48]
+    mov RAX, QWORD [RDX+80]
+    add RAX, RCX
+    mov QWORD [RBX+96], RAX
+    mov RBX, QWORD [RSP]
+    add RSP, 8; drop new obj
+    mov QWORD [rbp-120], RBX
+; 设置变量tok
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD[rbp-88]
+    mov RDX, QWORD[rbp+-48]
+    mov RCX, QWORD [RDX+72]
+    sub RAX, RCX
+    mov RDX, QWORD[rbp+-48]
+    mov RCX, QWORD [RDX+80]
+    mov QWORD[RBX+80], RCX
+    add QWORD[RBX+80], RAX
+; 设置变量self.pfCol
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD[rbp-88]
+    mov RDX, QWORD[rbp+-48]
+    mov RCX, QWORD [RDX+72]
+    sub RAX, RCX
+    mov RDX, QWORD[rbp+-48]
+    mov RCX, QWORD [RDX+80]
+    mov QWORD[RBX+80], RCX
+    add QWORD[RBX+80], RAX
+; 设置变量self.pfCol
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD[rbp-88]
+    mov QWORD[RBX+72], RAX
+; 设置变量self.pfPos
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD[rbp-88]
+    mov QWORD[RBX+72], RAX
+; 设置变量self.pfPos
+    sub rsp, 16; register args buffer
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+96]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RAX, QWORD[rbp-120]
+    mov QWORD [rsp+8], RAX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_RingBuffer_write
+    mov RAX, QWORD[rbp-120]
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_Lexer_handleDelimiter
+    jmp switch_end_switch_2
+    switch_end_switch_2:
+    func_end_selfhost_lexer_copy_Lexer_handleDelimiter:
+    add rsp, 168; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_Lexer_findDelimiter progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_Lexer_findDelimiter
+; ==============================
+; Function: selfhost_lexer_copy_Lexer_findDelimiter
+selfhost_lexer_copy_Lexer_findDelimiter:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 136; 分配局部变量空间(136字节, 含对齐)
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48] ; copySlots base
+    mov RAX, QWORD [RCX]
+    mov QWORD [rbp-72+0], RAX
+    mov RAX, QWORD [RCX+8]
+    mov QWORD [rbp-72+8], RAX
+    mov RAX, QWORD [RCX+16]
+    mov QWORD [rbp-72+16], RAX
+; 设置变量text
+    mov RDI, QWORD [rbp-72]
+    mov RSI, QWORD [rbp-72+8]
+    mov RDX, QWORD [rbp-72+16]
+    call __string_len
+    mov QWORD[rbp-80], RAX
+; 设置变量plen
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+72]
+    mov QWORD[rbp-88], RAX
+; 设置变量i
+
+
+
+
+    for_38: ; for循环开始
+    mov RAX, QWORD[rbp-88]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-80]
+; right operand
+    cmp R12, RCX
+    jge for_38_end
+    for_38_body:
+
+
+    sub rsp, 32; register args buffer
+    sub RSP, 40
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [RSP+32], RAX; staging right
+    mov RAX, QWORD[rbp-88]
+    mov QWORD [RSP+24], RAX; staging lo idx
+    mov RAX, [RSP+24]
+    imul RAX, 1
+    add RAX, [RSP+32]
+    mov QWORD [RSP], RAX; R.ptr
+    mov RAX, QWORD[rbp-88]
+    mov RBX, 1
+    add RAX, RBX
+    sub RAX, [RSP+24]; R.len = hi|len - lo
+    mov QWORD [RSP+8], RAX; R.len
+    mov RAX, QWORD [rbp-72+16]
+    sub RAX, [RSP+24]
+    mov QWORD [RSP+16], RAX; R.cap
+    mov RBX, [RSP]
+    mov RCX, [RSP+8]
+    mov RDX, [RSP+16]
+    add RSP, 40
+    mov QWORD [rsp+0], RBX
+    mov QWORD [rsp+0+8], RCX
+    mov QWORD [rsp+0+16], RDX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_isDelimiter
+; condition
+    test RAX, RAX
+    jz end_if_191
+    if_191:
+    mov RAX, QWORD[rbp-88]
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_Lexer_findDelimiter
+    end_if_191:
+    mov RAX, QWORD[rbp-88]
+    mov RBX, 1
+    mov QWORD[rbp-88], RAX
+    add QWORD[rbp-88], RBX
+; 设置变量i
+    for_38_continue:
+
+
+    jmp for_38; for循环
+    for_38_end: ; for循环结束
+    mov RAX, QWORD[rbp-80]
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_Lexer_findDelimiter
+    func_end_selfhost_lexer_copy_Lexer_findDelimiter:
+    add rsp, 136; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_Lexer_handleComment progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_Lexer_handleComment
+; ==============================
+; Function: selfhost_lexer_copy_Lexer_handleComment
+selfhost_lexer_copy_Lexer_handleComment:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 152; 分配局部变量空间(152字节, 含对齐)
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov QWORD [rbp-72], RSI; 保存参数1槽0到栈
+    mov QWORD [rbp-64], RDX; 保存参数1槽1到栈
+    mov QWORD [rbp-56], RCX; 保存参数1槽2到栈
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48] ; copySlots base
+    mov RAX, QWORD [RCX]
+    mov QWORD [rbp-96+0], RAX
+    mov RAX, QWORD [RCX+8]
+    mov QWORD [rbp-96+8], RAX
+    mov RAX, QWORD [RCX+16]
+    mov QWORD [rbp-96+16], RAX
+; 设置变量text
+    mov RDI, QWORD [rbp-96]
+    mov RSI, QWORD [rbp-96+8]
+    mov RDX, QWORD [rbp-96+16]
+    call __string_len
+    mov QWORD[rbp-104], RAX
+; 设置变量plen
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+72]
+    mov QWORD[rbp-112], RAX
+; 设置变量i
+
+
+
+
+    for_39: ; for循环开始
+    mov RAX, QWORD[rbp-112]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-104]
+; right operand
+    cmp R12, RCX
+    jge for_39_end
+    for_39_body:
+
+
+    sub rsp, 48; register args buffer
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-72+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-72+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov QWORD [rsp+24], str_81
+    mov QWORD [rsp+24+8], 2
+    mov QWORD [rsp+24+16], 2
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    mov RCX, QWORD [rsp+24]; 装载参数1
+    mov R8, QWORD [rsp+32]; 装载参数1
+    mov R9, QWORD [rsp+40]; 装载参数1
+    add rsp, 48; 释放寄存器参数 buffer
+    call std_strings_eq
+; condition
+    test RAX, RAX
+    jz else_if_192
+    if_192:
+    mov RAX, QWORD[rbp-112]
+    test RAX, RAX
+    jge idx_norm_ok_2ccca81a1e0
+    add RAX, QWORD [rbp-96+8]
+    idx_norm_ok_2ccca81a1e0:
+    test RAX, RAX
+    js idx_oob_2ccca81a2d0
+    cmp QWORD [rbp-96+8], RAX
+    jg idx_ok_2ccca81a2d0
+    idx_oob_2ccca81a2d0:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2ccca81a2d0:
+    mov RBX, QWORD [rbp-96]
+    imul RAX, 1
+    add RBX, RAX
+    movzx RAX, BYTE [RBX]
+; left operand
+    cmp RAX, 10
+    jne end_if_193
+    if_193:
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD[rbp-112]
+    mov QWORD[RBX+72], RAX
+; 设置变量self.pfPos
+    jmp func_end_selfhost_lexer_copy_Lexer_handleComment
+    end_if_193:
+    mov RAX, QWORD[rbp-112]
+    mov RBX, 1
+    mov QWORD[rbp-112], RAX
+    add QWORD[rbp-112], RBX
+; 设置变量i
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD[rbp-112]
+    mov QWORD[RBX+72], RAX
+; 设置变量self.pfPos
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+80]
+    mov RCX, 1
+    mov QWORD[RBX+80], RAX
+    add QWORD[RBX+80], RCX
+; 设置变量self.pfCol
+    jmp end_if_192
+    else_if_192:
+    mov RAX, QWORD[rbp-112]
+    test RAX, RAX
+    jge idx_norm_ok_2ccca81b1d0
+    add RAX, QWORD [rbp-96+8]
+    idx_norm_ok_2ccca81b1d0:
+    test RAX, RAX
+    js idx_oob_2ccca81b2c0
+    cmp QWORD [rbp-96+8], RAX
+    jg idx_ok_2ccca81b2c0
+    idx_oob_2ccca81b2c0:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2ccca81b2c0:
+    mov RBX, QWORD [rbp-96]
+    imul RAX, 1
+    add RBX, RAX
+    movzx RAX, BYTE [RBX]
+; left operand
+    cmp RAX, 10
+    jne else_if_194
+    if_194:
+    mov RBX, QWORD[rbp-112]
+    mov RCX, 1
+    mov QWORD[rbp-112], RBX
+    add QWORD[rbp-112], RCX
+; 设置变量i
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD[rbp-112]
+    mov QWORD[RBX+72], RAX
+; 设置变量self.pfPos
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp+-48]
+    mov RAX, QWORD [RCX+88]
+    mov RCX, 1
+    mov QWORD[RBX+88], RAX
+    add QWORD[RBX+88], RCX
+; 设置变量self.pfLine
+    mov RBX, QWORD[rbp+-48]
+    mov QWORD[RBX+80], 1
+; 设置变量self.pfCol
+    jmp end_if_194
+    else_if_194:
+    mov RAX, QWORD[rbp-112]
+    mov RCX, 1
+    add RAX, RCX
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-104]
+; right operand
+    cmp R12, RCX
+    jge else_if_195
+    and_mid_22:
+    mov RBX, QWORD[rbp-112]
+    test RBX, RBX
+    jge idx_norm_ok_2ccca81e870
+    add RBX, QWORD [rbp-96+8]
+    idx_norm_ok_2ccca81e870:
+    test RBX, RBX
+    js idx_oob_2ccca81e960
+    cmp QWORD [rbp-96+8], RBX
+    jg idx_ok_2ccca81e960
+    idx_oob_2ccca81e960:
+    push RBX
+    call _panic_index_oob
+    idx_ok_2ccca81e960:
+    mov RCX, QWORD [rbp-96]
+    imul RBX, 1
+    add RCX, RBX
+    movzx RAX, BYTE [RCX]
+; left operand
+    cmp RAX, 42
+    jne else_if_195
+    and_mid_21:
+    mov RBX, QWORD[rbp-112]
+    mov RCX, 1
+    add RBX, RCX
+    test RBX, RBX
+    jge idx_norm_ok_2ccca81eff0
+    add RBX, QWORD [rbp-96+8]
+    idx_norm_ok_2ccca81eff0:
+    test RBX, RBX
+    js idx_oob_2ccca81f1d0
+    cmp QWORD [rbp-96+8], RBX
+    jg idx_ok_2ccca81f1d0
+    idx_oob_2ccca81f1d0:
+    push RBX
+    call _panic_index_oob
+    idx_ok_2ccca81f1d0:
+    mov RCX, QWORD [rbp-96]
+    imul RBX, 1
+    add RCX, RBX
+    movzx RAX, BYTE [RCX]
+; left operand
+    cmp RAX, 47
+    jne else_if_195
+    if_195:
+    mov RCX, QWORD[rbp-112]
+    mov RBX, 2
+    mov QWORD[rbp-112], RCX
+    add QWORD[rbp-112], RBX
+; 设置变量i
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp-112]
+    mov QWORD[RBX+72], RCX
+; 设置变量self.pfPos
+    mov RBX, QWORD[rbp+-48]
+    mov RDX, QWORD[rbp+-48]
+    mov RCX, QWORD [RDX+80]
+    mov RDX, 2
+    mov QWORD[RBX+80], RCX
+    add QWORD[RBX+80], RDX
+; 设置变量self.pfCol
+    jmp func_end_selfhost_lexer_copy_Lexer_handleComment
+    jmp end_if_195
+    else_if_195:
+    mov RCX, QWORD[rbp-112]
+    mov RDX, 1
+    mov QWORD[rbp-112], RCX
+    add QWORD[rbp-112], RDX
+; 设置变量i
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp-112]
+    mov QWORD[RBX+72], RCX
+; 设置变量self.pfPos
+    mov RBX, QWORD[rbp+-48]
+    mov RDX, QWORD[rbp+-48]
+    mov RCX, QWORD [RDX+80]
+    mov RDX, 1
+    mov QWORD[RBX+80], RCX
+    add QWORD[RBX+80], RDX
+; 设置变量self.pfCol
+    end_if_195:
+    end_if_194:
+    end_if_192:
+    for_39_continue:
+
+
+    jmp for_39; for循环
+    for_39_end: ; for循环结束
+    sub rsp, 48; register args buffer
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-72+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-72+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov QWORD [rsp+24], str_81
+    mov QWORD [rsp+24+8], 2
+    mov QWORD [rsp+24+16], 2
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    mov RCX, QWORD [rsp+24]; 装载参数1
+    mov R8, QWORD [rsp+32]; 装载参数1
+    mov R9, QWORD [rsp+40]; 装载参数1
+    add rsp, 48; 释放寄存器参数 buffer
+    call std_strings_eq
+; condition
+    test RAX, RAX
+    jz end_if_196
+    if_196:
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD[rbp-104]
+    mov QWORD[RBX+72], RCX
+; 设置变量self.pfPos
+    jmp func_end_selfhost_lexer_copy_Lexer_handleComment
+    end_if_196:
+    sub rsp, 32; register args buffer
+    mov QWORD [rsp+0], str_110
+    mov QWORD [rsp+0+8], 16
+    mov QWORD [rsp+0+16], 16
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_builtin_panic
+    func_end_selfhost_lexer_copy_Lexer_handleComment:
+    add rsp, 152; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_Lexer_next progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_Lexer_next
+; ==============================
+; Function: selfhost_lexer_copy_Lexer_next
+selfhost_lexer_copy_Lexer_next:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    sub rsp, 16; register args buffer
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+96]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_RingBuffer_isEmpty
+; condition
+    test RAX, RAX
+    jz end_if_197
+    if_197:
+    sub rsp, 16; register args buffer
+    mov RAX, QWORD[rbp-48]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_Lexer_prefetch
+    end_if_197:
+    sub rsp, 16; register args buffer
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+96]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call selfhost_lexer_copy_RingBuffer_read
+    mov QWORD[rbp-56], RAX
+; 设置变量tok
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD [RBP-56]
+    test RCX, RCX
+    je _panic_nil_deref
+    mov RAX, QWORD [RCX+64]
+    mov QWORD[RBX+24], RAX
+; 设置变量self.Pos
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD [RBP-56]
+    test RCX, RCX
+    je _panic_nil_deref
+    mov RAX, QWORD [RCX+88]
+    mov QWORD[RBX+32], RAX
+; 设置变量self.Line
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD [RBP-56]
+    test RCX, RCX
+    je _panic_nil_deref
+    mov RAX, QWORD [RCX+96]
+    mov QWORD[RBX+40], RAX
+; 设置变量self.Col
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD [RBP-56]
+    test RCX, RCX
+    je _panic_nil_deref
+    mov RAX, QWORD [RCX+64]
+    mov QWORD[RBX+72], RAX
+; 设置变量self.pfPos
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD [RBP-56]
+    test RCX, RCX
+    je _panic_nil_deref
+    mov RAX, QWORD [RCX+88]
+    mov QWORD[RBX+88], RAX
+; 设置变量self.pfLine
+    mov RBX, QWORD[rbp+-48]
+    mov RCX, QWORD [RBP-56]
+    test RCX, RCX
+    je _panic_nil_deref
+    mov RAX, QWORD [RCX+96]
+    mov QWORD[RBX+80], RAX
+; 设置变量self.pfCol
+    mov RAX, QWORD[rbp-56]
+; return值存入RAX
+    jmp func_end_selfhost_lexer_copy_Lexer_next
+    func_end_selfhost_lexer_copy_Lexer_next:
+    add rsp, 104; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_TokenType_string progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_TokenType_string
+; ==============================
+; Function: selfhost_lexer_copy_TokenType_string
+selfhost_lexer_copy_TokenType_string:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 88; 分配局部变量空间(88字节, 含对齐)
+    mov QWORD [rbp-56], R10; 保存返回槽地址
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov RAX, QWORD[rbp-48]
+; switch target
+    mov RCX, QWORD[rel __global_selfhost_lexer_copy_NONE]
+; case value
+    mov R12, RAX; 保存switch目标到callee-save
+    cmp RAX, RCX
+    mov RAX, R12; 恢复switch目标
+    je case_switch_3_0
+    mov RCX, QWORD[rel __global_selfhost_lexer_copy_STRING]
+; case value
+    mov R12, RAX; 保存switch目标到callee-save
+    cmp RAX, RCX
+    mov RAX, R12; 恢复switch目标
+    je case_switch_3_1
+    mov RCX, QWORD[rel __global_selfhost_lexer_copy_KEYWORD]
+; case value
+    mov R12, RAX; 保存switch目标到callee-save
+    cmp RAX, RCX
+    mov RAX, R12; 恢复switch目标
+    je case_switch_3_2
+    mov RCX, QWORD[rel __global_selfhost_lexer_copy_DELIMITER]
+; case value
+    mov R12, RAX; 保存switch目标到callee-save
+    cmp RAX, RCX
+    mov RAX, R12; 恢复switch目标
+    je case_switch_3_3
+    mov RCX, QWORD[rel __global_selfhost_lexer_copy_NUMBER]
+; case value
+    mov R12, RAX; 保存switch目标到callee-save
+    cmp RAX, RCX
+    mov RAX, R12; 恢复switch目标
+    je case_switch_3_4
+    mov RCX, QWORD[rel __global_selfhost_lexer_copy_NAME]
+; case value
+    mov R12, RAX; 保存switch目标到callee-save
+    cmp RAX, RCX
+    mov RAX, R12; 恢复switch目标
+    je case_switch_3_5
+    jmp case_switch_3_6
+    case_switch_3_0:
+    mov QWORD QWORD[rbp-80], str_111
+    mov QWORD [rbp-80+8], 4
+    mov QWORD [rbp-80+16], 4
+; return值存入返回槽
+    mov R10, QWORD [rbp-56]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_lexer_copy_TokenType_string
+    jmp switch_end_switch_3
+    case_switch_3_1:
+    mov QWORD QWORD[rbp-80], str_112
+    mov QWORD [rbp-80+8], 6
+    mov QWORD [rbp-80+16], 6
+; return值存入返回槽
+    mov R10, QWORD [rbp-56]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_lexer_copy_TokenType_string
+    jmp switch_end_switch_3
+    case_switch_3_2:
+    mov QWORD QWORD[rbp-80], str_113
+    mov QWORD [rbp-80+8], 7
+    mov QWORD [rbp-80+16], 7
+; return值存入返回槽
+    mov R10, QWORD [rbp-56]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_lexer_copy_TokenType_string
+    jmp switch_end_switch_3
+    case_switch_3_3:
+    mov QWORD QWORD[rbp-80], str_114
+    mov QWORD [rbp-80+8], 9
+    mov QWORD [rbp-80+16], 9
+; return值存入返回槽
+    mov R10, QWORD [rbp-56]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_lexer_copy_TokenType_string
+    jmp switch_end_switch_3
+    case_switch_3_4:
+    mov QWORD QWORD[rbp-80], str_115
+    mov QWORD [rbp-80+8], 6
+    mov QWORD [rbp-80+16], 6
+; return值存入返回槽
+    mov R10, QWORD [rbp-56]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_lexer_copy_TokenType_string
+    jmp switch_end_switch_3
+    case_switch_3_5:
+    mov QWORD QWORD[rbp-80], str_116
+    mov QWORD [rbp-80+8], 4
+    mov QWORD [rbp-80+16], 4
+; return值存入返回槽
+    mov R10, QWORD [rbp-56]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_lexer_copy_TokenType_string
+    jmp switch_end_switch_3
+    case_switch_3_6:
+    mov QWORD QWORD[rbp-80], str_111
+    mov QWORD [rbp-80+8], 4
+    mov QWORD [rbp-80+16], 4
+; return值存入返回槽
+    mov R10, QWORD [rbp-56]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-72]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_lexer_copy_TokenType_string
+    jmp switch_end_switch_3
+    switch_end_switch_3:
+    func_end_selfhost_lexer_copy_TokenType_string:
+    add rsp, 88; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_Token_string progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_Token_string
+; ==============================
+; Function: selfhost_lexer_copy_Token_string
+selfhost_lexer_copy_Token_string:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 120; 分配局部变量空间(120字节, 含对齐)
+    mov QWORD [rbp-88], R10; 保存返回槽地址
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX]
+    mov QWORD[rbp-56], RAX
+; 设置变量tt
+    push str_20
+    push 1
+    sub rsp, 16; register args buffer
+    mov RDX, QWORD[rbp-56]
+    mov QWORD [rsp+0], RDX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    lea R10, [rbp-112]; 大值返回槽地址
+    call selfhost_lexer_copy_TokenType_string
+    push QWORD [RBP-112]
+    push QWORD [RBP-112+8]
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [RBP-112], RAX
+    mov QWORD [RBP-112+8], R9
+    mov QWORD [RBP-112+16], R12
+    push QWORD [RBP-112]
+    push QWORD [RBP-112+8]
+    push str_21
+    push 1
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [RBP-112], RAX
+    mov QWORD [RBP-112+8], R9
+    mov QWORD [RBP-112+16], R12
+    push QWORD [RBP-112]
+    push QWORD [RBP-112+8]
+    sub rsp, 32; register args buffer
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+24]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [RBX+24+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [RBX+24+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    lea R10, [rbp-112]; 大值返回槽地址
+    call selfhost_lexer_copy_renderVisible
+    push QWORD [RBP-112]
+    push QWORD [RBP-112+8]
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [rbp-80], RAX
+    mov QWORD [rbp-80+8], R9
+    mov QWORD [rbp-80+16], R12
+; 设置变量sb
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [rbp-112+0], RAX
+    mov RAX, QWORD [rbp-80+8]
+    mov QWORD [rbp-112+8], RAX
+    mov RAX, QWORD [rbp-80+16]
+    mov QWORD [rbp-112+16], RAX
+; return值存入返回槽
+    mov R10, QWORD [rbp-88]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-112]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-104]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-96]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_lexer_copy_Token_string
+    func_end_selfhost_lexer_copy_Token_string:
+    add rsp, 120; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.selfhost_lexer_copy_renderVisible progbits alloc exec nowrite align=16
+global selfhost_lexer_copy_renderVisible
+; ==============================
+; Function: selfhost_lexer_copy_renderVisible
+selfhost_lexer_copy_renderVisible:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 184; 分配局部变量空间(184字节, 含对齐)
+    mov QWORD [rbp-152], R10; 保存返回槽地址
+    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
+    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
+    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-64+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-64+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_strings_len
+    mov QWORD[rbp-72], RAX
+; 设置变量n
+    mov RAX, QWORD[rbp-72]
+; left operand
+    cmp RAX, 0
+    jne end_if_198
+    if_198:
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [rbp-176+0], RAX
+    mov RAX, QWORD [rbp-64+8]
+    mov QWORD [rbp-176+8], RAX
+    mov RAX, QWORD [rbp-64+16]
+    mov QWORD [rbp-176+16], RAX
+; return值存入返回槽
+    mov R10, QWORD [rbp-152]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-176]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-168]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-160]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_lexer_copy_renderVisible
+    end_if_198:
+    mov QWORD[rbp-80], 0
+; 设置变量replacements
+    mov QWORD[rbp-88], 0
+; 设置变量i
+
+
+
+
+    for_40: ; for循环开始
+    mov RAX, QWORD[rbp-88]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-72]
+; right operand
+    cmp R12, RCX
+    jge for_40_end
+    for_40_body:
+
+
+    mov RAX, QWORD[rbp-88]
+    test RAX, RAX
+    jge idx_norm_ok_2ccca96c1e0
+    add RAX, QWORD [rbp-64+8]
+    idx_norm_ok_2ccca96c1e0:
+    test RAX, RAX
+    js idx_oob_2ccca96c2d0
+    cmp QWORD [rbp-64+8], RAX
+    jg idx_ok_2ccca96c2d0
+    idx_oob_2ccca96c2d0:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2ccca96c2d0:
+    mov RBX, QWORD [rbp-64]
+    imul RAX, 1
+    add RBX, RAX
+    movzx RAX, BYTE [RBX]
+    movzx RAX, al; zero-extend u8
+    movzx RAX, al; zero-extend u8
+    movzx RAX, al; zero-extend u8
+    mov QWORD[rbp-96], RAX
+; 设置变量bi
+    mov RAX, QWORD[rbp-96]
+; left operand
+    cmp RAX, 10
+    je if_199
+    mov RAX, QWORD[rbp-96]
+; left operand
+    cmp RAX, 13
+    je if_199
+    mov RAX, QWORD[rbp-96]
+; left operand
+    cmp RAX, 9
+    je if_199
+    jne end_if_199
+    if_199:
+    mov RAX, QWORD[rbp-80]
+    mov RBX, 1
+    mov QWORD[rbp-80], RAX
+    add QWORD[rbp-80], RBX
+; 设置变量replacements
+    end_if_199:
+    mov RAX, QWORD[rbp-88]
+    mov RBX, 1
+    mov QWORD[rbp-88], RAX
+    add QWORD[rbp-88], RBX
+; 设置变量i
+    for_40_continue:
+
+
+    jmp for_40; for循环
+    for_40_end: ; for循环结束
+    mov RAX, QWORD[rbp-72]
+    mov RBX, QWORD[rbp-80]
+    mov QWORD[rbp-104], RAX
+    add QWORD[rbp-104], RBX
+; 设置变量outLen
+    mov RAX, QWORD[rbp-104]
+    mov R12, RAX
+    add RAX, 7
+    and RAX, ~7
+    mov RDI, RAX
+    call std_memory_malloc
+    mov RBX, RAX; string buffer
+    xor RAX, RAX
+    mov RCX, R12
+    mov RDI, RBX
+    rep stosb
+    mov QWORD [rbp-128], RBX
+    mov QWORD [rbp-128+8], R12
+    mov QWORD [rbp-128+16], R12
+; 设置变量buf
+    mov QWORD[rbp-136], 0
+; 设置变量w
+    mov QWORD[rbp-88], 0
+; 设置变量i
+
+
+
+
+    for_41: ; for循环开始
+    mov RAX, QWORD[rbp-88]
+; left operand
+    mov R13, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-72]
+; right operand
+    cmp R13, RCX
+    jge for_41_end
+    for_41_body:
+
+
+    mov RAX, QWORD[rbp-88]
+    test RAX, RAX
+    jge idx_norm_ok_2cccaa00000
+    add RAX, QWORD [rbp-64+8]
+    idx_norm_ok_2cccaa00000:
+    test RAX, RAX
+    js idx_oob_2cccaa000f0
+    cmp QWORD [rbp-64+8], RAX
+    jg idx_ok_2cccaa000f0
+    idx_oob_2cccaa000f0:
+    push RAX
+    call _panic_index_oob
+    idx_ok_2cccaa000f0:
+    mov RBX, QWORD [rbp-64]
+    imul RAX, 1
+    add RBX, RAX
+    movzx RAX, BYTE [RBX]
+; switch target
+    mov RCX, 10
+; case value
+    mov R13, RAX; 保存switch目标到callee-save
+    cmp RAX, RCX
+    mov RAX, R13; 恢复switch目标
+    je case_switch_4_0
+    mov RCX, 13
+; case value
+    mov R13, RAX; 保存switch目标到callee-save
+    cmp RAX, RCX
+    mov RAX, R13; 恢复switch目标
+    je case_switch_4_1
+    mov RCX, 9
+; case value
+    mov R13, RAX; 保存switch目标到callee-save
+    cmp RAX, RCX
+    mov RAX, R13; 恢复switch目标
+    je case_switch_4_2
+    jmp case_switch_4_3
+    case_switch_4_0:
+    mov RAX, QWORD[rbp-136]
+    mov RBX, QWORD[rbp-88]
+    add RAX, RBX
+    test RAX, RAX
+    jge idx_norm_ok_2cccaa005a0
+    add RAX, QWORD [rbp-128+8]
+    idx_norm_ok_2cccaa005a0:
+    test RAX, RAX
+    js idxw_oob_2cccaa00870
+    cmp QWORD [rbp-128+8], RAX
+    jg idxw_ok_2cccaa00870
+    idxw_oob_2cccaa00870:
+    push RAX
+    call _panic_index_oob
+    idxw_ok_2cccaa00870:
+    mov RBX, QWORD [rbp-128]
+    imul RAX, 1
+    add RBX, RAX
+    mov RAX, 92
+    mov BYTE [RBX], al
+; list index assignment
+    mov RAX, QWORD[rbp-136]
+    mov RCX, QWORD[rbp-88]
+    add RAX, RCX
+    mov RCX, 1
+    add RAX, RCX
+    test RAX, RAX
+    jge idx_norm_ok_2cccaa00f00
+    add RAX, QWORD [rbp-128+8]
+    idx_norm_ok_2cccaa00f00:
+    test RAX, RAX
+    js idxw_oob_2cccaa011d0
+    cmp QWORD [rbp-128+8], RAX
+    jg idxw_ok_2cccaa011d0
+    idxw_oob_2cccaa011d0:
+    push RAX
+    call _panic_index_oob
+    idxw_ok_2cccaa011d0:
+    mov RCX, QWORD [rbp-128]
+    imul RAX, 1
+    add RCX, RAX
+    mov RAX, 110
+    mov BYTE [RCX], al
+; list index assignment
+    mov RAX, QWORD[rbp-136]
+    mov RDX, 1
+    mov QWORD[rbp-136], RAX
+    add QWORD[rbp-136], RDX
+; 设置变量w
+    jmp switch_end_switch_4
+    case_switch_4_1:
+    mov RAX, QWORD[rbp-136]
+    mov RDX, QWORD[rbp-88]
+    add RAX, RDX
+    test RAX, RAX
+    jge idx_norm_ok_2cccaa01a40
+    add RAX, QWORD [rbp-128+8]
+    idx_norm_ok_2cccaa01a40:
+    test RAX, RAX
+    js idxw_oob_2cccaa01d10
+    cmp QWORD [rbp-128+8], RAX
+    jg idxw_ok_2cccaa01d10
+    idxw_oob_2cccaa01d10:
+    push RAX
+    call _panic_index_oob
+    idxw_ok_2cccaa01d10:
+    mov RDX, QWORD [rbp-128]
+    imul RAX, 1
+    add RDX, RAX
+    mov RAX, 92
+    mov BYTE [RDX], al
+; list index assignment
+    mov RAX, QWORD[rbp-136]
+    mov RSI, QWORD[rbp-88]
+    add RAX, RSI
+    mov RSI, 1
+    add RAX, RSI
+    test RAX, RAX
+    jge idx_norm_ok_2cccaa024b0
+    add RAX, QWORD [rbp-128+8]
+    idx_norm_ok_2cccaa024b0:
+    test RAX, RAX
+    js idxw_oob_2cccaa02780
+    cmp QWORD [rbp-128+8], RAX
+    jg idxw_ok_2cccaa02780
+    idxw_oob_2cccaa02780:
+    push RAX
+    call _panic_index_oob
+    idxw_ok_2cccaa02780:
+    mov RSI, QWORD [rbp-128]
+    imul RAX, 1
+    add RSI, RAX
+    mov RAX, 114
+    mov BYTE [RSI], al
+; list index assignment
+    mov RAX, QWORD[rbp-136]
+    mov RDI, 1
+    mov QWORD[rbp-136], RAX
+    add QWORD[rbp-136], RDI
+; 设置变量w
+    jmp switch_end_switch_4
+    case_switch_4_2:
+    mov RAX, QWORD[rbp-136]
+    mov RDI, QWORD[rbp-88]
+    add RAX, RDI
+    test RAX, RAX
+    jge idx_norm_ok_2cccaa02ff0
+    add RAX, QWORD [rbp-128+8]
+    idx_norm_ok_2cccaa02ff0:
+    test RAX, RAX
+    js idxw_oob_2cccaa032c0
+    cmp QWORD [rbp-128+8], RAX
+    jg idxw_ok_2cccaa032c0
+    idxw_oob_2cccaa032c0:
+    push RAX
+    call _panic_index_oob
+    idxw_ok_2cccaa032c0:
+    mov RDI, QWORD [rbp-128]
+    imul RAX, 1
+    add RDI, RAX
+    mov RAX, 92
+    mov BYTE [RDI], al
+; list index assignment
+    mov RAX, QWORD[rbp-136]
+    mov R8, QWORD[rbp-88]
+    add RAX, R8
+    mov R8, 1
+    add RAX, R8
+    test RAX, RAX
+    jge idx_norm_ok_2cccaa03950
+    add RAX, QWORD [rbp-128+8]
+    idx_norm_ok_2cccaa03950:
+    test RAX, RAX
+    js idxw_oob_2cccaa03c20
+    cmp QWORD [rbp-128+8], RAX
+    jg idxw_ok_2cccaa03c20
+    idxw_oob_2cccaa03c20:
+    push RAX
+    call _panic_index_oob
+    idxw_ok_2cccaa03c20:
+    mov R8, QWORD [rbp-128]
+    imul RAX, 1
+    add R8, RAX
+    mov RAX, 116
+    mov BYTE [R8], al
+; list index assignment
+    mov RAX, QWORD[rbp-136]
+    mov R9, 1
+    mov QWORD[rbp-136], RAX
+    add QWORD[rbp-136], R9
+; 设置变量w
+    jmp switch_end_switch_4
+    case_switch_4_3:
+    mov RAX, QWORD[rbp-136]
+    mov R9, QWORD[rbp-88]
+    add RAX, R9
+    test RAX, RAX
+    jge idx_norm_ok_2cccaa124b0
+    add RAX, QWORD [rbp-128+8]
+    idx_norm_ok_2cccaa124b0:
+    test RAX, RAX
+    js idxw_oob_2cccaa12780
+    cmp QWORD [rbp-128+8], RAX
+    jg idxw_ok_2cccaa12780
+    idxw_oob_2cccaa12780:
+    push RAX
+    call _panic_index_oob
+    idxw_ok_2cccaa12780:
+    mov R9, QWORD [rbp-128]
+    imul RAX, 1
+    add R9, RAX
+    mov R10, QWORD[rbp-88]
+    test R10, R10
+    jge idx_norm_ok_2cccaa12a50
+    add R10, QWORD [rbp-64+8]
+    idx_norm_ok_2cccaa12a50:
+    test R10, R10
+    js idx_oob_2cccaa12b40
+    cmp QWORD [rbp-64+8], R10
+    jg idx_ok_2cccaa12b40
+    idx_oob_2cccaa12b40:
+    push R10
+    call _panic_index_oob
+    idx_ok_2cccaa12b40:
+    mov R11, QWORD [rbp-64]
+    imul R10, 1
+    add R11, R10
+    movzx RAX, BYTE [R11]
+    mov BYTE [R9], al
+; list index assignment
+    jmp switch_end_switch_4
+    switch_end_switch_4:
+    mov RAX, QWORD[rbp-88]
+    mov R11, 1
+    mov QWORD[rbp-88], RAX
+    add QWORD[rbp-88], R11
+; 设置变量i
+    for_41_continue:
+
+
+    jmp for_41; for循环
+    for_41_end: ; for循环结束
+    mov RAX, QWORD [rbp-128]
+    mov QWORD [rbp-176+0], RAX
+    mov RAX, QWORD [rbp-128+8]
+    mov QWORD [rbp-176+8], RAX
+    mov RAX, QWORD [rbp-128+16]
+    mov QWORD [rbp-176+16], RAX
+; return值存入返回槽
+    mov R10, QWORD [rbp-152]; 恢复返回槽地址
+    mov RAX, QWORD [rbp-176]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-168]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-160]
+    mov QWORD [R10+16], RAX
+    jmp func_end_selfhost_lexer_copy_renderVisible
+    func_end_selfhost_lexer_copy_renderVisible:
+    add rsp, 184; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.std_debug_writeStderr progbits alloc exec nowrite align=16
+global std_debug_writeStderr
+; ==============================
+; Function: std_debug_writeStderr
+std_debug_writeStderr:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 120; 分配局部变量空间(120字节, 含对齐)
+    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
+    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
+    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
+    lea RAX, [rbp-64]
+    mov QWORD[rbp-72], RAX
+; 设置变量sv
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD [RBX]
+; left operand
+    cmp RAX, 0
+    je if_200
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD [RBX+8]
+; left operand
+    cmp RAX, 0
+    je if_200
+    jne end_if_200
+    if_200:
+    jmp func_end_std_debug_writeStderr
+    end_if_200:
+    sub rsp, 32; register args buffer
+    mov QWORD [rsp+0], 1
+; 参数0
+    mov QWORD [rsp+8], 2
+; 参数1
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD [RBX]
+    mov QWORD [rsp+16], RAX
+; 参数2
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD [RBX+8]
+    mov QWORD [rsp+24], RAX
+; 参数3
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    mov RDX, QWORD [rsp+16]; 装载参数2
+    mov RCX, QWORD [rsp+24]; 装载参数3
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_syscall_syscall
+    func_end_std_debug_writeStderr:
+    add rsp, 120; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.std_debug_printStack progbits alloc exec nowrite align=16
+global std_debug_printStack
+; ==============================
+; Function: std_debug_printStack
+std_debug_printStack:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 88; 分配局部变量空间(88字节, 含对齐)
+    mov RDI, RBP
+    call _debug_print_stack
+    func_end_std_debug_printStack:
+    add rsp, 88; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.std_debug_panic progbits alloc exec nowrite align=16
+global std_debug_panic
+; ==============================
+; Function: std_debug_panic
+std_debug_panic:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
+    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
+    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
+    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
+    sub rsp, 32; register args buffer
+    mov QWORD [rsp+0], str_117
+    mov QWORD [rsp+0+8], 7
+    mov QWORD [rsp+0+16], 7
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_debug_writeStderr
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-64+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-64+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_debug_writeStderr
+    sub rsp, 32; register args buffer
+    mov QWORD [rsp+0], str_25
+    mov QWORD [rsp+0+8], 1
+    mov QWORD [rsp+0+16], 1
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_debug_writeStderr
+    call std_debug_printStack
+    sub rsp, 16; register args buffer
+    mov QWORD [rsp+0], 1
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call std_syscall_exit
+    func_end_std_debug_panic:
+    add rsp, 104; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.std_builtin_panic progbits alloc exec nowrite align=16
+global std_builtin_panic
+; ==============================
+; Function: std_builtin_panic
+std_builtin_panic:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
+    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
+    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
+    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-64+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-64+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_debug_panic
+    func_end_std_builtin_panic:
+    add rsp, 104; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
     pop R13; 恢复R13
@@ -14156,7 +14762,7 @@ std_console_println:
     mov EAX, DWORD[rbp-68]
     mov RBX, RAX
     sub rsp, 32; register args buffer
-    mov QWORD [rsp+0], str_5
+    mov QWORD [rsp+0], str_25
     mov QWORD [rsp+0+8], 1
     mov QWORD [rsp+0+16], 1
 ; 参数0
@@ -14208,7 +14814,7 @@ selfhost_testutil_arg1:
 ; 设置变量argbuf
     sub rsp, 32; register args buffer
     sub rsp, 32; register args buffer
-    mov QWORD [rsp+0], str_88
+    mov QWORD [rsp+0], str_118
     mov QWORD [rsp+0+8], 18
     mov QWORD [rsp+0+16], 18
 ; 参数0
@@ -14235,8 +14841,8 @@ selfhost_testutil_arg1:
     mov EAX, DWORD[rbp-52]
 ; left operand
     cmp RAX, 0
-    jl end_if_193
-    if_193:
+    jl end_if_201
+    if_201:
     sub rsp, 32; register args buffer
     mov EAX, DWORD[rbp-52]
     mov QWORD [rsp+0], RAX
@@ -14256,13 +14862,13 @@ selfhost_testutil_arg1:
     mov EAX, DWORD[rbp-64]
 ; left operand
     cmp RAX, 0
-    jle end_if_194
-    if_194:
+    jle end_if_202
+    if_202:
     mov EAX, DWORD[rbp-64]
     movsxd RAX, EAX; sign-extend i32
     mov QWORD[rbp-60], RAX
 ; 设置变量total
-    end_if_194:
+    end_if_202:
     sub rsp, 16; register args buffer
     mov EAX, DWORD[rbp-52]
     mov QWORD [rsp+0], RAX
@@ -14270,22 +14876,22 @@ selfhost_testutil_arg1:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     call std_syscall_close
-    end_if_193:
+    end_if_201:
     mov QWORD[rbp-72], 0
 ; 设置变量i
 
 
 
 
-    for_41: ; for循环开始
+    for_42: ; for循环开始
     mov RAX, QWORD[rbp-72]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-60]
 ; right operand
     cmp R12, RCX
-    jnb for_41_end
-    for_41_body:
+    jnb for_42_end
+    for_42_body:
 
 
     mov RAX, QWORD[rbp-48]
@@ -14297,33 +14903,33 @@ selfhost_testutil_arg1:
     movzx RAX, BYTE [RAX]
 ; left operand
     cmp RAX, 0
-    jne end_if_195
-    if_195:
+    jne end_if_203
+    if_203:
     mov RAX, QWORD[rbp-72]
     mov RBX, 1
     mov QWORD[rbp-72], RAX
     add QWORD[rbp-72], RBX
 ; 设置变量i
-    jmp for_41_end
-    end_if_195:
+    jmp for_42_end
+    end_if_203:
     mov RAX, QWORD[rbp-72]
     mov RBX, 1
     mov QWORD[rbp-72], RAX
     add QWORD[rbp-72], RBX
 ; 设置变量i
-    for_41_continue:
+    for_42_continue:
 
 
-    jmp for_41; for循环
-    for_41_end: ; for循环结束
+    jmp for_42; for循环
+    for_42_end: ; for循环结束
     mov RAX, QWORD[rbp-72]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-60]
 ; right operand
     cmp R12, RCX
-    jb end_if_196
-    if_196:
+    jb end_if_204
+    if_204:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -14343,7 +14949,7 @@ selfhost_testutil_arg1:
     mov RAX, QWORD [rbp-144]
     mov QWORD [R10+16], RAX
     jmp func_end_selfhost_testutil_arg1
-    end_if_196:
+    end_if_204:
     mov RAX, QWORD[rbp-72]
     mov QWORD[rbp-88], RAX
 ; 设置变量argStart
@@ -14354,15 +14960,15 @@ selfhost_testutil_arg1:
 
 
 
-    for_42: ; for循环开始
+    for_43: ; for循环开始
     mov RAX, QWORD[rbp-96]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-60]
 ; right operand
     cmp R12, RCX
-    jnb for_42_end
-    for_42_body:
+    jnb for_43_end
+    for_43_body:
 
 
     mov RAX, QWORD[rbp-48]
@@ -14374,20 +14980,20 @@ selfhost_testutil_arg1:
     movzx RAX, BYTE [RAX]
 ; left operand
     cmp RAX, 0
-    jne end_if_197
-    if_197:
-    jmp for_42_end
-    end_if_197:
+    jne end_if_205
+    if_205:
+    jmp for_43_end
+    end_if_205:
     mov RAX, QWORD[rbp-96]
     mov RBX, 1
     mov QWORD[rbp-96], RAX
     add QWORD[rbp-96], RBX
 ; 设置变量argEnd
-    for_42_continue:
+    for_43_continue:
 
 
-    jmp for_42; for循环
-    for_42_end: ; for循环结束
+    jmp for_43; for循环
+    for_43_end: ; for循环结束
     sub rsp, 32; register args buffer
     sub rsp, 32; register args buffer
     mov RAX, QWORD[rbp-48]
@@ -14547,8 +15153,8 @@ selfhost_testutil_loadSourceFile:
     mov RCX, 0x43e0000000000000
 ; right operand
     cmp R12, RCX
-    jbe end_if_198
-    if_198:
+    jbe end_if_206
+    if_206:
     mov RBX, QWORD [RBP-88]
     test RBX, RBX
     je _panic_nil_deref
@@ -14564,7 +15170,7 @@ selfhost_testutil_loadSourceFile:
     mov RAX, QWORD[rbp-88]
 ; return值存入RAX
     jmp func_end_selfhost_testutil_loadSourceFile
-    end_if_198:
+    end_if_206:
     mov RAX, QWORD[rbp-80]
     mov DWORD[rbp-92], EAX
 ; 设置变量srcfd
@@ -14582,12 +15188,12 @@ selfhost_testutil_loadSourceFile:
 
 
 
-    for_43: ; for循环开始
+    for_44: ; for循环开始
     mov RAX, QWORD[rbp-108]
 ; left operand
     cmp RAX, 65536
-    jnb for_43_end
-    for_43_body:
+    jnb for_44_end
+    for_44_body:
 
 
     sub rsp, 32; register args buffer
@@ -14613,21 +15219,21 @@ selfhost_testutil_loadSourceFile:
     mov EAX, DWORD[rbp-112]
 ; left operand
     cmp RAX, 0
-    jg end_if_199
-    if_199:
-    jmp for_43_end
-    end_if_199:
+    jg end_if_207
+    if_207:
+    jmp for_44_end
+    end_if_207:
     mov RBX, QWORD[rbp-108]
     mov RBX, RBX
     mov EAX, DWORD[rbp-112]
     mov QWORD[rbp-108], RBX
     add QWORD[rbp-108], RAX
 ; 设置变量pos
-    for_43_continue:
+    for_44_continue:
 
 
-    jmp for_43; for循环
-    for_43_end: ; for循环结束
+    jmp for_44; for循环
+    for_44_end: ; for循环结束
     sub rsp, 16; register args buffer
     mov EAX, DWORD[rbp-92]
     mov QWORD [rsp+0], RAX
@@ -14647,8 +15253,8 @@ selfhost_testutil_loadSourceFile:
     mov RAX, QWORD[rbp-108]
 ; left operand
     cmp RAX, 0
-    jbe end_if_200
-    if_200:
+    jbe end_if_208
+    if_208:
     sub rsp, 32; register args buffer
     mov RAX, QWORD[rbp-120]
     mov QWORD [rsp+0], RAX
@@ -14664,7 +15270,7 @@ selfhost_testutil_loadSourceFile:
     mov RDX, QWORD [rsp+16]; 装载参数2
     add rsp, 32; 释放寄存器参数 buffer
     call std_memory_memcpy
-    end_if_200:
+    end_if_208:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-100]
     mov QWORD [rsp+0], RAX
@@ -14962,182 +15568,242 @@ section .data._oob_msg progbits alloc nowrite align=1
     _dbg_plus_msg db "+"
     _dbg_plus_msg_len equ $ - _dbg_plus_msg
 section .data
-    str_52 db `//`, 0
-    str_52_len equ $ - str_52
-    str_69 db `^`, 0
-    str_69_len equ $ - str_69
-    str_77 db `~`, 0
-    str_77_len equ $ - str_77
-    str_86 db `NUMBER`, 0
-    str_86_len equ $ - str_86
-    str_27 db `\t`, 0
-    str_27_len equ $ - str_27
-    str_4 db `panic: `, 0
-    str_4_len equ $ - str_4
-    str_9 db `警告`, 0
-    str_9_len equ $ - str_9
-    str_30 db `!=`, 0
-    str_30_len equ $ - str_30
-    str_60 db `=`, 0
+    str_17 db `.messages`, 0
+    str_17_len equ $ - str_17
+    str_60 db `\"`, 0
     str_60_len equ $ - str_60
-    str_63 db `>=`, 0
-    str_63_len equ $ - str_63
-    str_64 db `>>`, 0
-    str_64_len equ $ - str_64
-    str_78 db `size must > 0`, 0
-    str_78_len equ $ - str_78
-    str_28 db `\r`, 0
-    str_28_len equ $ - str_28
-    str_48 db `->`, 0
-    str_48_len equ $ - str_48
-    str_55 db `;`, 0
-    str_55_len equ $ - str_55
-    str_68 db `\\`, 0
-    str_68_len equ $ - str_68
-    str_81 db `unclosed comment`, 0
-    str_81_len equ $ - str_81
-    str_82 db `NONE`, 0
-    str_82_len equ $ - str_82
-    str_21 db ` `, 0
-    str_21_len equ $ - str_21
-    str_46 db `--`, 0
-    str_46_len equ $ - str_46
-    str_58 db `<<=`, 0
-    str_58_len equ $ - str_58
-    str_62 db `>`, 0
-    str_62_len equ $ - str_62
-    str_67 db `@`, 0
-    str_67_len equ $ - str_67
-    str_49 db `.`, 0
-    str_49_len equ $ - str_49
-    str_54 db `:=`, 0
-    str_54_len equ $ - str_54
-    str_16 db `panic`, 0
-    str_16_len equ $ - str_16
-    str_22 db `[`, 0
-    str_22_len equ $ - str_22
-    str_10 db `提示`, 0
-    str_10_len equ $ - str_10
-    str_41 db `+`, 0
-    str_41_len equ $ - str_41
-    str_56 db `<`, 0
-    str_56_len equ $ - str_56
+    str_66 db `'`, 0
+    str_66_len equ $ - str_66
     str_2 db `LEXER_SELFTEST|READ_FAIL|`, 0
     str_2_len equ $ - str_2
-    str_15 db `note`, 0
-    str_15_len equ $ - str_15
-    str_20 db `:`, 0
-    str_20_len equ $ - str_20
-    str_31 db `\"`, 0
-    str_31_len equ $ - str_31
-    str_76 db `}`, 0
-    str_76_len equ $ - str_76
-    str_88 db `/proc/self/cmdline`, 0
-    str_88_len equ $ - str_88
-    str_26 db `)`, 0
-    str_26_len equ $ - str_26
-    str_32 db `%`, 0
-    str_32_len equ $ - str_32
-    str_3 db `selfhost/errors/locales`, 0
-    str_3_len equ $ - str_3
-    str_23 db `]`, 0
-    str_23_len equ $ - str_23
-    str_36 db `&=`, 0
+    str_21 db `]`, 0
+    str_21_len equ $ - str_21
+    str_29 db `const`, 0
+    str_29_len equ $ - str_29
+    str_68 db `*`, 0
+    str_68_len equ $ - str_68
+    str_83 db `:=`, 0
+    str_83_len equ $ - str_83
+    str_87 db `<<=`, 0
+    str_87_len equ $ - str_87
+    str_36 db `fallthrough`, 0
     str_36_len equ $ - str_36
-    str_59 db `<=`, 0
+    str_53 db `type`, 0
+    str_53_len equ $ - str_53
+    str_96 db `@`, 0
+    str_96_len equ $ - str_96
+    str_118 db `/proc/self/cmdline`, 0
+    str_118_len equ $ - str_118
+    str_34 db `enum`, 0
+    str_34_len equ $ - str_34
+    str_59 db `!=`, 0
     str_59_len equ $ - str_59
-    str_65 db `>>=`, 0
+    str_86 db `<<`, 0
+    str_86_len equ $ - str_86
+    str_74 db `-`, 0
+    str_74_len equ $ - str_74
+    str_97 db `\\`, 0
+    str_97_len equ $ - str_97
+    str_16 db `/`, 0
+    str_16_len equ $ - str_16
+    str_44 db `let`, 0
+    str_44_len equ $ - str_44
+    str_76 db `-=`, 0
+    str_76_len equ $ - str_76
+    str_90 db `==`, 0
+    str_90_len equ $ - str_90
+    str_108 db `_`, 0
+    str_108_len equ $ - str_108
+    str_38 db `finally`, 0
+    str_38_len equ $ - str_38
+    str_41 db `if`, 0
+    str_41_len equ $ - str_41
+    str_46 db `range`, 0
+    str_46_len equ $ - str_46
+    str_85 db `<`, 0
+    str_85_len equ $ - str_85
+    str_98 db `^`, 0
+    str_98_len equ $ - str_98
+    str_9 db `致命`, 0
+    str_9_len equ $ - str_9
+    str_117 db `panic: `, 0
+    str_117_len equ $ - str_117
+    str_7 db `警告`, 0
+    str_7_len equ $ - str_7
+    str_31 db `default`, 0
+    str_31_len equ $ - str_31
+    str_13 db `note`, 0
+    str_13_len equ $ - str_13
+    str_18 db `:`, 0
+    str_18_len equ $ - str_18
+    str_20 db `[`, 0
+    str_20_len equ $ - str_20
+    str_26 db `break`, 0
+    str_26_len equ $ - str_26
+    str_92 db `>=`, 0
+    str_92_len equ $ - str_92
+    str_6 db `错误`, 0
+    str_6_len equ $ - str_6
+    str_12 db `warning`, 0
+    str_12_len equ $ - str_12
+    str_58 db `!`, 0
+    str_58_len equ $ - str_58
+    str_72 db `+=`, 0
+    str_72_len equ $ - str_72
+    str_89 db `=`, 0
+    str_89_len equ $ - str_89
+    str_91 db `>`, 0
+    str_91_len equ $ - str_91
+    str_104 db `||`, 0
+    str_104_len equ $ - str_104
+    str_62 db `%=`, 0
+    str_62_len equ $ - str_62
+    str_65 db `&=`, 0
     str_65_len equ $ - str_65
-    str_66 db `?`, 0
-    str_66_len equ $ - str_66
-    str_73 db `|`, 0
+    str_73 db `,`, 0
     str_73_len equ $ - str_73
-    str_51 db `/*`, 0
-    str_51_len equ $ - str_51
+    str_82 db `/=`, 0
+    str_82_len equ $ - str_82
+    str_19 db ` `, 0
+    str_19_len equ $ - str_19
+    str_48 db `return`, 0
+    str_48_len equ $ - str_48
+    str_101 db `{`, 0
+    str_101_len equ $ - str_101
+    str_110 db `unclosed comment`, 0
+    str_110_len equ $ - str_110
+    str_114 db `DELIMITER`, 0
+    str_114_len equ $ - str_114
     str_1 db `LEXER_SELFTEST|USAGE: 需要一个源文件参数，例如 ./main selfhost/lexer/testdata/sample.cute`, 0
     str_1_len equ $ - str_1
-    str_33 db `%=`, 0
-    str_33_len equ $ - str_33
-    str_34 db `&`, 0
-    str_34_len equ $ - str_34
-    str_39 db `*`, 0
-    str_39_len equ $ - str_39
-    str_74 db `|=`, 0
-    str_74_len equ $ - str_74
-    str_75 db `||`, 0
-    str_75_len equ $ - str_75
-    str_83 db `STRING`, 0
-    str_83_len equ $ - str_83
-    str_19 db `.messages`, 0
-    str_19_len equ $ - str_19
-    str_25 db ` (offset `, 0
-    str_25_len equ $ - str_25
-    str_29 db `!`, 0
-    str_29_len equ $ - str_29
-    str_71 db `\``, 0
-    str_71_len equ $ - str_71
-    str_84 db `KEYWORD`, 0
-    str_84_len equ $ - str_84
-    str_87 db `NAME`, 0
-    str_87_len equ $ - str_87
-    str_14 db `warning`, 0
-    str_14_len equ $ - str_14
-    str_17 db `diag`, 0
-    str_17_len equ $ - str_17
-    str_43 db `+=`, 0
-    str_43_len equ $ - str_43
-    str_70 db `^=`, 0
-    str_70_len equ $ - str_70
-    str_7 db `en`, 0
-    str_7_len equ $ - str_7
-    str_35 db `&&`, 0
-    str_35_len equ $ - str_35
-    str_44 db `,`, 0
-    str_44_len equ $ - str_44
-    str_47 db `-=`, 0
-    str_47_len equ $ - str_47
-    str_50 db `...`, 0
-    str_50_len equ $ - str_50
-    str_72 db `{`, 0
-    str_72_len equ $ - str_72
-    str_79 db `_`, 0
-    str_79_len equ $ - str_79
-    str_13 db `error`, 0
-    str_13_len equ $ - str_13
-    str_5 db `\n`, 0
-    str_5_len equ $ - str_5
-    str_6 db `zh`, 0
-    str_6_len equ $ - str_6
-    str_8 db `错误`, 0
+    str_8 db `提示`, 0
     str_8_len equ $ - str_8
-    str_45 db `-`, 0
-    str_45_len equ $ - str_45
-    str_53 db `/=`, 0
-    str_53_len equ $ - str_53
-    str_61 db `==`, 0
-    str_61_len equ $ - str_61
-    str_80 db `unclosed string`, 0
-    str_80_len equ $ - str_80
-    str_40 db `*=`, 0
-    str_40_len equ $ - str_40
-    str_42 db `++`, 0
+    str_10 db `诊断`, 0
+    str_10_len equ $ - str_10
+    str_42 db `import`, 0
     str_42_len equ $ - str_42
-    str_85 db `DELIMITER`, 0
-    str_85_len equ $ - str_85
-    str_12 db `诊断`, 0
-    str_12_len equ $ - str_12
-    str_11 db `致命`, 0
-    str_11_len equ $ - str_11
-    str_24 db `: `, 0
+    str_32 db `defer`, 0
+    str_32_len equ $ - str_32
+    str_63 db `&`, 0
+    str_63_len equ $ - str_63
+    str_69 db `*=`, 0
+    str_69_len equ $ - str_69
+    str_75 db `--`, 0
+    str_75_len equ $ - str_75
+    str_93 db `>>`, 0
+    str_93_len equ $ - str_93
+    str_107 db `size must > 0`, 0
+    str_107_len equ $ - str_107
+    str_23 db ` (offset `, 0
+    str_23_len equ $ - str_23
+    str_24 db `)`, 0
     str_24_len equ $ - str_24
-    str_57 db `<<`, 0
+    str_45 db `nil`, 0
+    str_45_len equ $ - str_45
+    str_11 db `error`, 0
+    str_11_len equ $ - str_11
+    str_56 db `\t`, 0
+    str_56_len equ $ - str_56
+    str_81 db `//`, 0
+    str_81_len equ $ - str_81
+    str_116 db `NAME`, 0
+    str_116_len equ $ - str_116
+    str_4 db `zh`, 0
+    str_4_len equ $ - str_4
+    str_28 db `case`, 0
+    str_28_len equ $ - str_28
+    str_71 db `++`, 0
+    str_71_len equ $ - str_71
+    str_95 db `?`, 0
+    str_95_len equ $ - str_95
+    str_43 db `interface`, 0
+    str_43_len equ $ - str_43
+    str_50 db `switch`, 0
+    str_50_len equ $ - str_50
+    str_55 db `while`, 0
+    str_55_len equ $ - str_55
+    str_111 db `NONE`, 0
+    str_111_len equ $ - str_111
+    str_25 db `\n`, 0
+    str_25_len equ $ - str_25
+    str_78 db `.`, 0
+    str_78_len equ $ - str_78
+    str_27 db `build`, 0
+    str_27_len equ $ - str_27
+    str_39 db `fn`, 0
+    str_39_len equ $ - str_39
+    str_70 db `+`, 0
+    str_70_len equ $ - str_70
+    str_112 db `STRING`, 0
+    str_112_len equ $ - str_112
+    str_15 db `diag`, 0
+    str_15_len equ $ - str_15
+    str_22 db `: `, 0
+    str_22_len equ $ - str_22
+    str_57 db `\r`, 0
     str_57_len equ $ - str_57
-    str_18 db `/`, 0
-    str_18_len equ $ - str_18
-    str_37 db `'`, 0
+    str_64 db `&&`, 0
+    str_64_len equ $ - str_64
+    str_5 db `en`, 0
+    str_5_len equ $ - str_5
+    str_94 db `>>=`, 0
+    str_94_len equ $ - str_94
+    str_106 db `~`, 0
+    str_106_len equ $ - str_106
+    str_115 db `NUMBER`, 0
+    str_115_len equ $ - str_115
+    str_54 db `var`, 0
+    str_54_len equ $ - str_54
+    str_49 db `struct`, 0
+    str_49_len equ $ - str_49
+    str_105 db `}`, 0
+    str_105_len equ $ - str_105
+    str_37 db `false`, 0
     str_37_len equ $ - str_37
-    str_38 db `(`, 0
-    str_38_len equ $ - str_38
+    str_109 db `unclosed string`, 0
+    str_109_len equ $ - str_109
+    str_14 db `panic`, 0
+    str_14_len equ $ - str_14
+    str_3 db `selfhost/errors/locales`, 0
+    str_3_len equ $ - str_3
+    str_40 db `for`, 0
+    str_40_len equ $ - str_40
+    str_67 db `(`, 0
+    str_67_len equ $ - str_67
+    str_33 db `else`, 0
+    str_33_len equ $ - str_33
+    str_35 db `except`, 0
+    str_35_len equ $ - str_35
+    str_52 db `try`, 0
+    str_52_len equ $ - str_52
+    str_61 db `%`, 0
+    str_61_len equ $ - str_61
+    str_77 db `->`, 0
+    str_77_len equ $ - str_77
+    str_100 db `\``, 0
+    str_100_len equ $ - str_100
+    str_102 db `|`, 0
+    str_102_len equ $ - str_102
+    str_30 db `continue`, 0
+    str_30_len equ $ - str_30
+    str_47 db `ret`, 0
+    str_47_len equ $ - str_47
+    str_51 db `true`, 0
+    str_51_len equ $ - str_51
+    str_79 db `...`, 0
+    str_79_len equ $ - str_79
+    str_99 db `^=`, 0
+    str_99_len equ $ - str_99
+    str_113 db `KEYWORD`, 0
+    str_113_len equ $ - str_113
+    str_80 db `/*`, 0
+    str_80_len equ $ - str_80
+    str_88 db `<=`, 0
+    str_88_len equ $ - str_88
+    str_103 db `|=`, 0
+    str_103_len equ $ - str_103
+    str_84 db `;`, 0
+    str_84_len equ $ - str_84
 section .data._dbg_syms progbits alloc
 align 8
 _dbg_syms:
@@ -15159,204 +15825,206 @@ _dbg_syms:
     dq _dbg_sym_7
     dq std_syscall_close
     dq _dbg_sym_8
-    dq std_debug_writeStderr
-    dq _dbg_sym_9
-    dq std_debug_printStack
-    dq _dbg_sym_10
-    dq std_debug_panic
-    dq _dbg_sym_11
-    dq std_builtin_panic
-    dq _dbg_sym_12
-    dq selfhost_errors_newReporter
-    dq _dbg_sym_13
-    dq selfhost_errors_langName
-    dq _dbg_sym_14
-    dq selfhost_errors_levelName
-    dq _dbg_sym_15
-    dq selfhost_errors_readFile
-    dq _dbg_sym_16
-    dq selfhost_errors_loadCatalog
-    dq _dbg_sym_17
-    dq selfhost_errors_loadLocale
-    dq _dbg_sym_18
-    dq selfhost_errors_formatPos
-    dq _dbg_sym_19
-    dq selfhost_errors_render
-    dq _dbg_sym_20
-    dq selfhost_errors_Reporter_formatAll
-    dq _dbg_sym_21
-    dq selfhost_lexer_copy_delimTable
-    dq _dbg_sym_22
-    dq selfhost_lexer_copy_isDelimiter
-    dq _dbg_sym_23
-    dq selfhost_lexer_copy_newRingBuffer
-    dq _dbg_sym_24
-    dq selfhost_lexer_copy_RingBuffer_isFull
-    dq _dbg_sym_25
-    dq selfhost_lexer_copy_RingBuffer_isEmpty
-    dq _dbg_sym_26
-    dq selfhost_lexer_copy_RingBuffer_write
-    dq _dbg_sym_27
-    dq selfhost_lexer_copy_RingBuffer_read
-    dq _dbg_sym_28
-    dq selfhost_lexer_copy_newLexer
-    dq _dbg_sym_29
-    dq selfhost_lexer_copy_numberBase
-    dq _dbg_sym_30
-    dq selfhost_lexer_copy_Lexer_prefetch
-    dq _dbg_sym_31
-    dq selfhost_lexer_copy_Lexer_handleNumber
-    dq _dbg_sym_32
-    dq selfhost_lexer_copy_Lexer_handleString
-    dq _dbg_sym_33
-    dq selfhost_lexer_copy_Lexer_handleDelimiter
-    dq _dbg_sym_34
-    dq selfhost_lexer_copy_Lexer_findDelimiter
-    dq _dbg_sym_35
-    dq selfhost_lexer_copy_Lexer_handleComment
-    dq _dbg_sym_36
-    dq selfhost_lexer_copy_Lexer_next
-    dq _dbg_sym_37
-    dq selfhost_lexer_copy_TokenType_string
-    dq _dbg_sym_38
-    dq selfhost_lexer_copy_Token_string
-    dq _dbg_sym_39
-    dq selfhost_lexer_copy_renderVisible
-    dq _dbg_sym_40
     dq std_memory_initFreeHeads
-    dq _dbg_sym_41
+    dq _dbg_sym_9
     dq std_memory_blkSizeOfTiny
-    dq _dbg_sym_42
+    dq _dbg_sym_10
     dq std_memory_blkSizeOfSmall
-    dq _dbg_sym_43
+    dq _dbg_sym_11
     dq std_memory_blkSizeOfMiddle
-    dq _dbg_sym_44
+    dq _dbg_sym_12
     dq std_memory_blkSizeOf
-    dq _dbg_sym_45
+    dq _dbg_sym_13
     dq std_memory_slotOfTiny
-    dq _dbg_sym_46
+    dq _dbg_sym_14
     dq std_memory_slotOfSmall
-    dq _dbg_sym_47
+    dq _dbg_sym_15
     dq std_memory_slotOfMiddle
-    dq _dbg_sym_48
+    dq _dbg_sym_16
     dq std_memory_slotOf
-    dq _dbg_sym_49
+    dq _dbg_sym_17
     dq std_memory_headOf
-    dq _dbg_sym_50
+    dq _dbg_sym_18
     dq std_memory_setHead
-    dq _dbg_sym_51
+    dq _dbg_sym_19
     dq std_memory_freeListClassOf
-    dq _dbg_sym_52
+    dq _dbg_sym_20
     dq std_memory_insertFreeList
-    dq _dbg_sym_53
+    dq _dbg_sym_21
     dq std_memory_removeFreeList
-    dq _dbg_sym_54
+    dq _dbg_sym_22
     dq std_memory_commit
-    dq _dbg_sym_55
+    dq _dbg_sym_23
     dq std_memory_coalesce
-    dq _dbg_sym_56
+    dq _dbg_sym_24
     dq std_memory_malloc
-    dq _dbg_sym_57
+    dq _dbg_sym_25
     dq std_memory_freeAt
-    dq _dbg_sym_58
+    dq _dbg_sym_26
     dq std_memory_free
-    dq _dbg_sym_59
+    dq _dbg_sym_27
     dq std_memory_memcpy
-    dq _dbg_sym_60
+    dq _dbg_sym_28
     dq std_memory_hdrSizeRaw
-    dq _dbg_sym_61
+    dq _dbg_sym_29
     dq std_memory_hdrSetSizeRaw
-    dq _dbg_sym_62
+    dq _dbg_sym_30
     dq std_memory_hdrSetFooter
-    dq _dbg_sym_63
+    dq _dbg_sym_31
     dq std_memory_rcLoad
-    dq _dbg_sym_64
+    dq _dbg_sym_32
     dq std_memory_rcStore
-    dq _dbg_sym_65
+    dq _dbg_sym_33
     dq std_memory_flagLoad
-    dq _dbg_sym_66
+    dq _dbg_sym_34
     dq std_memory_freeNext
-    dq _dbg_sym_67
+    dq _dbg_sym_35
     dq std_memory_freeSetNext
-    dq _dbg_sym_68
+    dq _dbg_sym_36
     dq std_memory_freePrev
-    dq _dbg_sym_69
+    dq _dbg_sym_37
     dq std_memory_freeSetPrev
-    dq _dbg_sym_70
+    dq _dbg_sym_38
     dq std_memory_freeRC
-    dq _dbg_sym_71
+    dq _dbg_sym_39
     dq std_memory_rcDec
-    dq _dbg_sym_72
+    dq _dbg_sym_40
     dq std_memory_initLeakTracker
-    dq _dbg_sym_73
+    dq _dbg_sym_41
     dq std_memory_initAllLeakTracker
-    dq _dbg_sym_74
+    dq _dbg_sym_42
     dq std_memory_leakLoad
-    dq _dbg_sym_75
+    dq _dbg_sym_43
     dq std_memory_leakStore
-    dq _dbg_sym_76
+    dq _dbg_sym_44
     dq std_memory_leakSizeLoad
-    dq _dbg_sym_77
+    dq _dbg_sym_45
     dq std_memory_leakSizeStore
-    dq _dbg_sym_78
+    dq _dbg_sym_46
     dq std_memory_trackFree
-    dq _dbg_sym_79
+    dq _dbg_sym_47
     dq std_memory_trackAllocAll
-    dq _dbg_sym_80
+    dq _dbg_sym_48
     dq std_memory_trackFreeAll
-    dq _dbg_sym_81
+    dq _dbg_sym_49
     dq std_memory_isTrackedAll
-    dq _dbg_sym_82
+    dq _dbg_sym_50
     dq std_strings_compare
-    dq _dbg_sym_83
+    dq _dbg_sym_51
     dq std_strings_itoa
-    dq _dbg_sym_84
+    dq _dbg_sym_52
     dq std_strings_clone
-    dq _dbg_sym_85
+    dq _dbg_sym_53
     dq std_strings_replaceAll
-    dq _dbg_sym_86
+    dq _dbg_sym_54
     dq std_strings_parseUint
-    dq _dbg_sym_87
+    dq _dbg_sym_55
     dq std_strings_digitToF64
-    dq _dbg_sym_88
+    dq _dbg_sym_56
     dq std_strings_parseFloat
-    dq _dbg_sym_89
+    dq _dbg_sym_57
     dq std_strings_isDigitByte
-    dq _dbg_sym_90
+    dq _dbg_sym_58
     dq std_strings_isDigit
-    dq _dbg_sym_91
+    dq _dbg_sym_59
     dq std_strings_isAlpha
-    dq _dbg_sym_92
-    dq std_strings_isSpaceByte
-    dq _dbg_sym_93
+    dq _dbg_sym_60
     dq std_strings_isIntDigit
-    dq _dbg_sym_94
+    dq _dbg_sym_61
     dq std_strings_len
-    dq _dbg_sym_95
+    dq _dbg_sym_62
     dq std_strings_cap
-    dq _dbg_sym_96
+    dq _dbg_sym_63
     dq std_strings_eq
-    dq _dbg_sym_97
+    dq _dbg_sym_64
     dq std_strings_toCstring
-    dq _dbg_sym_98
+    dq _dbg_sym_65
     dq std_strings_toU64
-    dq _dbg_sym_99
+    dq _dbg_sym_66
     dq std_strings_toString
-    dq _dbg_sym_100
+    dq _dbg_sym_67
     dq std_strings_notFound
-    dq _dbg_sym_101
+    dq _dbg_sym_68
     dq std_strings_view
-    dq _dbg_sym_102
+    dq _dbg_sym_69
     dq std_strings_indexFrom
+    dq _dbg_sym_70
+    dq selfhost_errors_newReporter
+    dq _dbg_sym_71
+    dq selfhost_errors_langName
+    dq _dbg_sym_72
+    dq selfhost_errors_levelName
+    dq _dbg_sym_73
+    dq selfhost_errors_readFile
+    dq _dbg_sym_74
+    dq selfhost_errors_loadCatalog
+    dq _dbg_sym_75
+    dq selfhost_errors_loadLocale
+    dq _dbg_sym_76
+    dq selfhost_errors_formatPos
+    dq _dbg_sym_77
+    dq selfhost_errors_render
+    dq _dbg_sym_78
+    dq selfhost_errors_Reporter_formatAll
+    dq _dbg_sym_79
+    dq selfhost_lexer_copy_kwTable
+    dq _dbg_sym_80
+    dq selfhost_lexer_copy_delimTable
+    dq _dbg_sym_81
+    dq selfhost_lexer_copy_isKeyword
+    dq _dbg_sym_82
+    dq selfhost_lexer_copy_isDelimiter
+    dq _dbg_sym_83
+    dq selfhost_lexer_copy_newRingBuffer
+    dq _dbg_sym_84
+    dq selfhost_lexer_copy_RingBuffer_isFull
+    dq _dbg_sym_85
+    dq selfhost_lexer_copy_RingBuffer_isEmpty
+    dq _dbg_sym_86
+    dq selfhost_lexer_copy_RingBuffer_write
+    dq _dbg_sym_87
+    dq selfhost_lexer_copy_RingBuffer_read
+    dq _dbg_sym_88
+    dq selfhost_lexer_copy_newLexer
+    dq _dbg_sym_89
+    dq selfhost_lexer_copy_numberBase
+    dq _dbg_sym_90
+    dq selfhost_lexer_copy_Lexer_prefetch
+    dq _dbg_sym_91
+    dq selfhost_lexer_copy_Lexer_handleNumber
+    dq _dbg_sym_92
+    dq selfhost_lexer_copy_Lexer_handleString
+    dq _dbg_sym_93
+    dq selfhost_lexer_copy_Lexer_handleDelimiter
+    dq _dbg_sym_94
+    dq selfhost_lexer_copy_Lexer_findDelimiter
+    dq _dbg_sym_95
+    dq selfhost_lexer_copy_Lexer_handleComment
+    dq _dbg_sym_96
+    dq selfhost_lexer_copy_Lexer_next
+    dq _dbg_sym_97
+    dq selfhost_lexer_copy_TokenType_string
+    dq _dbg_sym_98
+    dq selfhost_lexer_copy_Token_string
+    dq _dbg_sym_99
+    dq selfhost_lexer_copy_renderVisible
+    dq _dbg_sym_100
+    dq std_debug_writeStderr
+    dq _dbg_sym_101
+    dq std_debug_printStack
+    dq _dbg_sym_102
+    dq std_debug_panic
     dq _dbg_sym_103
-    dq std_console_print
+    dq std_builtin_panic
     dq _dbg_sym_104
-    dq std_console_println
+    dq std_console_print
     dq _dbg_sym_105
-    dq selfhost_testutil_arg1
+    dq std_console_println
     dq _dbg_sym_106
-    dq selfhost_testutil_loadSourceFile
+    dq selfhost_testutil_arg1
     dq _dbg_sym_107
+    dq selfhost_testutil_loadSourceFile
+    dq _dbg_sym_108
     dq 0
 _dbg_sym_0 db `main`, 0
 _dbg_sym_1 db `/home/gx/Desktop/______/tiny/pkg/syscall.syscall`, 0
@@ -15367,102 +16035,103 @@ _dbg_sym_5 db `/home/gx/Desktop/______/tiny/pkg/syscall.write`, 0
 _dbg_sym_6 db `/home/gx/Desktop/______/tiny/pkg/syscall.read`, 0
 _dbg_sym_7 db `/home/gx/Desktop/______/tiny/pkg/syscall.open`, 0
 _dbg_sym_8 db `/home/gx/Desktop/______/tiny/pkg/syscall.close`, 0
-_dbg_sym_9 db `/home/gx/Desktop/______/tiny/pkg/debug.writeStderr`, 0
-_dbg_sym_10 db `/home/gx/Desktop/______/tiny/pkg/debug.printStack`, 0
-_dbg_sym_11 db `/home/gx/Desktop/______/tiny/pkg/debug.panic`, 0
-_dbg_sym_12 db `/home/gx/Desktop/______/tiny/pkg/builtin.panic`, 0
-_dbg_sym_13 db `selfhost/errors.newReporter`, 0
-_dbg_sym_14 db `selfhost/errors.langName`, 0
-_dbg_sym_15 db `selfhost/errors.levelName`, 0
-_dbg_sym_16 db `selfhost/errors.readFile`, 0
-_dbg_sym_17 db `selfhost/errors.loadCatalog`, 0
-_dbg_sym_18 db `selfhost/errors.loadLocale`, 0
-_dbg_sym_19 db `selfhost/errors.formatPos`, 0
-_dbg_sym_20 db `selfhost/errors.render`, 0
-_dbg_sym_21 db `selfhost/errors.Reporter.formatAll`, 0
-_dbg_sym_22 db `selfhost/lexer_copy.delimTable`, 0
-_dbg_sym_23 db `selfhost/lexer_copy.isDelimiter`, 0
-_dbg_sym_24 db `selfhost/lexer_copy.newRingBuffer`, 0
-_dbg_sym_25 db `selfhost/lexer_copy.RingBuffer.isFull`, 0
-_dbg_sym_26 db `selfhost/lexer_copy.RingBuffer.isEmpty`, 0
-_dbg_sym_27 db `selfhost/lexer_copy.RingBuffer.write`, 0
-_dbg_sym_28 db `selfhost/lexer_copy.RingBuffer.read`, 0
-_dbg_sym_29 db `selfhost/lexer_copy.newLexer`, 0
-_dbg_sym_30 db `selfhost/lexer_copy.numberBase`, 0
-_dbg_sym_31 db `selfhost/lexer_copy.Lexer.prefetch`, 0
-_dbg_sym_32 db `selfhost/lexer_copy.Lexer.handleNumber`, 0
-_dbg_sym_33 db `selfhost/lexer_copy.Lexer.handleString`, 0
-_dbg_sym_34 db `selfhost/lexer_copy.Lexer.handleDelimiter`, 0
-_dbg_sym_35 db `selfhost/lexer_copy.Lexer.findDelimiter`, 0
-_dbg_sym_36 db `selfhost/lexer_copy.Lexer.handleComment`, 0
-_dbg_sym_37 db `selfhost/lexer_copy.Lexer.next`, 0
-_dbg_sym_38 db `selfhost/lexer_copy.TokenType.string`, 0
-_dbg_sym_39 db `selfhost/lexer_copy.Token.string`, 0
-_dbg_sym_40 db `selfhost/lexer_copy.renderVisible`, 0
-_dbg_sym_41 db `/home/gx/Desktop/______/tiny/pkg/memory.initFreeHeads`, 0
-_dbg_sym_42 db `/home/gx/Desktop/______/tiny/pkg/memory.blkSizeOfTiny`, 0
-_dbg_sym_43 db `/home/gx/Desktop/______/tiny/pkg/memory.blkSizeOfSmall`, 0
-_dbg_sym_44 db `/home/gx/Desktop/______/tiny/pkg/memory.blkSizeOfMiddle`, 0
-_dbg_sym_45 db `/home/gx/Desktop/______/tiny/pkg/memory.blkSizeOf`, 0
-_dbg_sym_46 db `/home/gx/Desktop/______/tiny/pkg/memory.slotOfTiny`, 0
-_dbg_sym_47 db `/home/gx/Desktop/______/tiny/pkg/memory.slotOfSmall`, 0
-_dbg_sym_48 db `/home/gx/Desktop/______/tiny/pkg/memory.slotOfMiddle`, 0
-_dbg_sym_49 db `/home/gx/Desktop/______/tiny/pkg/memory.slotOf`, 0
-_dbg_sym_50 db `/home/gx/Desktop/______/tiny/pkg/memory.headOf`, 0
-_dbg_sym_51 db `/home/gx/Desktop/______/tiny/pkg/memory.setHead`, 0
-_dbg_sym_52 db `/home/gx/Desktop/______/tiny/pkg/memory.freeListClassOf`, 0
-_dbg_sym_53 db `/home/gx/Desktop/______/tiny/pkg/memory.insertFreeList`, 0
-_dbg_sym_54 db `/home/gx/Desktop/______/tiny/pkg/memory.removeFreeList`, 0
-_dbg_sym_55 db `/home/gx/Desktop/______/tiny/pkg/memory.commit`, 0
-_dbg_sym_56 db `/home/gx/Desktop/______/tiny/pkg/memory.coalesce`, 0
-_dbg_sym_57 db `/home/gx/Desktop/______/tiny/pkg/memory.malloc`, 0
-_dbg_sym_58 db `/home/gx/Desktop/______/tiny/pkg/memory.freeAt`, 0
-_dbg_sym_59 db `/home/gx/Desktop/______/tiny/pkg/memory.free`, 0
-_dbg_sym_60 db `/home/gx/Desktop/______/tiny/pkg/memory.memcpy`, 0
-_dbg_sym_61 db `/home/gx/Desktop/______/tiny/pkg/memory.hdrSizeRaw`, 0
-_dbg_sym_62 db `/home/gx/Desktop/______/tiny/pkg/memory.hdrSetSizeRaw`, 0
-_dbg_sym_63 db `/home/gx/Desktop/______/tiny/pkg/memory.hdrSetFooter`, 0
-_dbg_sym_64 db `/home/gx/Desktop/______/tiny/pkg/memory.rcLoad`, 0
-_dbg_sym_65 db `/home/gx/Desktop/______/tiny/pkg/memory.rcStore`, 0
-_dbg_sym_66 db `/home/gx/Desktop/______/tiny/pkg/memory.flagLoad`, 0
-_dbg_sym_67 db `/home/gx/Desktop/______/tiny/pkg/memory.freeNext`, 0
-_dbg_sym_68 db `/home/gx/Desktop/______/tiny/pkg/memory.freeSetNext`, 0
-_dbg_sym_69 db `/home/gx/Desktop/______/tiny/pkg/memory.freePrev`, 0
-_dbg_sym_70 db `/home/gx/Desktop/______/tiny/pkg/memory.freeSetPrev`, 0
-_dbg_sym_71 db `/home/gx/Desktop/______/tiny/pkg/memory.freeRC`, 0
-_dbg_sym_72 db `/home/gx/Desktop/______/tiny/pkg/memory.rcDec`, 0
-_dbg_sym_73 db `/home/gx/Desktop/______/tiny/pkg/memory.initLeakTracker`, 0
-_dbg_sym_74 db `/home/gx/Desktop/______/tiny/pkg/memory.initAllLeakTracker`, 0
-_dbg_sym_75 db `/home/gx/Desktop/______/tiny/pkg/memory.leakLoad`, 0
-_dbg_sym_76 db `/home/gx/Desktop/______/tiny/pkg/memory.leakStore`, 0
-_dbg_sym_77 db `/home/gx/Desktop/______/tiny/pkg/memory.leakSizeLoad`, 0
-_dbg_sym_78 db `/home/gx/Desktop/______/tiny/pkg/memory.leakSizeStore`, 0
-_dbg_sym_79 db `/home/gx/Desktop/______/tiny/pkg/memory.trackFree`, 0
-_dbg_sym_80 db `/home/gx/Desktop/______/tiny/pkg/memory.trackAllocAll`, 0
-_dbg_sym_81 db `/home/gx/Desktop/______/tiny/pkg/memory.trackFreeAll`, 0
-_dbg_sym_82 db `/home/gx/Desktop/______/tiny/pkg/memory.isTrackedAll`, 0
-_dbg_sym_83 db `/home/gx/Desktop/______/tiny/pkg/strings.compare`, 0
-_dbg_sym_84 db `/home/gx/Desktop/______/tiny/pkg/strings.itoa`, 0
-_dbg_sym_85 db `/home/gx/Desktop/______/tiny/pkg/strings.clone`, 0
-_dbg_sym_86 db `/home/gx/Desktop/______/tiny/pkg/strings.replaceAll`, 0
-_dbg_sym_87 db `/home/gx/Desktop/______/tiny/pkg/strings.parseUint`, 0
-_dbg_sym_88 db `/home/gx/Desktop/______/tiny/pkg/strings.digitToF64`, 0
-_dbg_sym_89 db `/home/gx/Desktop/______/tiny/pkg/strings.parseFloat`, 0
-_dbg_sym_90 db `/home/gx/Desktop/______/tiny/pkg/strings.isDigitByte`, 0
-_dbg_sym_91 db `/home/gx/Desktop/______/tiny/pkg/strings.isDigit`, 0
-_dbg_sym_92 db `/home/gx/Desktop/______/tiny/pkg/strings.isAlpha`, 0
-_dbg_sym_93 db `/home/gx/Desktop/______/tiny/pkg/strings.isSpaceByte`, 0
-_dbg_sym_94 db `/home/gx/Desktop/______/tiny/pkg/strings.isIntDigit`, 0
-_dbg_sym_95 db `/home/gx/Desktop/______/tiny/pkg/strings.len`, 0
-_dbg_sym_96 db `/home/gx/Desktop/______/tiny/pkg/strings.cap`, 0
-_dbg_sym_97 db `/home/gx/Desktop/______/tiny/pkg/strings.eq`, 0
-_dbg_sym_98 db `/home/gx/Desktop/______/tiny/pkg/strings.toCstring`, 0
-_dbg_sym_99 db `/home/gx/Desktop/______/tiny/pkg/strings.toU64`, 0
-_dbg_sym_100 db `/home/gx/Desktop/______/tiny/pkg/strings.toString`, 0
-_dbg_sym_101 db `/home/gx/Desktop/______/tiny/pkg/strings.notFound`, 0
-_dbg_sym_102 db `/home/gx/Desktop/______/tiny/pkg/strings.view`, 0
-_dbg_sym_103 db `/home/gx/Desktop/______/tiny/pkg/strings.indexFrom`, 0
-_dbg_sym_104 db `/home/gx/Desktop/______/tiny/pkg/console.print`, 0
-_dbg_sym_105 db `/home/gx/Desktop/______/tiny/pkg/console.println`, 0
-_dbg_sym_106 db `selfhost/testutil.arg1`, 0
-_dbg_sym_107 db `selfhost/testutil.loadSourceFile`, 0
+_dbg_sym_9 db `/home/gx/Desktop/______/tiny/pkg/memory.initFreeHeads`, 0
+_dbg_sym_10 db `/home/gx/Desktop/______/tiny/pkg/memory.blkSizeOfTiny`, 0
+_dbg_sym_11 db `/home/gx/Desktop/______/tiny/pkg/memory.blkSizeOfSmall`, 0
+_dbg_sym_12 db `/home/gx/Desktop/______/tiny/pkg/memory.blkSizeOfMiddle`, 0
+_dbg_sym_13 db `/home/gx/Desktop/______/tiny/pkg/memory.blkSizeOf`, 0
+_dbg_sym_14 db `/home/gx/Desktop/______/tiny/pkg/memory.slotOfTiny`, 0
+_dbg_sym_15 db `/home/gx/Desktop/______/tiny/pkg/memory.slotOfSmall`, 0
+_dbg_sym_16 db `/home/gx/Desktop/______/tiny/pkg/memory.slotOfMiddle`, 0
+_dbg_sym_17 db `/home/gx/Desktop/______/tiny/pkg/memory.slotOf`, 0
+_dbg_sym_18 db `/home/gx/Desktop/______/tiny/pkg/memory.headOf`, 0
+_dbg_sym_19 db `/home/gx/Desktop/______/tiny/pkg/memory.setHead`, 0
+_dbg_sym_20 db `/home/gx/Desktop/______/tiny/pkg/memory.freeListClassOf`, 0
+_dbg_sym_21 db `/home/gx/Desktop/______/tiny/pkg/memory.insertFreeList`, 0
+_dbg_sym_22 db `/home/gx/Desktop/______/tiny/pkg/memory.removeFreeList`, 0
+_dbg_sym_23 db `/home/gx/Desktop/______/tiny/pkg/memory.commit`, 0
+_dbg_sym_24 db `/home/gx/Desktop/______/tiny/pkg/memory.coalesce`, 0
+_dbg_sym_25 db `/home/gx/Desktop/______/tiny/pkg/memory.malloc`, 0
+_dbg_sym_26 db `/home/gx/Desktop/______/tiny/pkg/memory.freeAt`, 0
+_dbg_sym_27 db `/home/gx/Desktop/______/tiny/pkg/memory.free`, 0
+_dbg_sym_28 db `/home/gx/Desktop/______/tiny/pkg/memory.memcpy`, 0
+_dbg_sym_29 db `/home/gx/Desktop/______/tiny/pkg/memory.hdrSizeRaw`, 0
+_dbg_sym_30 db `/home/gx/Desktop/______/tiny/pkg/memory.hdrSetSizeRaw`, 0
+_dbg_sym_31 db `/home/gx/Desktop/______/tiny/pkg/memory.hdrSetFooter`, 0
+_dbg_sym_32 db `/home/gx/Desktop/______/tiny/pkg/memory.rcLoad`, 0
+_dbg_sym_33 db `/home/gx/Desktop/______/tiny/pkg/memory.rcStore`, 0
+_dbg_sym_34 db `/home/gx/Desktop/______/tiny/pkg/memory.flagLoad`, 0
+_dbg_sym_35 db `/home/gx/Desktop/______/tiny/pkg/memory.freeNext`, 0
+_dbg_sym_36 db `/home/gx/Desktop/______/tiny/pkg/memory.freeSetNext`, 0
+_dbg_sym_37 db `/home/gx/Desktop/______/tiny/pkg/memory.freePrev`, 0
+_dbg_sym_38 db `/home/gx/Desktop/______/tiny/pkg/memory.freeSetPrev`, 0
+_dbg_sym_39 db `/home/gx/Desktop/______/tiny/pkg/memory.freeRC`, 0
+_dbg_sym_40 db `/home/gx/Desktop/______/tiny/pkg/memory.rcDec`, 0
+_dbg_sym_41 db `/home/gx/Desktop/______/tiny/pkg/memory.initLeakTracker`, 0
+_dbg_sym_42 db `/home/gx/Desktop/______/tiny/pkg/memory.initAllLeakTracker`, 0
+_dbg_sym_43 db `/home/gx/Desktop/______/tiny/pkg/memory.leakLoad`, 0
+_dbg_sym_44 db `/home/gx/Desktop/______/tiny/pkg/memory.leakStore`, 0
+_dbg_sym_45 db `/home/gx/Desktop/______/tiny/pkg/memory.leakSizeLoad`, 0
+_dbg_sym_46 db `/home/gx/Desktop/______/tiny/pkg/memory.leakSizeStore`, 0
+_dbg_sym_47 db `/home/gx/Desktop/______/tiny/pkg/memory.trackFree`, 0
+_dbg_sym_48 db `/home/gx/Desktop/______/tiny/pkg/memory.trackAllocAll`, 0
+_dbg_sym_49 db `/home/gx/Desktop/______/tiny/pkg/memory.trackFreeAll`, 0
+_dbg_sym_50 db `/home/gx/Desktop/______/tiny/pkg/memory.isTrackedAll`, 0
+_dbg_sym_51 db `/home/gx/Desktop/______/tiny/pkg/strings.compare`, 0
+_dbg_sym_52 db `/home/gx/Desktop/______/tiny/pkg/strings.itoa`, 0
+_dbg_sym_53 db `/home/gx/Desktop/______/tiny/pkg/strings.clone`, 0
+_dbg_sym_54 db `/home/gx/Desktop/______/tiny/pkg/strings.replaceAll`, 0
+_dbg_sym_55 db `/home/gx/Desktop/______/tiny/pkg/strings.parseUint`, 0
+_dbg_sym_56 db `/home/gx/Desktop/______/tiny/pkg/strings.digitToF64`, 0
+_dbg_sym_57 db `/home/gx/Desktop/______/tiny/pkg/strings.parseFloat`, 0
+_dbg_sym_58 db `/home/gx/Desktop/______/tiny/pkg/strings.isDigitByte`, 0
+_dbg_sym_59 db `/home/gx/Desktop/______/tiny/pkg/strings.isDigit`, 0
+_dbg_sym_60 db `/home/gx/Desktop/______/tiny/pkg/strings.isAlpha`, 0
+_dbg_sym_61 db `/home/gx/Desktop/______/tiny/pkg/strings.isIntDigit`, 0
+_dbg_sym_62 db `/home/gx/Desktop/______/tiny/pkg/strings.len`, 0
+_dbg_sym_63 db `/home/gx/Desktop/______/tiny/pkg/strings.cap`, 0
+_dbg_sym_64 db `/home/gx/Desktop/______/tiny/pkg/strings.eq`, 0
+_dbg_sym_65 db `/home/gx/Desktop/______/tiny/pkg/strings.toCstring`, 0
+_dbg_sym_66 db `/home/gx/Desktop/______/tiny/pkg/strings.toU64`, 0
+_dbg_sym_67 db `/home/gx/Desktop/______/tiny/pkg/strings.toString`, 0
+_dbg_sym_68 db `/home/gx/Desktop/______/tiny/pkg/strings.notFound`, 0
+_dbg_sym_69 db `/home/gx/Desktop/______/tiny/pkg/strings.view`, 0
+_dbg_sym_70 db `/home/gx/Desktop/______/tiny/pkg/strings.indexFrom`, 0
+_dbg_sym_71 db `selfhost/errors.newReporter`, 0
+_dbg_sym_72 db `selfhost/errors.langName`, 0
+_dbg_sym_73 db `selfhost/errors.levelName`, 0
+_dbg_sym_74 db `selfhost/errors.readFile`, 0
+_dbg_sym_75 db `selfhost/errors.loadCatalog`, 0
+_dbg_sym_76 db `selfhost/errors.loadLocale`, 0
+_dbg_sym_77 db `selfhost/errors.formatPos`, 0
+_dbg_sym_78 db `selfhost/errors.render`, 0
+_dbg_sym_79 db `selfhost/errors.Reporter.formatAll`, 0
+_dbg_sym_80 db `selfhost/lexer_copy.kwTable`, 0
+_dbg_sym_81 db `selfhost/lexer_copy.delimTable`, 0
+_dbg_sym_82 db `selfhost/lexer_copy.isKeyword`, 0
+_dbg_sym_83 db `selfhost/lexer_copy.isDelimiter`, 0
+_dbg_sym_84 db `selfhost/lexer_copy.newRingBuffer`, 0
+_dbg_sym_85 db `selfhost/lexer_copy.RingBuffer.isFull`, 0
+_dbg_sym_86 db `selfhost/lexer_copy.RingBuffer.isEmpty`, 0
+_dbg_sym_87 db `selfhost/lexer_copy.RingBuffer.write`, 0
+_dbg_sym_88 db `selfhost/lexer_copy.RingBuffer.read`, 0
+_dbg_sym_89 db `selfhost/lexer_copy.newLexer`, 0
+_dbg_sym_90 db `selfhost/lexer_copy.numberBase`, 0
+_dbg_sym_91 db `selfhost/lexer_copy.Lexer.prefetch`, 0
+_dbg_sym_92 db `selfhost/lexer_copy.Lexer.handleNumber`, 0
+_dbg_sym_93 db `selfhost/lexer_copy.Lexer.handleString`, 0
+_dbg_sym_94 db `selfhost/lexer_copy.Lexer.handleDelimiter`, 0
+_dbg_sym_95 db `selfhost/lexer_copy.Lexer.findDelimiter`, 0
+_dbg_sym_96 db `selfhost/lexer_copy.Lexer.handleComment`, 0
+_dbg_sym_97 db `selfhost/lexer_copy.Lexer.next`, 0
+_dbg_sym_98 db `selfhost/lexer_copy.TokenType.string`, 0
+_dbg_sym_99 db `selfhost/lexer_copy.Token.string`, 0
+_dbg_sym_100 db `selfhost/lexer_copy.renderVisible`, 0
+_dbg_sym_101 db `/home/gx/Desktop/______/tiny/pkg/debug.writeStderr`, 0
+_dbg_sym_102 db `/home/gx/Desktop/______/tiny/pkg/debug.printStack`, 0
+_dbg_sym_103 db `/home/gx/Desktop/______/tiny/pkg/debug.panic`, 0
+_dbg_sym_104 db `/home/gx/Desktop/______/tiny/pkg/builtin.panic`, 0
+_dbg_sym_105 db `/home/gx/Desktop/______/tiny/pkg/console.print`, 0
+_dbg_sym_106 db `/home/gx/Desktop/______/tiny/pkg/console.println`, 0
+_dbg_sym_107 db `selfhost/testutil.arg1`, 0
+_dbg_sym_108 db `selfhost/testutil.loadSourceFile`, 0
