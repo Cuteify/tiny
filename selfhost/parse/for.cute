@@ -9,8 +9,8 @@ type ForBlock struct {
 fn ForBlock.parse(&self, p: *Parser) {
     p.Lexer.skipToken("for")
 
-    var tok: *lexer.Token = p.Lexer.front()
-    if !tok.is(lexer.DELIMITER, "{") {
+    var tok: *lexer.Token = p.Lexer.prefetch()
+    if !tok.eq(lexer.DELIMITER, "{") {
         // scan to '{' to get stop pos (handles `for cond {` and `for i:=0; i<n; i++ {` minimally)
         var paren: int = 0
         var semi: int = 0
@@ -20,23 +20,23 @@ fn ForBlock.parse(&self, p: *Parser) {
         var sawToken: bool = false
         // find '{'
         for true {
-            var t: *lexer.Token = p.Lexer.front()
+            var t: *lexer.Token = p.Lexer.prefetch()
             if t.Type == lexer.NONE { panic("for parse error") }
-            if t.is(lexer.DELIMITER, "(") || t.is(lexer.DELIMITER, "[") {
+            if t.eq(lexer.DELIMITER, "(") || t.eq(lexer.DELIMITER, "[") {
                 paren = paren + 1
                 p.Lexer.next()
                 continue
             }
-            if t.is(lexer.DELIMITER, ")") || t.is(lexer.DELIMITER, "]") {
+            if t.eq(lexer.DELIMITER, ")") || t.eq(lexer.DELIMITER, "]") {
                 if paren > 0 { paren = paren - 1 }
                 p.Lexer.next()
                 continue
             }
-            if t.is(lexer.DELIMITER, "{") && paren == 0 {
+            if t.eq(lexer.DELIMITER, "{") && paren == 0 {
                 stopPos = t.Pos
                 break
             }
-            if t.is(lexer.DELIMITER, ";") && paren == 0 {
+            if t.eq(lexer.DELIMITER, ";") && paren == 0 {
                 semi = semi + 1
             }
             if !sawToken {

@@ -863,24 +863,30 @@ function undefinedFunctionDiagnostics(source, extraSources) {
 
 
 
-// 编译器遇到首个错误就 panic，因此每次只解析第一条错误。
-function parseCompilerDiagnostics(output, targetFile, sourceLines) {
+// 编译器遇到首个错误就 panic，因此每次通常只有第一条错误；仍解析所有可识别条目并按文件分组。
+function parseCompilerDiagnostics(output, targetFile, sourceLinesByFile) {
   const lines = stripAnsi(output).split(/\r?\n/);
   const result = [];
-  const targetBase = targetFile ? path.basename(targetFile) : null;
   const kindPattern = '(?:Type|Syntax|Call|Var|Assign|Import|Compile)?\\s?Error';
+  const getLines = (file) => {
+    if (!file) return sourceLinesByFile['__target__'] || [];
+    const base = path.basename(file);
+    return sourceLinesByFile[base] || sourceLinesByFile[file] || sourceLinesByFile['__target__'] || [];
+  };
 
   for (let i = 0; i < lines.length; i++) {
     const loc = lines[i].match(/^(.*?):(\d+):(\d+):\s*$/);
     if (!loc) continue;
-    if (targetBase && path.basename(loc[1]) !== targetBase) continue;
     const message = (lines[i + 1] || '').match(new RegExp('^\\s*(' + kindPattern + '):\\s*(.*)$'));
     if (!message) continue;
 
+    const file = loc[1];
+    const base = path.basename(file);
     const kind = message[1];
     const detail = message[2].trim();
     let line = Math.max(0, parseInt(loc[2], 10) - 1);
     let character = Math.max(0, parseInt(loc[3], 10));
+    const sourceLines = getLines(file);
     const lineText = sourceLines[line] || '';
     const data = compilerDiagnosticData(kind, detail);
 
@@ -895,16 +901,18 @@ function parseCompilerDiagnostics(output, targetFile, sourceLines) {
       }
     }
 
-    result.push(diag(
-      line,
-      character,
-      friendlyCompilerMessage(kind, detail, lineText),
-      vscode.DiagnosticSeverity.Error,
-      lineText,
-      data.code,
-      data
-    ));
-    break;
+    result.push({
+      file: base,
+      diagnostic: diag(
+        line,
+        character,
+        friendlyCompilerMessage(kind, detail, lineText),
+        vscode.DiagnosticSeverity.Error,
+        lineText,
+        data.code,
+        data
+      )
+    });
   }
   return result;
 }

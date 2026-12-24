@@ -18,39 +18,39 @@ fn FnBlock.parse(&self, p:*Parser) {
     }
 
     // 处理泛型（暂略，消费掉 [ ... ]）
-    var tok: *lexer.Token = p.Lexer.front()
-    if tok.is(lexer.DELIMITER, "[") {
+    var tok: *lexer.Token = p.Lexer.prefetch()
+    if tok.eq(lexer.DELIMITER, "[") {
         var depth: int = 0
         for true {
             var t: *lexer.Token = p.Lexer.next()
-            if t.is(lexer.DELIMITER, "[") { depth = depth + 1 }
-            if t.is(lexer.DELIMITER, "]") {
+            if t.eq(lexer.DELIMITER, "[") { depth = depth + 1 }
+            if t.eq(lexer.DELIMITER, "]") {
                 depth = depth - 1
                 if depth == 0 { break }
             }
             if t.Type == lexer.NONE { panic("unexpected EOF in generic params") }
         }
-        tok = p.Lexer.front()
+        tok = p.Lexer.prefetch()
     }
 
     // 处理参数
-    if tok.is(lexer.DELIMITER, "(") {
+    if tok.eq(lexer.DELIMITER, "(") {
         self.parseArgs(p)
     }
 
     // 返回类型（可选）：T 或 (T1, T2, ...)
-    tok = p.Lexer.front()
-    if !tok.is(lexer.DELIMITER, "{") && tok.Type != lexer.NONE {
-        if tok.is(lexer.DELIMITER, "(") {
+    tok = p.Lexer.prefetch()
+    if !tok.eq(lexer.DELIMITER, "{") && tok.Type != lexer.NONE {
+        if tok.eq(lexer.DELIMITER, "(") {
             p.Lexer.skipToken("(")
-            var rt: *lexer.Token = p.Lexer.front()
-            for !rt.is(lexer.DELIMITER, ")") && rt.Type != lexer.NONE {
-                if rt.is(lexer.DELIMITER, ",") {
+            var rt: *lexer.Token = p.Lexer.prefetch()
+            for !rt.eq(lexer.DELIMITER, ")") && rt.Type != lexer.NONE {
+                if rt.eq(lexer.DELIMITER, ",") {
                     p.Lexer.skipToken(",")
                 } else {
                     p.parseTypeRef()
                 }
-                rt = p.Lexer.front()
+                rt = p.Lexer.prefetch()
             }
             p.Lexer.skipToken(")")
         } else {
@@ -71,8 +71,8 @@ fn FnBlock.parseArgs(&self, p:*Parser) {
     self.args = []*Arg{}
     p.Lexer.skipToken("(")
 
-    var tok: *lexer.Token = p.Lexer.front()
-    if tok.is(lexer.DELIMITER, ")") {
+    var tok: *lexer.Token = p.Lexer.prefetch()
+    if tok.eq(lexer.DELIMITER, ")") {
         p.Lexer.next()
         ret
     }
@@ -80,7 +80,7 @@ fn FnBlock.parseArgs(&self, p:*Parser) {
     // 第一个参数名
     tok = p.Lexer.next()
     if tok.Type != lexer.NAME {
-        if tok.is(lexer.DELIMITER, ")") { ret }
+        if tok.eq(lexer.DELIMITER, ")") { ret }
         panic("arg need name")
     }
     var firstArg: *Arg = &Arg{name: tok.Value}
@@ -89,7 +89,7 @@ fn FnBlock.parseArgs(&self, p:*Parser) {
     var bracketCount: int = 1
     for bracketCount != 0 {
         tok = p.Lexer.next()
-        if tok.isSemiOrNewline() || tok.Type == lexer.NONE {
+        if tok.isSemi() || tok.Type == lexer.NONE {
             panic("unexpected end in fn args")
         }
         switch tok.Value {

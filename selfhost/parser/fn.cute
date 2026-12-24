@@ -1,0 +1,140 @@
+import (
+    "std:console"
+    "std:slices"
+    "../lexer"
+)
+
+type FnBlock struct {
+    name: Name
+    args: []*Arg
+}
+
+fn FnBlock.parse(&self, p:*Parser) {
+    p.Lexer.skipToken("fn")
+
+    self.name = p.parseName(false)
+    if self.name.isEmpty() {
+        panic("function need name")
+    }
+
+    // 处理泛型（暂略，消费掉 [ ... ]）
+    var tok: *lexer.Token = p.Lexer.prefetch()
+    if tok.eq(lexer.DELIMITER, "[") {
+        var depth: int = 0
+        for true {
+            var t: *lexer.Token = p.Lexer.next()
+            if t.eq(lexer.DELIMITER, "[") { depth = depth + 1 }
+            if t.eq(lexer.DELIMITER, "]") {
+                depth = depth - 1
+                if depth == 0 { break }
+            }
+            if t.Type == lexer.NONE { panic("unexpected EOF in generic params") }
+        }
+        tok = p.Lexer.prefetch()
+    }
+
+    // 处理参数
+    if tok.eq(lexer.DELIMITER, "(") {
+        self.parseArgs(p)
+    }
+
+    // 返回类型（可选）：T 或 (T1, T2, ...)
+    tok = p.Lexer.prefetch()
+    if !tok.eq(lexer.DELIMITER, "{") && tok.Type != lexer.NONE {
+        if tok.eq(lexer.DELIMITER, "(") {
+            p.Lexer.skipToken("(")
+            var rt: *lexer.Token = p.Lexer.prefetch()
+            for !rt.eq(lexer.DELIMITER, ")") && rt.Type != lexer.NONE {
+                if rt.eq(lexer.DELIMITER, ",") {
+                    p.Lexer.skipToken(",")
+                } else {
+                    p.parseTypeRef()
+                }
+                rt = p.Lexer.prefetch()
+            }
+            p.Lexer.skipToken(")")
+        } else {
+            p.parseTypeRef()
+        }
+    }
+
+    // 插入并切换到当前块
+    var n: *Node = newNodeLabeled(self, "Fn("+self.name.string()+")")
+    p.ThisBlock.addChild(n)
+    p.ThisBlock = n
+
+    // 只消费 '{'，函数体由主循环解析，遇到 '}' 时回到父节点
+    p.Lexer.skipToken("{")
+}
+
+fn FnBlock.parseArgs(&self, p:*Parser) {
+    self.args = []*Arg{}
+    p.Lexer.skipToken("(")
+
+    var tok: *lexer.Token = p.Lexer.prefetch()
+    if tok.eq(lexer.DELIMITER, ")") {
+        p.Lexer.next()
+        ret
+    }
+
+    // 第一个参数名
+    tok = p.Lexer.next()
+    if tok.Type != lexer.NAME {
+        if tok.eq(lexer.DELIMITER, ")") { ret }
+        panic("arg need name")
+    }
+    var firstArg: *Arg = &Arg{name: tok.Value}
+    slices.push(&self.args, firstArg)
+
+    var bracketCount: int = 1
+    for bracketCount != 0 {
+        tok = p.Lexer.next()
+        if tok.isSemi() || tok.Type == lexer.NONE {
+            panic("unexpected end in fn args")
+        }
+        switch tok.Value {
+            case "(":
+                bracketCount = bracketCount + 1
+            case ")":
+                bracketCount = bracketCount - 1
+                if bracketCount == 0 { break }
+            case ",":
+                var nt: *lexer.Token = p.Lexer.next()
+                if nt.Type != lexer.NAME {
+                    panic("arg need name")
+                }
+                var na: *Arg = &Arg{name: nt.Value}
+                slices.push(&self.args, na)
+            case ":":
+                // 解析类型引用
+                var tr: *TypeRef = p.parseTypeRef()
+                if unsafe.cast[uint](tr) == 0 {
+                    panic("arg need type")
+                }
+                // 反向填充未标注类型的参数
+                var i: int = slices.len(&self.args) - 1
+                for i >= 0 {
+                    var a: *Arg = self.args[i]
+                    if unsafe.cast[uint](a.typ) != 0 { break }
+                    a.typ = tr
+                    i = i - 1
+                }
+        }
+    }
+
+    // 检查不完善的部分
+    var err: bool = false
+    var i2: int = 0
+    var l2: int = slices.len(&self.args)
+    for i2 < l2 {
+        var a2: *Arg = self.args[i2]
+        if unsafe.cast[uint](a2.typ) == 0 {
+            err = true
+            console.println("Function:" + self.name.string() + " Arg:" + a2.name + " need type")
+        }
+        i2 = i2 + 1
+    }
+    if err {
+        panic("arg need type in " + self.name.string())
+    }
+}

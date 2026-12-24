@@ -1,0 +1,36 @@
+// ast_print.cute —— AST 文本输出（parsedump 用）。
+import "std:console"
+import "std:strings"
+import "std:slices"
+
+fn printIndent(indent: int) {
+    var i: int = 0
+    for i < indent {
+        console.print("  ")
+        i = i + 1
+    }
+}
+
+fn nodeLabel(node: *Node) string {
+    if node == nil {
+        ret "nil"
+    }
+    if strings.len(node.Label) > 0 {
+        ret node.Label
+    }
+    ret "Node"
+}
+
+fn PrintAst(node: *Node, indent: int) {
+    if node == nil {
+        ret
+    }
+    printIndent(indent)
+    console.println(nodeLabel(node))
+    var i: int = 0
+    var n: int = slices.len(&node.Children)
+    for i < n {
+        PrintAst(node.Children[i], indent + 1)
+        i = i + 1
+    }
+}

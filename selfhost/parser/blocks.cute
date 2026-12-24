@@ -1,0 +1,85 @@
+// blocks.cute —— 自举 parser 的块声明（Go 参考 node.go 的 Block interface 形态）。
+// Node 是统一的语法树节点，Block 是其子类 interface；具体 *Block 见各目标文件。
+// 错误码、Tag 常量、节点结构、Parser 类型集中于此。
+//
+// 加载顺序：仅依赖 lex。
+import "std:strings"
+import "std:slices"
+import lex "../lexer"
+
+// 错误码：0 表示成功；其余为语义类别。
+const OK: int = 0
+const ETOK: int = 1
+const EDECL: int = 2
+const ETYPE: int = 3
+const ESTMT: int = 4
+const EEXPR: int = 5
+
+// Block 是语法树节点的抽象接口（Go 参考形态：空 marker）。
+// 派发按 ``n.Value`` 的具体类型进行，不需要也不存在 Tag() 方法。
+type Block interface {
+}
+
+type FileBlock struct { dummy: int }
+
+// Node 是任意语法节点的统一表示。Father/Children 与 Go 参考一致。
+type Node struct {
+    Value: Block
+    Label: string
+    Father: *Node
+    Children: []*Node
+}
+
+// newNode 创建一个包裹给定 Block 的节点。
+fn newNode(v: Block) *Node {
+    ret &Node{Value: v}
+}
+
+// newNodeLabeled 创建带标签的节点（用于 AST 输出）。
+fn newNodeLabeled(v: Block, label: string) *Node {
+    ret &Node{Value: v, Label: label}
+}
+
+// addChild 向当前节点添加子节点并建立父子关系。
+fn Node.addChild(&self, node: *Node) {
+    if node == nil {
+        ret
+    }
+    slices.push(&self.Children, node)
+    node.Father = self
+}
+
+// replace 将当前节点在父节点的子列表中替换为若干新节点。
+fn Node.replace(&self, newNodes: []*Node) {
+    if self.Father == nil {
+        ret
+    }
+    var children: []*Node = self.Father.Children
+    var out: []*Node = []*Node{}
+    var i: int = 0
+    var n: int = slices.len(&children)
+    for i < n {
+        var child: *Node = children[i]
+        if child == self {
+            var j: int = 0
+            var m: int = slices.len(&newNodes)
+            for j < m {
+                self.Father.addChildToSlice(&out, newNodes[j])
+                j = j + 1
+            }
+        } else {
+            slices.push(&out, child)
+        }
+        i = i + 1
+    }
+    self.Father.Children = out
+}
+
+// addChildToSlice 是 replace 的内部辅助：向目标切片追加节点并建立父子关系。
+fn Node.addChildToSlice(&self, out: *[]*Node, node: *Node) {
+    if node == nil {
+        ret
+    }
+    slices.push(out, node)
+    node.Father = self
+}

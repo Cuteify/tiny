@@ -14,15 +14,15 @@ type VarBlock struct {
 }
 
 fn VarBlock.parseBody(&self, p: *Parser, hasKeyword: bool) {
-    var tok: *lexer.Token = p.Lexer.front()
+    var tok: *lexer.Token = p.Lexer.prefetch()
     // 类型注解: var x: T
-    if tok.is(lexer.DELIMITER, ":") {
+    if tok.eq(lexer.DELIMITER, ":") {
         if !hasKeyword {
             panic("var parse error: type annotation without keyword")
         }
         p.Lexer.next() // consume ':'
         self.typ = p.parseTypeRef()
-        tok = p.Lexer.front()
+        tok = p.Lexer.prefetch()
     }
 
     if tok.Type != lexer.DELIMITER {
@@ -42,8 +42,8 @@ fn VarBlock.parseBody(&self, p: *Parser, hasKeyword: bool) {
     // 计算表达式结束位置
     var stopPos: int = p.Lexer.Pos
     for true {
-        var pt: *lexer.Token = p.Lexer.front()
-        if pt.Type == lexer.NONE || pt.isSemiOrNewline() {
+        var pt: *lexer.Token = p.Lexer.prefetch()
+        if pt.Type == lexer.NONE || pt.isSemi() {
             stopPos = pt.Pos
             break
         }
@@ -59,7 +59,7 @@ fn VarBlock.parseBody(&self, p: *Parser, hasKeyword: bool) {
 
 fn VarBlock.parseNames(&self, p: *Parser) bool {
     var hasKeyword: bool = false
-    var tok: *lexer.Token = p.Lexer.front()
+    var tok: *lexer.Token = p.Lexer.prefetch()
     if tok.Type == lexer.KEYWORD {
         switch tok.Value {
             case "var":
@@ -81,14 +81,14 @@ fn VarBlock.parseNames(&self, p: *Parser) bool {
     }
 
     for true {
-        var nt: *lexer.Token = p.Lexer.front()
-        if nt.isSemiOrNewline() || nt.Type == lexer.NONE {
+        var nt: *lexer.Token = p.Lexer.prefetch()
+        if nt.isSemi() || nt.Type == lexer.NONE {
             panic("var parse error: unexpected terminator in names")
         }
         var n: Name = p.parseName(false)
         slices.push(&self.names, n)
-        var sep: *lexer.Token = p.Lexer.front()
-        if sep.is(lexer.DELIMITER, ",") {
+        var sep: *lexer.Token = p.Lexer.prefetch()
+        if sep.eq(lexer.DELIMITER, ",") {
             p.Lexer.next()
             continue
         }
@@ -107,12 +107,12 @@ fn VarBlock.parseWithFirstName(&self, p: *Parser, first: Name) {
     self.names = []Name{}
     slices.push(&self.names, first)
     // 继续解析更多左值 a, b = ...
-    var sep: *lexer.Token = p.Lexer.front()
-    for sep.is(lexer.DELIMITER, ",") {
+    var sep: *lexer.Token = p.Lexer.prefetch()
+    for sep.eq(lexer.DELIMITER, ",") {
         p.Lexer.next()
         var n: Name = p.parseName(false)
         slices.push(&self.names, n)
-        sep = p.Lexer.front()
+        sep = p.Lexer.prefetch()
     }
     self.parseBody(p, false)
 }

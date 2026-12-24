@@ -825,9 +825,9 @@
   obj[1] newBuf site=new ESCAPED
   obj[2] v site=null_init ESCAPED
 == /home/gx/Desktop/______/tiny/selfhost/lexer.RingBuffer.write
-== /home/gx/Desktop/______/tiny/selfhost/lexer.Token.is
+== /home/gx/Desktop/______/tiny/selfhost/lexer.Token.eq
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Token.isLineEnd
-== /home/gx/Desktop/______/tiny/selfhost/lexer.Token.isSemiOrNewline
+== /home/gx/Desktop/______/tiny/selfhost/lexer.Token.isSemi
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Token.len
 == /home/gx/Desktop/______/tiny/selfhost/lexer.Token.string
   obj[0] self site=param:self ESCAPED

@@ -1,0 +1,425 @@
+// atypes.cute —— Name/TypeRef 类型定义与辅助函数（同包优先加载）。
+import (
+    "std:strings"
+    "std:slices"
+    "../lexer"
+)
+
+// Name 表示一个完整的名称路径（点分字符串）。
+// 例如 strings.toCstring → "strings.toCstring"。
+// 简化：不再携带 NamePart/NameSlice；分段信息按需在字符串上扫描。
+type Name struct {
+    s: string
+}
+
+fn newName(parts: []string) Name {
+    var n: Name
+    n.s = ""
+    var i: int = 0
+    var l: int = slices.len(&parts)
+    for i < l {
+        var p: string = parts[i]
+        if i > 0 {
+            n.s = n.s + "."
+        }
+        n.s = n.s + p
+        i = i + 1
+    }
+    ret n
+}
+
+fn Name.length(&self) int {
+    var l: int = int(strings.len(self.s))
+    if l == 0 { ret 0 }
+    var count: int = 1
+    var i: int = 0
+    for i < l {
+        if int(self.s[i]) == 46 {
+            count = count + 1
+        }
+        i = i + 1
+    }
+    ret count
+}
+
+fn Name.isEmpty(&self) bool {
+    ret int(strings.len(self.s)) == 0
+}
+
+fn Name.isPath(&self) bool {
+    ret self.length() > 1
+}
+
+fn Name.last(&self) string {
+    var l: int = int(strings.len(self.s))
+    if l == 0 { ret "" }
+    var i: int = l - 1
+    for i >= 0 {
+        if int(self.s[i]) == 46 {
+            ret self.s[i + 1:l]
+        }
+        i = i - 1
+    }
+    ret self.s
+}
+
+fn Name.first(&self) string {
+    var l: int = int(strings.len(self.s))
+    var i: int = 0
+    for i < l {
+        if int(self.s[i]) == 46 {
+            ret self.s[0:i]
+        }
+        i = i + 1
+    }
+    ret self.s
+}
+
+fn Name.string(&self) string {
+    ret self.s
+}
+
+fn Name.nasm(&self) string {
+    ret toNASMName(self.s)
+}
+
+fn Name.path(&self) string {
+    var l: int = int(strings.len(self.s))
+    var i: int = l - 1
+    for i >= 0 {
+        if int(self.s[i]) == 46 {
+            ret toNASMName(self.s[0:i])
+        }
+        i = i - 1
+    }
+    ret ""
+}
+
+fn Name.isPrivate(&self) bool {
+    var i: int = 0
+    var l: int = int(strings.len(self.s))
+    var atStart: bool = true
+    for i < l {
+        var c: int = int(self.s[i])
+        if atStart && c == 95 {
+            ret true
+        }
+        atStart = c == 46
+        i = i + 1
+    }
+    ret false
+}
+
+fn Name.eq(&self, other: *Name) bool {
+    if unsafe.cast[uint](other) == 0 { ret false }
+    ret self.s == other.s
+}
+
+// match 返回两名称前缀相同的段数（0 表示首段就不同）。
+fn Name.match(&self, other: *Name) int {
+    if unsafe.cast[uint](other) == 0 { ret 0 }
+    var a: string = self.s
+    var b: string = other.s
+    var al: int = int(strings.len(a))
+    var bl: int = int(strings.len(b))
+    if al == 0 || bl == 0 { ret 0 }
+    var i: int = 0
+    var seg: int = 0
+    for i < al && i < bl {
+        if a[i] != b[i] {
+            ret seg
+        }
+        if int(a[i]) == 46 {
+            seg = seg + 1
+        }
+        i = i + 1
+    }
+    if al == bl {
+        ret seg + 1
+    }
+    ret seg
+}
+
+fn Name.check(&self) bool {
+    if self.isEmpty() { ret false }
+    var start: int = 0
+    var l: int = int(strings.len(self.s))
+    var i: int = 0
+    for i <= l {
+        if i == l || int(self.s[i]) == 46 {
+            if !checkName(self.s[start:i]) {
+                ret false
+            }
+            start = i + 1
+        }
+        i = i + 1
+    }
+    ret true
+}
+
+fn Name.fork(&self) Name {
+    var nn: Name
+    nn.s = self.s
+    ret nn
+}
+
+fn Name.setPkgPath(&self, pkgPath: string) {
+    var fixed: string = fixPathName(pkgPath)
+    if self.isEmpty() {
+        self.s = fixed
+        ret
+    }
+    self.s = fixed + "." + self.s
+}
+
+fn Name.join(&self, other: []string) {
+    var i: int = 0
+    var l: int = slices.len(&other)
+    for i < l {
+        var o: string = other[i]
+        if self.isEmpty() {
+            self.s = o
+        } else {
+            self.s = self.s + "." + o
+        }
+        i = i + 1
+    }
+}
+
+fn Name.forkJoin(&self, other: []string) Name {
+    var nn: Name = self.fork()
+    nn.join(other)
+    ret nn
+}
+
+// setFirst 用 name 的第一段替换 self 的第一段。
+fn Name.setFirst(&self, name: Name) {
+    if name.isEmpty() { ret }
+    var l: int = int(strings.len(self.s))
+    var i: int = 0
+    for i < l {
+        if int(self.s[i]) == 46 {
+            self.s = name.first() + self.s[i:l]
+            ret
+        }
+        i = i + 1
+    }
+    self.s = name.first()
+}
+
+fn checkName(name: string) bool {
+    var l: int = int(strings.len(name))
+    if l == 0 { ret false }
+    var c: int = int(name[0])
+    if !((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) {
+        ret false
+    }
+    var i: int = 1
+    for i < l {
+        c = int(name[i])
+        if !((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) {
+            ret false
+        }
+        i = i + 1
+    }
+    ret true
+}
+
+fn strSub(s: string, start: int, end: int) string {
+    var out: string = ""
+    var i: int = start
+    var l: int = int(strings.len(s))
+    if end > l { end = l }
+    for i < end {
+        out = out + strings.fromByte(u8(s[i]))
+        i = i + 1
+    }
+    ret out
+}
+
+fn fixPathName(path: string) string {
+    var out: string = ""
+    var i: int = 0
+    var l: int = int(strings.len(path))
+    for i < l {
+        var c: int = int(path[i])
+        if c == 92 || c == 58 || c == 32 {
+            c = 95
+        }
+        if c > 127 || c < 32 {
+            c = 95
+        }
+        out = out + strings.fromByte(u8(c))
+        i = i + 1
+    }
+    ret out
+}
+
+fn toNASMName(name: string) string {
+    if name == "main" { ret name }
+    var result: string = name
+    var isSystemPkg: bool = strings.contains(name, "/pkg/") || strings.contains(name, "\\pkg\\")
+    if isSystemPkg {
+        var pkgIndex: int = strings.lastIndex(name, "/pkg/")
+        if pkgIndex == -1 {
+            pkgIndex = strings.lastIndex(name, "\\pkg\\")
+        }
+        if pkgIndex != -1 {
+            result = "std_" + strSub(name, pkgIndex + 5, int(strings.len(name)))
+        }
+    }
+    ret sanitizeNASMName(result)
+}
+
+fn sanitizeNASMName(name: string) string {
+    var result: string = ""
+    var i: int = 0
+    var l: int = int(strings.len(name))
+    for i < l {
+        var c: int = int(name[i])
+        if (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95 {
+            result = result + strings.fromByte(u8(c))
+        } else if c == 47 || c == 92 || c == 46 || c == 45 {
+            result = result + "_"
+        } else {
+            result = result + "_u" + strings.itoa(c)
+        }
+        i = i + 1
+    }
+    for strings.contains(result, "__") {
+        result = strings.replaceAll(result, "__", "_")
+    }
+    if int(strings.len(result)) > 0 {
+        var c0: int = int(result[0])
+        if c0 >= 48 && c0 <= 57 {
+            result = "_" + result
+        }
+    }
+    ret result
+}
+
+fn isKeywordNameToken(t: *lexer.Token) bool {
+    if unsafe.cast[uint](t) == 0 { ret false }
+    if t.Type == lexer.KEYWORD {
+        switch t.Value {
+            case "var", "const", "let", "fn", "type", "struct", "interface", "enum", "import", "build", "if", "else", "for", "while", "switch", "case", "default", "ret", "return", "break", "continue", "defer", "true", "false", "nil", "self", "map", "range":
+                ret true
+            default:
+                ret false
+        }
+    }
+    ret false
+}
+
+// ParseName 解析名称（从 Go parser/name.go 移植，适配 selfhost lexer）。
+// wait=true 时跳过空白/分号/换行直到找到名称起点。
+fn Parser.parseName(&self, wait: bool) Name {
+    var name: Name
+    name.s = ""
+
+    if wait {
+        var t: *lexer.Token = self.Lexer.prefetch()
+        for t.Type != lexer.NAME {
+            if t.Type == lexer.NONE {
+                panic("need name")
+            }
+            self.Lexer.next()
+            t = self.Lexer.prefetch()
+        }
+    }
+
+    var tok: *lexer.Token = self.Lexer.next()
+    if tok.Type != lexer.NAME {
+        panic("need name")
+    }
+    name.s = tok.Value
+
+    for true {
+        var ft: *lexer.Token = self.Lexer.prefetch()
+        if !ft.eq(lexer.DELIMITER, ".") { break }
+        self.Lexer.next()
+        tok = self.Lexer.next()
+        if tok.Type != lexer.NAME {
+            panic("need name after '.'")
+        }
+        name.s = name.s + "." + tok.Value
+    }
+
+    ret name
+}
+
+// TypeRefKind 表示类型引用的种类。
+enum TypeRefKind {
+    TypeRefNamed
+    TypeRefPointer
+    TypeRefSlice
+    TypeRefArray
+    TypeRefMap
+    TypeRefFunc
+}
+
+// TypeRef 表示一个类型引用（支持泛型和嵌套）。
+type TypeRef struct {
+    kind: TypeRefKind
+    name: Name              // named: 基础名称（可含包路径/点路径）
+    genericArgs: []*TypeRef // named: 泛型实参 Box[T, U]
+    elem: *TypeRef          // pointer/slice/array: 元素类型
+    arrayLen: int           // array: [N]T
+    mapKey: *TypeRef        // map[K]V
+    mapVal: *TypeRef        // map[K]V
+    fnArgs: []*TypeRef      // fn(T1,T2)R
+    fnRet: []*TypeRef       // fn 返回值（支持多返回/单返回）
+}
+
+fn TypeRef.string(&self) string {
+    if unsafe.cast[uint](self) == 0 { ret "" }
+    switch self.kind {
+    case TypeRefPointer:
+        ret "*" + self.elem.string()
+    case TypeRefSlice:
+        ret "[]" + self.elem.string()
+    case TypeRefArray:
+        ret "[" + strings.itoa(self.arrayLen) + "]" + self.elem.string()
+    case TypeRefMap:
+        ret "map[" + self.mapKey.string() + "]" + self.mapVal.string()
+    case TypeRefFunc:
+        var out: string = "fn("
+        var i: int = 0
+        var l: int = slices.len(&self.fnArgs)
+        for i < l {
+            if i > 0 { out = out + "," }
+            out = out + self.fnArgs[i].string()
+            i = i + 1
+        }
+        out = out + ")"
+        var rl: int = slices.len(&self.fnRet)
+        if rl == 1 {
+            out = out + " " + self.fnRet[0].string()
+        } else if rl > 1 {
+            out = out + " ("
+            i = 0
+            for i < rl {
+                if i > 0 { out = out + "," }
+                out = out + self.fnRet[i].string()
+                i = i + 1
+            }
+            out = out + ")"
+        }
+        ret out
+    default:
+        var out: string = self.name.string()
+        var gl: int = slices.len(&self.genericArgs)
+        if gl > 0 {
+            out = out + "["
+            var i: int = 0
+            for i < gl {
+                if i > 0 { out = out + "," }
+                out = out + self.genericArgs[i].string()
+                i = i + 1
+            }
+            out = out + "]"
+        }
+        ret out
+    }
+}
+

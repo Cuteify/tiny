@@ -318,13 +318,13 @@ fn Parser.parseName(&self, wait: bool) Name {
     name.s = ""
 
     if wait {
-        var t: *lexer.Token = self.Lexer.front()
+        var t: *lexer.Token = self.Lexer.prefetch()
         for t.Type != lexer.NAME {
             if t.Type == lexer.NONE {
                 panic("need name")
             }
             self.Lexer.next()
-            t = self.Lexer.front()
+            t = self.Lexer.prefetch()
         }
     }
 
@@ -335,8 +335,8 @@ fn Parser.parseName(&self, wait: bool) Name {
     name.s = tok.Value
 
     for true {
-        var ft: *lexer.Token = self.Lexer.front()
-        if !ft.is(lexer.DELIMITER, ".") { break }
+        var ft: *lexer.Token = self.Lexer.prefetch()
+        if !ft.eq(lexer.DELIMITER, ".") { break }
         self.Lexer.next()
         tok = self.Lexer.next()
         if tok.Type != lexer.NAME {

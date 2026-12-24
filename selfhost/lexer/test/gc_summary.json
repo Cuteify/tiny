@@ -4664,9 +4664,9 @@
   "retKind": 0,
   "callsAny": null
 }
-== selfhost/lexer.Token.is
+== selfhost/lexer.Token.eq
 {
-  "name": "selfhost/lexer.Token.is",
+  "name": "selfhost/lexer.Token.eq",
   "params": [
     {
       "index": 0,
@@ -4699,9 +4699,9 @@
   "retKind": 0,
   "callsAny": null
 }
-== selfhost/lexer.Token.isSemiOrNewline
+== selfhost/lexer.Token.isSemi
 {
-  "name": "selfhost/lexer.Token.isSemiOrNewline",
+  "name": "selfhost/lexer.Token.isSemi",
   "params": [
     {
       "index": 0,

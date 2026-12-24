@@ -35102,8 +35102,8 @@ _dbg_sym_43 db `/home/gx/Desktop/______/tiny/selfhost/lexer.isDelimiter`, 0
 _dbg_sym_44 db `/home/gx/Desktop/______/tiny/selfhost/lexer.TokenType.string`, 0
 _dbg_sym_45 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Token.string`, 0
 _dbg_sym_46 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Token.isLineEnd`, 0
-_dbg_sym_47 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Token.isSemiOrNewline`, 0
-_dbg_sym_48 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Token.is`, 0
+_dbg_sym_47 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Token.isSemi`, 0
+_dbg_sym_48 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Token.eq`, 0
 _dbg_sym_49 db `/home/gx/Desktop/______/tiny/selfhost/lexer.renderVisible`, 0
 _dbg_sym_50 db `/home/gx/Desktop/______/tiny/selfhost/lexer.newRingBuffer`, 0
 _dbg_sym_51 db `/home/gx/Desktop/______/tiny/selfhost/lexer.RingBuffer.isFull`, 0

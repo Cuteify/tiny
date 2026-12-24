@@ -166,7 +166,7 @@ fn newCallExpr(name: Name, args: []*Expression) *Expression {
 fn isExprStop(tok: *lexer.Token) bool {
     if unsafe.cast[uint](tok) == 0 { ret true }
     if tok.Type == lexer.NONE { ret true }
-    if tok.isSemiOrNewline() { ret true }
+    if tok.isSemi() { ret true }
     if tok.Type == lexer.DELIMITER {
         if (tok.Value) == (",") { ret true }
         if (tok.Value) == (")") { ret true }
@@ -189,8 +189,8 @@ fn Parser.parseNameOperand(&self) Name {
 
 fn Parser.parseExpFromName(&self, name: Name, stopPos: int) *Expression {
     var nodeName: *Expression = nil
-    var lp: *lexer.Token = self.Lexer.front()
-    if lp.is(lexer.DELIMITER, "(") {
+    var lp: *lexer.Token = self.Lexer.prefetch()
+    if lp.eq(lexer.DELIMITER, "(") {
         var args: []*Expression = self.parseCallArgs()
         nodeName = newCallExpr(name, args)
     } else {
@@ -207,7 +207,7 @@ fn Parser.parseExpLoop(&self, stopPos: int, root0: *Expression, top0: *Expressio
     var done: bool = false
 
     for !done {
-        var tok: *lexer.Token = self.Lexer.front()
+        var tok: *lexer.Token = self.Lexer.prefetch()
         if stopPos >= 0 && tok.Pos >= stopPos {
             done = true
         }
@@ -231,8 +231,8 @@ fn Parser.parseExpLoop(&self, stopPos: int, root0: *Expression, top0: *Expressio
             } else {
                 var name: Name = self.parseNameOperand()
                 var nodeName: *Expression = nil
-                var lp: *lexer.Token = self.Lexer.front()
-                if lp.is(lexer.DELIMITER, "(") {
+                var lp: *lexer.Token = self.Lexer.prefetch()
+                if lp.eq(lexer.DELIMITER, "(") {
                     var args: []*Expression = self.parseCallArgs()
                     nodeName = newCallExpr(name, args)
                 } else {
@@ -341,11 +341,11 @@ fn infix(n: *Expression) string {
 fn Parser.parseCallArgs(&self) []*Expression {
     var args: []*Expression = []*Expression{}
     var open: *lexer.Token = self.Lexer.next()
-    if !open.is(lexer.DELIMITER, "(") {
+    if !open.eq(lexer.DELIMITER, "(") {
         panic("need '('")
     }
-    var t: *lexer.Token = self.Lexer.front()
-    if t.is(lexer.DELIMITER, ")") {
+    var t: *lexer.Token = self.Lexer.prefetch()
+    if t.eq(lexer.DELIMITER, ")") {
         self.Lexer.next()
         ret args
     }
@@ -354,17 +354,17 @@ fn Parser.parseCallArgs(&self) []*Expression {
         if unsafe.cast[uint](e) != 0 {
             slices.push(&args, e)
         }
-        var sep: *lexer.Token = self.Lexer.front()
-        if sep.is(lexer.DELIMITER, ",") {
+        var sep: *lexer.Token = self.Lexer.prefetch()
+        if sep.eq(lexer.DELIMITER, ",") {
             self.Lexer.next()
-            var next: *lexer.Token = self.Lexer.front()
-            if next.is(lexer.DELIMITER, ")") {
+            var next: *lexer.Token = self.Lexer.prefetch()
+            if next.eq(lexer.DELIMITER, ")") {
                 self.Lexer.next()
                 break
             }
             continue
         }
-        if sep.is(lexer.DELIMITER, ")") {
+        if sep.eq(lexer.DELIMITER, ")") {
             self.Lexer.next()
             break
         }

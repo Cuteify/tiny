@@ -18,8 +18,8 @@ fn IfBlock.parse(&self, p:*Parser) {
 
     // 找到 {
     for bracketCount != 0 || stopPos == 0 {
-        tok = p.Lexer.front()
-        if tok.isSemiOrNewline() {
+        tok = p.Lexer.prefetch()
+        if tok.isSemi() {
             panic("if condition parse error")
         }
         switch tok.Value {
