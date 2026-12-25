@@ -14,12 +14,12 @@ type StructBlock struct {
 }
 
 fn StructBlock.parse(&self, p: *Parser) {
-    p.Lexer.skipToken("struct")
-    var tok: *lexer.Token = p.Lexer.prefetch()
+    p.skip("struct")
+    var tok: *lexer.Token = p.cur()
     if tok.Type == lexer.NAME {
         self.name = tok.Value
-        p.Lexer.next()
-        tok = p.Lexer.prefetch()
+        p.read()
+        tok = p.cur()
     } else {
         self.name = ""
     }
@@ -27,12 +27,12 @@ fn StructBlock.parse(&self, p: *Parser) {
 }
 
 fn StructBlock.parseBody(&self, p: *Parser) {
-    var tok: *lexer.Token = p.Lexer.prefetch()
+    var tok: *lexer.Token = p.cur()
     // optional generic params
     if tok.eq(lexer.DELIMITER, "[") {
         var depth: int = 0
         for true {
-            var t: *lexer.Token = p.Lexer.next()
+            var t: *lexer.Token = p.read()
             if t.eq(lexer.DELIMITER, "[") { depth = depth + 1 }
             if t.eq(lexer.DELIMITER, "]") {
                 depth = depth - 1
@@ -40,7 +40,7 @@ fn StructBlock.parseBody(&self, p: *Parser) {
             }
             if t.Type == lexer.NONE { panic("struct generic parse error") }
         }
-        tok = p.Lexer.prefetch()
+        tok = p.cur()
     }
 
     if !tok.eq(lexer.DELIMITER, "{") {
@@ -48,7 +48,7 @@ fn StructBlock.parseBody(&self, p: *Parser) {
         p.ThisBlock.addChild(n1)
         ret
     }
-    p.Lexer.skipToken("{")
+    p.skip("{")
 
     self.fields = []*Field{}
     var n: *Node = newNodeLabeled(self, "Struct(" + self.name + ")")
@@ -56,21 +56,21 @@ fn StructBlock.parseBody(&self, p: *Parser) {
     p.ThisBlock = n
 
     for true {
-        tok = p.Lexer.prefetch()
+        tok = p.cur()
         if tok.eq(lexer.DELIMITER, "}") || tok.Type == lexer.NONE {
             break
         }
         if tok.isSemi() || tok.eq(lexer.DELIMITER, ",") {
-            p.Lexer.next()
+            p.read()
             continue
         }
         // field: name : Type  or name Type
         if tok.Type == lexer.NAME {
             var fname: string = tok.Value
-            p.Lexer.next()
-            var t2: *lexer.Token = p.Lexer.prefetch()
+            p.read()
+            var t2: *lexer.Token = p.cur()
             if t2.eq(lexer.DELIMITER, ":") {
-                p.Lexer.next()
+                p.read()
                 var tr: *TypeRef = p.parseTypeRef()
                 slices.push(&self.fields, &Field{name: fname, typ: tr})
             } else if t2.Type == lexer.NAME || t2.eq(lexer.DELIMITER, "*") || t2.eq(lexer.DELIMITER, "[") {
@@ -83,39 +83,51 @@ fn StructBlock.parseBody(&self, p: *Parser) {
             }
             continue
         }
-        p.Lexer.next()
+        p.read()
     }
     // 不消费 '}'，由主循环遇到 '}' 时回到父节点
 }
 
 fn Parser.parseTypeDecl(&self) {
-    self.Lexer.skipToken("type")
-    var nameTok: *lexer.Token = self.Lexer.next()
+    self.skip("type")
+    var nameTok: *lexer.Token = self.read()
     if nameTok.Type != lexer.NAME {
         panic("type need name")
     }
-    var tok: *lexer.Token = self.Lexer.prefetch()
+    var tok: *lexer.Token = self.cur()
     if tok.Type == lexer.KEYWORD && tok.Value == "struct" {
-        self.Lexer.next()
+        self.read()
         var sb: *StructBlock = &StructBlock{name: nameTok.Value}
         sb.parseBody(self)
         ret
     }
+    if tok.Type == lexer.KEYWORD && tok.Value == "enum" {
+        self.read()
+        var eb: *EnumBlock = &EnumBlock{name: nameTok.Value}
+        eb.parseBody(self)
+        ret
+    }
+    if tok.Type == lexer.KEYWORD && tok.Value == "interface" {
+        self.read()
+        var ib: *InterfaceBlock = &InterfaceBlock{name: nameTok.Value}
+        ib.parseBody(self)
+        ret
+    }
     // type alias/other: skip until line end
     for true {
-        var t: *lexer.Token = self.Lexer.prefetch()
+        var t: *lexer.Token = self.cur()
         if t.Type == lexer.NONE || t.isSemi() { break }
         if t.eq(lexer.DELIMITER, "{") {
             // skip block
             var depth: int = 0
             for true {
-                var x: *lexer.Token = self.Lexer.next()
+                var x: *lexer.Token = self.read()
                 if x.eq(lexer.DELIMITER, "{") { depth = depth + 1 }
                 if x.eq(lexer.DELIMITER, "}") { depth = depth - 1; if depth == 0 { break } }
                 if x.Type == lexer.NONE { break }
             }
             break
         }
-        self.Lexer.next()
+        self.read()
     }
 }

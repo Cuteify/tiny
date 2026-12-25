@@ -1,0 +1,23 @@
+import "../lexer"
+
+type GoBlock struct { dummy: int }
+
+fn GoBlock.parse(&self, p: *Parser) {
+    p.skip("go")
+    var stopPos: int = p.Lexer.Pos
+    for true {
+        var pt: *lexer.Token = p.cur()
+        if pt.Type == lexer.NONE || pt.isSemi() {
+            stopPos = pt.Pos
+            break
+        }
+        p.read()
+        stopPos = p.Lexer.Pos
+    }
+    var e: *Expression = p.parseExp(stopPos)
+    var n: *Node = newNodeLabeled(self, "Go")
+    p.ThisBlock.addChild(n)
+    if unsafe.cast[uint](e) != 0 {
+        n.addChild(newNodeLabeled(e, "Expr"))
+    }
+}

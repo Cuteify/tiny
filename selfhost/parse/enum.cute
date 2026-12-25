@@ -1,0 +1,63 @@
+import (
+    "std:slices"
+    "../lexer"
+)
+
+type EnumMember struct {
+    name: string
+    value: *Expression
+}
+
+type EnumBlock struct {
+    name: string
+    members: []*EnumMember
+}
+
+fn EnumBlock.parseBody(&self, p: *Parser) {
+    var tok: *lexer.Token = p.cur()
+    if tok.eq(lexer.DELIMITER, ":") {
+        // enum underlying type: enum : int8 { ... } (best-effort skip type)
+        p.read()
+        p.parseTypeRef()
+        tok = p.cur()
+    }
+    if !tok.eq(lexer.DELIMITER, "{") {
+        p.ThisBlock.addChild(newNodeLabeled(self, "Enum(" + self.name + ")"))
+        ret
+    }
+    p.skip("{")
+    self.members = []*EnumMember{}
+    var n: *Node = newNodeLabeled(self, "Enum(" + self.name + ")")
+    p.ThisBlock.addChild(n)
+    p.ThisBlock = n
+    for true {
+        tok = p.cur()
+        if tok.eq(lexer.DELIMITER, "}") || tok.Type == lexer.NONE { break }
+        if tok.isSemi() || tok.eq(lexer.DELIMITER, ",") { p.read(); continue }
+        if tok.Type == lexer.NAME {
+            var mname: string = tok.Value
+            p.read()
+            var m: *EnumMember = &EnumMember{name: mname}
+            tok = p.cur()
+            if tok.eq(lexer.DELIMITER, "=") {
+                p.read()
+                // consume until comma/newline/}
+                var stopPos: int = p.Lexer.Pos
+                for true {
+                    var pt: *lexer.Token = p.cur()
+                    if pt.Type == lexer.NONE || pt.isSemi() || pt.eq(lexer.DELIMITER, ",") || pt.eq(lexer.DELIMITER, "}") {
+                        stopPos = pt.Pos
+                        break
+                    }
+                    p.read()
+                    stopPos = p.Lexer.Pos
+                }
+                m.value = p.parseExp(stopPos)
+            }
+            slices.push(&self.members, m)
+            continue
+        }
+        p.read()
+    }
+    // '}' 由主循环消费
+}

@@ -267,9 +267,6 @@ func (c *Compiler) markRCFuncs(node *parser.Node) {
 			break
 		}
 	}
-	if !needAlloc && !needFree {
-		return
-	}
 	rcNames := map[string]bool{}
 	if needAlloc {
 		rcNames["mallocRC"] = true
@@ -279,9 +276,13 @@ func (c *Compiler) markRCFuncs(node *parser.Node) {
 	if needFree {
 		rcNames["rcDec"] = true
 		rcNames["rcInc"] = true
-		rcNames["dropInc"] = true
 		rcNames["free"] = true
 		rcNames["freeSlot"] = true
+	}
+	// dropInc 可能被 drop 函数 codegen 直接调用，始终保留
+	rcNames["dropInc"] = true
+	if !needAlloc && !needFree && len(rcNames) == 0 {
+		return
 	}
 	funcNodes := map[*parser.FuncBlock]*parser.Node{}
 	collectFuncNodes(node, funcNodes)

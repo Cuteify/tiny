@@ -9,17 +9,17 @@ type RetBlock struct {
 
 fn RetBlock.parse(&self, p: *Parser) {
     self.Values = []*Expression{}
-    var tok: *lexer.Token = p.Lexer.next() // consume ret/return
+    var tok: *lexer.Token = p.read() // consume ret/return
     _ = tok
     for true {
-        var t: *lexer.Token = p.Lexer.prefetch()
+        var t: *lexer.Token = p.cur()
         if t.Type == lexer.NONE || t.isSemi() || t.eq(lexer.DELIMITER, "}") {
             break
         }
         // parse expression to end of line/semicolon/comma context
         var stopPos: int = p.Lexer.Pos
         for true {
-            var pt: *lexer.Token = p.Lexer.prefetch()
+            var pt: *lexer.Token = p.cur()
             if pt.Type == lexer.NONE || pt.isSemi() || pt.eq(lexer.DELIMITER, "}") {
                 stopPos = pt.Pos
                 break
@@ -29,16 +29,16 @@ fn RetBlock.parse(&self, p: *Parser) {
                 // but need to be careful not to consume commas inside expressions; simple heuristic
                 break
             }
-            p.Lexer.next()
+            p.read()
             stopPos = p.Lexer.Pos
         }
         var e: *Expression = p.parseExp(stopPos)
         if unsafe.cast[uint](e) != 0 {
             slices.push(&self.Values, e)
         }
-        var sep: *lexer.Token = p.Lexer.prefetch()
+        var sep: *lexer.Token = p.cur()
         if sep.eq(lexer.DELIMITER, ",") {
-            p.Lexer.next()
+            p.read()
             continue
         }
         break

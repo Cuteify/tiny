@@ -10,6 +10,9 @@ type Parser struct {
 	Lexer             :*lexer.Lexer
 	Reporter          :*errors.Reporter
 	File              :string
+	curTok            :*lexer.Token
+	hasCur            :bool
+	curInCache        :bool
 }
 
 fn newParser(lex *lexer.Lexer) *Parser {
@@ -21,7 +24,67 @@ fn newParser(lex *lexer.Lexer) *Parser {
     r.ThisBlock = root
     r.Reporter = nil
     r.File = ""
+    r.curTok = nil
+    r.hasCur = false
+    r.curInCache = false
     ret r
+}
+
+// cur 返回当前 token（不消费）。用 prefetch() 只预取一次；已预取则复用。
+fn Parser.cur(&self) *lexer.Token {
+    if !self.hasCur {
+        self.curTok = self.Lexer.prefetch()
+        self.hasCur = true
+        self.curInCache = true
+    }
+    ret self.curTok
+}
+
+// read 消费当前 token。
+fn Parser.read(&self) *lexer.Token {
+    var t: *lexer.Token = self.cur()
+    self.hasCur = false
+    self.curTok = nil
+    if self.curInCache {
+        self.Lexer.next()
+        self.curInCache = false
+    }
+    ret t
+}
+
+fn Parser.skip(&self, t string) {
+    var nt: *lexer.Token = self.read()
+    if (nt.Type != lexer.KEYWORD && nt.Type != lexer.DELIMITER) || nt.Value != t {
+        panic("need token \"" + t + "\", but miss \""+nt.string()+"\"")
+    }
+}
+
+fn Parser.skipLFs(&self) {
+    for ; ; {
+        var t: *lexer.Token = self.read()
+        if t == nil || t.Type == lexer.NONE || !t.isLF() {
+            if t != nil {
+                self.curTok = t
+                self.hasCur = true
+                self.curInCache = false
+            }
+            ret
+        }
+    }
+}
+
+fn Parser.skipTerminators(&self) {
+    for ; ; {
+        var t: *lexer.Token = self.read()
+        if t == nil || t.Type == lexer.NONE || !t.isSemi() {
+            if t != nil {
+                self.curTok = t
+                self.hasCur = true
+                self.curInCache = false
+            }
+            ret
+        }
+    }
 }
 
 fn Parser.setReporter(&self, r *errors.Reporter, file string) {
@@ -56,7 +119,7 @@ fn Parser.next(&self) bool {
 	if unsafe.cast[uint](self.Reporter) != 0 {
 		if self.Reporter.HasPanic { ret true }
 	}
-	tok := self.Lexer.prefetch()
+tok := self.cur()
 	if tok.Type == lexer.KEYWORD {
 		switch tok.Value {
 			case "fn":
@@ -80,7 +143,7 @@ fn Parser.next(&self) bool {
 				rb.parse(self)
 				ret false
 			case "break", "continue":
-				self.Lexer.next()
+				self.read()
 				ret false
 			case "for":
 				fb := &ForBlock{}
@@ -90,6 +153,34 @@ fn Parser.next(&self) bool {
 				sb := &StructBlock{}
 				sb.parse(self)
 				ret false
+			case "enum":
+				eb := &EnumBlock{name: ""}
+				self.read()
+				eb.parseBody(self)
+				ret false
+			case "interface":
+				ib2 := &InterfaceBlock{name: ""}
+				self.read()
+				ib2.parseBody(self)
+				ret false
+			case "defer":
+				db := &DeferBlock{}
+				db.parse(self)
+				ret false
+			case "go":
+				gb := &GoBlock{}
+				gb.parse(self)
+				ret false
+			case "extern", "global", "pub", "priv", "readonly":
+				// 修饰符：消费后继续解析后续声明
+				self.read()
+				ret false
+			case "switch", "match", "select":
+				self.skipKeywordBlock(tok.Value)
+				ret false
+			case "impl":
+				self.skipKeywordBlock("impl")
+				ret false
 			case "type":
 				self.parseTypeDecl()
 				ret false
@@ -97,7 +188,7 @@ fn Parser.next(&self) bool {
 	}
 	if tok.Type == lexer.NAME {
 		var name: Name = self.parseName(false)
-		var nt: *lexer.Token = self.Lexer.prefetch()
+		var nt: *lexer.Token = self.cur()
 		var v: string = nt.Value
 		if nt.Type == lexer.NONE || nt.isSemi() {
 			errorDiag(self, "E1002", name.string())
@@ -118,12 +209,12 @@ fn Parser.next(&self) bool {
 		ret false
 	}
 	if tok.Type == lexer.DELIMITER && tok.isSemi() {
-		self.Lexer.next()
+		self.read()
 		ret false
 	}
 	if tok.eq(lexer.DELIMITER, "}") {
 		// 结束当前块
-		self.Lexer.skipToken("}")
+		self.skip("}")
 		if unsafe.cast[uint](self.ThisBlock) != 0 && unsafe.cast[uint](self.ThisBlock.Father) != 0 {
 			self.ThisBlock = self.ThisBlock.Father
 		}
@@ -131,10 +222,10 @@ fn Parser.next(&self) bool {
 	}
 	if tok.eq(lexer.DELIMITER, "{") {
 		// 匿名块/未识别块，跳过
-		self.Lexer.skipToken("{")
+		self.skip("{")
 		var depth: int = 1
 		for depth > 0 {
-			var t: *lexer.Token = self.Lexer.next()
+			var t: *lexer.Token = self.read()
 			if t.eq(lexer.DELIMITER, "{") { depth = depth + 1 }
 			if t.eq(lexer.DELIMITER, "}") { depth = depth - 1 }
 			if t.Type == lexer.NONE { break }

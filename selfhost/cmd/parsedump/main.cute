@@ -3,7 +3,7 @@ import "std:syscall"
 import "std:strings"
 import "std:memory"
 import "../../lexer"
-import "../../parse"
+import "../../parser"
 
 fn readFileText(path: string) string {
     var cap: int = 65536
@@ -43,17 +43,20 @@ fn readFileText(path: string) string {
     ret ""
 }
 
+const FILE_PATH: string = "/home/gx/Desktop/代码/tiny/pkg/console/console.cute"
+
 fn main() int {
-    var src: string = readFileText("pkg/console/console.cute")
+    var src: string = readFileText(FILE_PATH)
+    console.println("path=" + FILE_PATH)
     console.println("len=" + strings.itoa(strings.len(src)))
     if strings.len(src) == 0 {
         console.println("empty source")
         ret 1
     }
     var lex: *lexer.Lexer = lexer.newLexer(src)
-    var p: *parse.Parser = parse.newParser(lex)
+    var p: *parser.Parser = parser.newParser(lex)
     for !p.next() { }
-    parse.PrintAst(p.Block, 0)
+    parser.PrintAst(p.Block, 0)
     console.println("lines=" + strings.itoa(lex.Line))
     ret 0
 }

@@ -19,11 +19,11 @@ type CallBlock struct {
 
 fn CallBlock.parseArgs(&self, p:*Parser) {
     self.args = []*Arg{}
-    p.Lexer.skipToken("(")
+    p.skip("(")
 
-    var t: *lexer.Token = p.Lexer.prefetch()
+    var t: *lexer.Token = p.cur()
     if t.eq(lexer.DELIMITER, ")") {
-        p.Lexer.next()
+        p.read()
         ret
     }
 
@@ -32,18 +32,18 @@ fn CallBlock.parseArgs(&self, p:*Parser) {
         var a: *Arg = &Arg{val: e}
         slices.push(&self.args, a)
 
-        var sep: *lexer.Token = p.Lexer.prefetch()
+        var sep: *lexer.Token = p.cur()
         if sep.eq(lexer.DELIMITER, ",") {
-            p.Lexer.next()
-            var next: *lexer.Token = p.Lexer.prefetch()
+            p.read()
+            var next: *lexer.Token = p.cur()
             if next.eq(lexer.DELIMITER, ")") {
-                p.Lexer.next()
+                p.read()
                 break
             }
             continue
         }
         if sep.eq(lexer.DELIMITER, ")") {
-            p.Lexer.next()
+            p.read()
             break
         }
         panic("need ',' or ')'")
@@ -52,7 +52,7 @@ fn CallBlock.parseArgs(&self, p:*Parser) {
 
 fn CallBlock.parseWithName(&self, p:*Parser, name: Name) {
     self.name = name
-    var tok: *lexer.Token = p.Lexer.prefetch()
+    var tok: *lexer.Token = p.cur()
     if tok.eq(lexer.DELIMITER, "(") {
         self.parseArgs(p)
     }

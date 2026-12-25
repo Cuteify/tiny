@@ -24,6 +24,18 @@ fn println(s:string) i32 {
     ret n
 }
 
+type stringer interface {
+    string() string
+}
+
+fn print(i:stringer) i32 {
+    ret print(i.string())
+}
+
+fn println(i:int) i32 {
+    ret println(strings.itoa(i))
+}
+
 // read 从标准输入读取数据到缓冲区，返回读取的字节数
 fn read(buf:*u64, count:u64) i32 {
     ret syscall.read(STDIN, buf, count)

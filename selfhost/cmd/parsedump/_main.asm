@@ -3,19 +3,13 @@ section .bss
     __global__home_gx_Desktop_tiny_selfhost_lexer_gKwReady resb 1
     __global__home_gx_Desktop_tiny_selfhost_lexer_gDelimList resb 24
     __global__home_gx_Desktop_tiny_selfhost_lexer_gDelimReady resb 1
-    __global__home_gx_Desktop_tiny_selfhost_parse_ops resq 1
+    __global__home_gx_Desktop_tiny_selfhost_parser_ops resq 1
     __global_std_memory_gFreeHeads resq 1
     __global_std_memory_gLeaks resq 1
     __global_std_memory_gLeakSizes resq 1
     __global_std_memory_gAllLeaks resq 1
     __global_std_memory_gAllLeakSizes resq 1
 section .data
-    __global_std_console_ESC dq 27
-    __global_std_console_STDOUT_FD dq 1
-    __global_std_console_CURSOR_UP dq 65
-    __global_std_console_CURSOR_DOWN dq 66
-    __global_std_console_CURSOR_RIGHT dq 67
-    __global_std_console_CURSOR_LEFT dq 68
     __global_std_console_gTrueColor dq 0
     __global_std_console_g256Color dq 0
     __global_std_console_gMouse dq 0
@@ -27,6 +21,12 @@ section .data
     __global_std_console_gSixelMode dq 0
     __global_std_console_STDIN dd 0
     __global_std_console_STDOUT dd 1
+    __global_std_console_ESC dq 27
+    __global_std_console_STDOUT_FD dq 1
+    __global_std_console_CURSOR_UP dq 65
+    __global_std_console_CURSOR_DOWN dq 66
+    __global_std_console_CURSOR_RIGHT dq 67
+    __global_std_console_CURSOR_LEFT dq 68
     __global__home_gx_Desktop_tiny_selfhost_errors_ZH dq 1
     __global__home_gx_Desktop_tiny_selfhost_errors_ERROR dq 0
     __global__home_gx_Desktop_tiny_selfhost_errors_WARNING dq 1
@@ -39,17 +39,17 @@ section .data
     __global__home_gx_Desktop_tiny_selfhost_lexer_DELIMITER dq 3
     __global__home_gx_Desktop_tiny_selfhost_lexer_NUMBER dq 4
     __global__home_gx_Desktop_tiny_selfhost_lexer_NAME dq 5
-    __global__home_gx_Desktop_tiny_selfhost_parse_TypeRefNamed dq 0
-    __global__home_gx_Desktop_tiny_selfhost_parse_TypeRefPointer dq 1
-    __global__home_gx_Desktop_tiny_selfhost_parse_TypeRefSlice dq 2
-    __global__home_gx_Desktop_tiny_selfhost_parse_TypeRefArray dq 3
-    __global__home_gx_Desktop_tiny_selfhost_parse_TypeRefMap dq 4
-    __global__home_gx_Desktop_tiny_selfhost_parse_TypeRefFunc dq 5
-    __global__home_gx_Desktop_tiny_selfhost_parse_ExprNum dq 1
-    __global__home_gx_Desktop_tiny_selfhost_parse_ExprBinOp dq 2
-    __global__home_gx_Desktop_tiny_selfhost_parse_ExprUnaryOp dq 3
-    __global__home_gx_Desktop_tiny_selfhost_parse_ExprVar dq 4
-    __global__home_gx_Desktop_tiny_selfhost_parse_ExprCall dq 5
+    __global__home_gx_Desktop_tiny_selfhost_parser_TypeRefNamed dq 0
+    __global__home_gx_Desktop_tiny_selfhost_parser_TypeRefPointer dq 1
+    __global__home_gx_Desktop_tiny_selfhost_parser_TypeRefSlice dq 2
+    __global__home_gx_Desktop_tiny_selfhost_parser_TypeRefArray dq 3
+    __global__home_gx_Desktop_tiny_selfhost_parser_TypeRefMap dq 4
+    __global__home_gx_Desktop_tiny_selfhost_parser_TypeRefFunc dq 5
+    __global__home_gx_Desktop_tiny_selfhost_parser_ExprNum dq 1
+    __global__home_gx_Desktop_tiny_selfhost_parser_ExprBinOp dq 2
+    __global__home_gx_Desktop_tiny_selfhost_parser_ExprUnaryOp dq 3
+    __global__home_gx_Desktop_tiny_selfhost_parser_ExprVar dq 4
+    __global__home_gx_Desktop_tiny_selfhost_parser_ExprCall dq 5
     __global_std_memory_TINY_MAX dq 1024
     __global_std_memory_SMALL_MAX dq 4096
     __global_std_memory_MIDDLE_MAX dq 65536
@@ -115,7 +115,7 @@ _home_gx_Desktop_tiny_selfhost_cmd_parsedump_readFileText:
     mov RSI, QWORD [rsp+8]; 装载参数0
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
-    call std_console_println
+    call std_console_println1_string
     mov QWORD QWORD[rbp-160], 0
     mov QWORD [rbp-160+8], 0
     mov QWORD [rbp-160+16], 0
@@ -422,7 +422,7 @@ _home_gx_Desktop_tiny_selfhost_cmd_parsedump_readFileText:
     mov RSI, QWORD [rsp+8]; 装载参数0
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
-    call std_console_println
+    call std_console_println1_string
     mov QWORD QWORD[rbp-160], 0
     mov QWORD [rbp-160+8], 0
     mov QWORD [rbp-160+16], 0
@@ -462,9 +462,12 @@ main:
     push R15; 保存R15
     sub rsp, 120; 分配局部变量空间(120字节, 含对齐)
     sub rsp, 32; register args buffer
-    mov QWORD [rsp+0], str_4
-    mov QWORD [rsp+0+8], 24
-    mov QWORD [rsp+0+16], 24
+    mov RAX, QWORD [rel __global__home_gx_Desktop_tiny_selfhost_cmd_parsedump_FILE_PATH]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rel __global__home_gx_Desktop_tiny_selfhost_cmd_parsedump_FILE_PATH+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rel __global__home_gx_Desktop_tiny_selfhost_cmd_parsedump_FILE_PATH+16]
+    mov QWORD [rsp+0+16], RAX
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数0
@@ -479,6 +482,49 @@ main:
     mov RAX, QWORD [RBP-112+16]
     mov QWORD [rbp-64+16], RAX
 ; 设置变量src
+    sub rsp, 32; register args buffer
+    push str_4
+    push 5
+    mov RAX, QWORD [rel __global__home_gx_Desktop_tiny_selfhost_cmd_parsedump_FILE_PATH]
+    push RAX
+    mov RAX, QWORD [rel __global__home_gx_Desktop_tiny_selfhost_cmd_parsedump_FILE_PATH+8]
+    push RAX
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [rsp+0], RAX
+    mov QWORD [rsp+0+8], R9
+    mov QWORD [rsp+0+16], R12
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_console_println1_string
     sub rsp, 32; register args buffer
     push str_5
     push 4
@@ -539,7 +585,7 @@ main:
     mov RSI, QWORD [rsp+8]; 装载参数0
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
-    call std_console_println
+    call std_console_println1_string
     sub rsp, 32; register args buffer
     mov RAX, QWORD [rbp-64]
     mov QWORD [rsp+0+0], RAX
@@ -566,7 +612,7 @@ main:
     mov RSI, QWORD [rsp+8]; 装载参数0
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
-    call std_console_println
+    call std_console_println1_string
     mov RAX, 1
 ; return值存入RAX
     jmp func_end_main
@@ -592,7 +638,7 @@ main:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_newParser
+    call _home_gx_Desktop_tiny_selfhost_parser_newParser
     mov QWORD[rbp-80], RAX
 ; 设置变量p
 
@@ -606,7 +652,7 @@ main:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_next
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_next
     cmp RAX, 0
     sete al
     movzx RAX, al
@@ -633,7 +679,7 @@ main:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_PrintAst
+    call _home_gx_Desktop_tiny_selfhost_parser_PrintAst
     sub rsp, 32; register args buffer
     push str_7
     push 6
@@ -685,7 +731,7 @@ main:
     mov RSI, QWORD [rsp+8]; 装载参数0
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
-    call std_console_println
+    call std_console_println1_string
     mov RAX, 0
 ; return值存入RAX
     jmp func_end_main
@@ -1250,11 +1296,53 @@ std_debug_panic:
 ; ======函数完毕=======
 
 
-section .text.std_console_print progbits alloc exec nowrite align=16
-global std_console_print
+section .text.std_builtin_panic progbits alloc exec nowrite align=16
+global std_builtin_panic
 ; ==============================
-; Function: std_console_print
-std_console_print:
+; Function: std_builtin_panic
+std_builtin_panic:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
+    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
+    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
+    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
+    sub rsp, 32; register args buffer
+    mov RAX, QWORD [rbp-64]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-64+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-64+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_debug_panic
+    func_end_std_builtin_panic:
+    add rsp, 104; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.std_console_print1_string progbits alloc exec nowrite align=16
+global std_console_print1_string
+; ==============================
+; Function: std_console_print1_string
+std_console_print1_string:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -1319,8 +1407,8 @@ std_console_print:
     call std_memory_free
     mov EAX, DWORD[rbp-76]
 ; return值存入RAX
-    jmp func_end_std_console_print
-    func_end_std_console_print:
+    jmp func_end_std_console_print1_string
+    func_end_std_console_print1_string:
     add rsp, 120; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -1333,11 +1421,11 @@ std_console_print:
 ; ======函数完毕=======
 
 
-section .text.std_console_println progbits alloc exec nowrite align=16
-global std_console_println
+section .text.std_console_println1_string progbits alloc exec nowrite align=16
+global std_console_println1_string
 ; ==============================
-; Function: std_console_println
-std_console_println:
+; Function: std_console_println1_string
+std_console_println1_string:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -1361,7 +1449,7 @@ std_console_println:
     mov RSI, QWORD [rsp+8]; 装载参数0
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
-    call std_console_print
+    call std_console_print1_string
     mov DWORD[rbp-68], EAX
 ; 设置变量n
     mov EAX, DWORD[rbp-68]
@@ -1375,14 +1463,14 @@ std_console_println:
     mov RSI, QWORD [rsp+8]; 装载参数0
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
-    call std_console_print
+    call std_console_print1_string
     mov DWORD[rbp-68], EBX
     add DWORD[rbp-68], EAX
 ; 设置变量n
     mov EAX, DWORD[rbp-68]
 ; return值存入RAX
-    jmp func_end_std_console_println
-    func_end_std_console_println:
+    jmp func_end_std_console_println1_string
+    func_end_std_console_println1_string:
     add rsp, 120; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -1516,17 +1604,17 @@ _home_gx_Desktop_tiny_selfhost_errors_subStr:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp-112]
     test RBX, RBX
-    jge idx_norm_ok_35caa77023c0
+    jge idx_norm_ok_3d06afe67770
     add RBX, QWORD [rbp-64+8]
-    idx_norm_ok_35caa77023c0:
+    idx_norm_ok_3d06afe67770:
     test RBX, RBX
-    js idx_oob_35caa77024b0
+    js idx_oob_3d06afe67b30
     cmp QWORD [rbp-64+8], RBX
-    jg idx_ok_35caa77024b0
-    idx_oob_35caa77024b0:
+    jg idx_ok_3d06afe67b30
+    idx_oob_3d06afe67b30:
     push RBX
     call _panic_index_oob
-    idx_ok_35caa77024b0:
+    idx_ok_3d06afe67b30:
     mov RCX, QWORD [rbp-64]
     imul RBX, 1
     add RCX, RBX
@@ -1661,17 +1749,17 @@ _home_gx_Desktop_tiny_selfhost_errors_trimAsciiSpaces:
 
     mov RAX, QWORD[rbp-80]
     test RAX, RAX
-    jge idx_norm_ok_35caa7724c30
+    jge idx_norm_ok_3d06af5f03c0
     add RAX, QWORD [rbp-64+8]
-    idx_norm_ok_35caa7724c30:
+    idx_norm_ok_3d06af5f03c0:
     test RAX, RAX
-    js idx_oob_35caa7724d20
+    js idx_oob_3d06af5f04b0
     cmp QWORD [rbp-64+8], RAX
-    jg idx_ok_35caa7724d20
-    idx_oob_35caa7724d20:
+    jg idx_ok_3d06af5f04b0
+    idx_oob_3d06af5f04b0:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa7724d20:
+    idx_ok_3d06af5f04b0:
     mov RBX, QWORD [rbp-64]
     imul RAX, 1
     add RBX, RAX
@@ -1728,17 +1816,17 @@ _home_gx_Desktop_tiny_selfhost_errors_trimAsciiSpaces:
     mov RBX, 1
     sub RAX, RBX
     test RAX, RAX
-    jge idx_norm_ok_35caa7725b30
+    jge idx_norm_ok_3d06af5f12c0
     add RAX, QWORD [rbp-64+8]
-    idx_norm_ok_35caa7725b30:
+    idx_norm_ok_3d06af5f12c0:
     test RAX, RAX
-    js idx_oob_35caa7725d10
+    js idx_oob_3d06af5f14a0
     cmp QWORD [rbp-64+8], RAX
-    jg idx_ok_35caa7725d10
-    idx_oob_35caa7725d10:
+    jg idx_ok_3d06af5f14a0
+    idx_oob_3d06af5f14a0:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa7725d10:
+    idx_ok_3d06af5f14a0:
     mov RBX, QWORD [rbp-64]
     imul RAX, 1
     add RBX, RAX
@@ -1893,17 +1981,17 @@ _home_gx_Desktop_tiny_selfhost_errors_lookupInText:
 
     mov RAX, QWORD[rbp-104]
     test RAX, RAX
-    jge idx_norm_ok_35caa7740b40
+    jge idx_norm_ok_3d06af91c2d0
     add RAX, QWORD [rbp-64+8]
-    idx_norm_ok_35caa7740b40:
+    idx_norm_ok_3d06af91c2d0:
     test RAX, RAX
-    js idx_oob_35caa7740c30
+    js idx_oob_3d06af91c3c0
     cmp QWORD [rbp-64+8], RAX
-    jg idx_ok_35caa7740c30
-    idx_oob_35caa7740c30:
+    jg idx_ok_3d06af91c3c0
+    idx_oob_3d06af91c3c0:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa7740c30:
+    idx_ok_3d06af91c3c0:
     mov RBX, QWORD [rbp-64]
     imul RAX, 1
     add RBX, RAX
@@ -1958,17 +2046,17 @@ _home_gx_Desktop_tiny_selfhost_errors_lookupInText:
     mov RBX, 1
     sub RAX, RBX
     test RAX, RAX
-    jge idx_norm_ok_35caa774a0f0
+    jge idx_norm_ok_3d06af91d770
     add RAX, QWORD [rbp-64+8]
-    idx_norm_ok_35caa774a0f0:
+    idx_norm_ok_3d06af91d770:
     test RAX, RAX
-    js idx_oob_35caa774a2d0
+    js idx_oob_3d06af91d950
     cmp QWORD [rbp-64+8], RAX
-    jg idx_ok_35caa774a2d0
-    idx_oob_35caa774a2d0:
+    jg idx_ok_3d06af91d950
+    idx_oob_3d06af91d950:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa774a2d0:
+    idx_ok_3d06af91d950:
     mov RBX, QWORD [rbp-64]
     imul RAX, 1
     add RBX, RAX
@@ -2001,17 +2089,17 @@ _home_gx_Desktop_tiny_selfhost_errors_lookupInText:
     end_if_15:
     mov RAX, QWORD[rbp-112]
     test RAX, RAX
-    jge idx_norm_ok_35caa774af00
+    jge idx_norm_ok_3d06af91e690
     add RAX, QWORD [rbp-64+8]
-    idx_norm_ok_35caa774af00:
+    idx_norm_ok_3d06af91e690:
     test RAX, RAX
-    js idx_oob_35caa774aff0
+    js idx_oob_3d06af91e780
     cmp QWORD [rbp-64+8], RAX
-    jg idx_ok_35caa774aff0
-    idx_oob_35caa774aff0:
+    jg idx_ok_3d06af91e780
+    idx_oob_3d06af91e780:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa774aff0:
+    idx_ok_3d06af91e780:
     mov RBX, QWORD [rbp-64]
     imul RAX, 1
     add RBX, RAX
@@ -2049,17 +2137,17 @@ _home_gx_Desktop_tiny_selfhost_errors_lookupInText:
 
     mov RAX, QWORD[rbp-139]
     test RAX, RAX
-    jge idx_norm_ok_35caa774bc20
+    jge idx_norm_ok_3d06af91f3b0
     add RAX, QWORD [rbp-64+8]
-    idx_norm_ok_35caa774bc20:
+    idx_norm_ok_3d06af91f3b0:
     test RAX, RAX
-    js idx_oob_35caa774bd10
+    js idx_oob_3d06af91f4a0
     cmp QWORD [rbp-64+8], RAX
-    jg idx_ok_35caa774bd10
-    idx_oob_35caa774bd10:
+    jg idx_ok_3d06af91f4a0
+    idx_oob_3d06af91f4a0:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa774bd10:
+    idx_ok_3d06af91f4a0:
     mov RBX, QWORD [rbp-64]
     imul RAX, 1
     add RBX, RAX
@@ -3503,17 +3591,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_isKeyword:
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-112]
     test RAX, RAX
-    jge idx_norm_ok_35caa7662000
+    jge idx_norm_ok_3d06afce0d20
     add RAX, QWORD [rbp-88+8]
-    idx_norm_ok_35caa7662000:
+    idx_norm_ok_3d06afce0d20:
     test RAX, RAX
-    js idx_oob_35caa76620f0
+    js idx_oob_3d06afce10e0
     cmp QWORD [rbp-88+8], RAX
-    jg idx_ok_35caa76620f0
-    idx_oob_35caa76620f0:
+    jg idx_ok_3d06afce10e0
+    idx_oob_3d06afce10e0:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa76620f0:
+    idx_ok_3d06afce10e0:
     mov RBX, QWORD [rbp-88]
     imul RAX, 24
     add RBX, RAX
@@ -3638,17 +3726,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_isDelimiter:
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-96]
     test RAX, RAX
-    jge idx_norm_ok_35caa7663b30
+    jge idx_norm_ok_3d06afd4b950
     add RAX, QWORD [rbp-88+8]
-    idx_norm_ok_35caa7663b30:
+    idx_norm_ok_3d06afd4b950:
     test RAX, RAX
-    js idx_oob_35caa7663c20
+    js idx_oob_3d06afd4bd10
     cmp QWORD [rbp-88+8], RAX
-    jg idx_ok_35caa7663c20
-    idx_oob_35caa7663c20:
+    jg idx_ok_3d06afd4bd10
+    idx_oob_3d06afd4bd10:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa7663c20:
+    idx_ok_3d06afd4bd10:
     mov RBX, QWORD [rbp-88]
     imul RAX, 24
     add RBX, RAX
@@ -3913,17 +4001,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_RingBuffer_write:
     mov RAX, QWORD [RCX+32]
     mov RBX, QWORD[rbp+-48]
     test RAX, RAX
-    jge idx_norm_ok_35caa766da40
+    jge idx_norm_ok_3d06afd67860
     add RAX, QWORD [RBX+8]
-    idx_norm_ok_35caa766da40:
+    idx_norm_ok_3d06afd67860:
     test RAX, RAX
-    js idxw_oob_35caa766dc20
+    js idxw_oob_3d06afd6e000
     cmp QWORD [RBX+8], RAX
-    jg idxw_ok_35caa766dc20
-    idxw_oob_35caa766dc20:
+    jg idxw_ok_3d06afd6e000
+    idxw_oob_3d06afd6e000:
     push RAX
     call _panic_index_oob
-    idxw_ok_35caa766dc20:
+    idxw_ok_3d06afd6e000:
     mov RCX, QWORD[rbp+-48]
     mov RBX, QWORD [RCX]
     imul RAX, 8
@@ -4012,17 +4100,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_RingBuffer_read:
     mov RAX, QWORD [RCX+24]
     mov RBX, QWORD[rbp+-48]
     test RAX, RAX
-    jge idx_norm_ok_35caa767d860
+    jge idx_norm_ok_3d06afd8ee10
     add RAX, QWORD [RBX+8]
-    idx_norm_ok_35caa767d860:
+    idx_norm_ok_3d06afd8ee10:
     test RAX, RAX
-    js idx_oob_35caa767d950
+    js idx_oob_3d06afd8ef00
     cmp QWORD [RBX+8], RAX
-    jg idx_ok_35caa767d950
-    idx_oob_35caa767d950:
+    jg idx_ok_3d06afd8ef00
+    idx_oob_3d06afd8ef00:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa767d950:
+    idx_ok_3d06afd8ef00:
     mov RCX, QWORD[rbp+-48]
     mov RBX, QWORD [RCX]
     imul RAX, 8
@@ -4034,17 +4122,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_RingBuffer_read:
     mov RAX, QWORD [RCX+24]
     mov RBX, QWORD[rbp+-48]
     test RAX, RAX
-    jge idx_norm_ok_35caa767dc20
+    jge idx_norm_ok_3d06afd8f860
     add RAX, QWORD [RBX+8]
-    idx_norm_ok_35caa767dc20:
+    idx_norm_ok_3d06afd8f860:
     test RAX, RAX
-    js idxw_oob_35caa767de00
+    js idxw_oob_3d06afd8fd10
     cmp QWORD [RBX+8], RAX
-    jg idxw_ok_35caa767de00
-    idxw_oob_35caa767de00:
+    jg idxw_ok_3d06afd8fd10
+    idxw_oob_3d06afd8fd10:
     push RAX
     call _panic_index_oob
-    idxw_ok_35caa767de00:
+    idxw_ok_3d06afd8fd10:
     mov RCX, QWORD[rbp+-48]
     mov RBX, QWORD [RCX]
     imul RAX, 8
@@ -4239,17 +4327,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_numberBase:
     end_if_37:
     mov RAX, QWORD[rbp-72]
     test RAX, RAX
-    jge idx_norm_ok_35caa77bf950
+    jge idx_norm_ok_3d06afc7f0e0
     add RAX, QWORD [rbp-64+8]
-    idx_norm_ok_35caa77bf950:
+    idx_norm_ok_3d06afc7f0e0:
     test RAX, RAX
-    js idx_oob_35caa77bfa40
+    js idx_oob_3d06afc7f1d0
     cmp QWORD [rbp-64+8], RAX
-    jg idx_ok_35caa77bfa40
-    idx_oob_35caa77bfa40:
+    jg idx_ok_3d06afc7f1d0
+    idx_oob_3d06afc7f1d0:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa77bfa40:
+    idx_ok_3d06afc7f1d0:
     mov RBX, QWORD [rbp-64]
     imul RAX, 1
     add RBX, RAX
@@ -4266,17 +4354,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_numberBase:
     mov RBX, 1
     add RAX, RBX
     test RAX, RAX
-    jge idx_norm_ok_35caa77c81e0
+    jge idx_norm_ok_3d06afc7f860
     add RAX, QWORD [rbp-64+8]
-    idx_norm_ok_35caa77c81e0:
+    idx_norm_ok_3d06afc7f860:
     test RAX, RAX
-    js idx_oob_35caa77c83c0
+    js idx_oob_3d06afc7fa40
     cmp QWORD [rbp-64+8], RAX
-    jg idx_ok_35caa77c83c0
-    idx_oob_35caa77c83c0:
+    jg idx_ok_3d06afc7fa40
+    idx_oob_3d06afc7fa40:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa77c83c0:
+    idx_ok_3d06afc7fa40:
     mov RBX, QWORD [rbp-64]
     imul RAX, 1
     add RBX, RAX
@@ -4389,17 +4477,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch:
     mov RBX, QWORD[rbp+-48]
     mov RAX, QWORD [RBX+72]
     test RAX, RAX
-    jge idx_norm_ok_35caa77cc4b0
+    jge idx_norm_ok_3d06afca7b30
     add RAX, QWORD [rbp-72+8]
-    idx_norm_ok_35caa77cc4b0:
+    idx_norm_ok_3d06afca7b30:
     test RAX, RAX
-    js idx_oob_35caa77cc5a0
+    js idx_oob_3d06afca7c20
     cmp QWORD [rbp-72+8], RAX
-    jg idx_ok_35caa77cc5a0
-    idx_oob_35caa77cc5a0:
+    jg idx_ok_3d06afca7c20
+    idx_oob_3d06afca7c20:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa77cc5a0:
+    idx_ok_3d06afca7c20:
     mov RBX, QWORD [rbp-72]
     imul RAX, 1
     add RBX, RAX
@@ -4520,17 +4608,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch:
     mov RBX, QWORD[rbp+-48]
     mov RAX, QWORD [RBX+72]
     test RAX, RAX
-    jge idx_norm_ok_35caa77d0780
+    jge idx_norm_ok_3d06afca9e00
     add RAX, QWORD [rbp-72+8]
-    idx_norm_ok_35caa77d0780:
+    idx_norm_ok_3d06afca9e00:
     test RAX, RAX
-    js idx_oob_35caa77d0870
+    js idx_oob_3d06afcac000
     cmp QWORD [rbp-72+8], RAX
-    jg idx_ok_35caa77d0870
-    idx_oob_35caa77d0870:
+    jg idx_ok_3d06afcac000
+    idx_oob_3d06afcac000:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa77d0870:
+    idx_ok_3d06afcac000:
     mov RBX, QWORD [rbp-72]
     imul RAX, 1
     add RBX, RAX
@@ -4630,17 +4718,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch:
     mov RBX, QWORD[rbp+-48]
     mov RAX, QWORD [RBX+72]
     test RAX, RAX
-    jge idx_norm_ok_35caa77da870
+    jge idx_norm_ok_3d06afcae000
     add RAX, QWORD [rbp-72+8]
-    idx_norm_ok_35caa77da870:
+    idx_norm_ok_3d06afcae000:
     test RAX, RAX
-    js idx_oob_35caa77da960
+    js idx_oob_3d06afcae0f0
     cmp QWORD [rbp-72+8], RAX
-    jg idx_ok_35caa77da960
-    idx_oob_35caa77da960:
+    jg idx_ok_3d06afcae0f0
+    idx_oob_3d06afcae0f0:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa77da960:
+    idx_ok_3d06afcae0f0:
     mov RBX, QWORD [rbp-72]
     imul RAX, 1
     add RBX, RAX
@@ -4665,17 +4753,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch:
     and_mid_3:
     mov RAX, QWORD[rbp-105]
     test RAX, RAX
-    jge idx_norm_ok_35caa77db4a0
+    jge idx_norm_ok_3d06afcaec30
     add RAX, QWORD [rbp-72+8]
-    idx_norm_ok_35caa77db4a0:
+    idx_norm_ok_3d06afcaec30:
     test RAX, RAX
-    js idx_oob_35caa77db590
+    js idx_oob_3d06afcaed20
     cmp QWORD [rbp-72+8], RAX
-    jg idx_ok_35caa77db590
-    idx_oob_35caa77db590:
+    jg idx_ok_3d06afcaed20
+    idx_oob_3d06afcaed20:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa77db590:
+    idx_ok_3d06afcaed20:
     mov RBX, QWORD [rbp-72]
     imul RAX, 1
     add RBX, RAX
@@ -4823,17 +4911,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch:
     mov RBX, QWORD[rbp+-48]
     mov RAX, QWORD [RBX+72]
     test RAX, RAX
-    jge idx_norm_ok_35caa77ea2d0
+    jge idx_norm_ok_3d06afce3950
     add RAX, QWORD [rbp-72+8]
-    idx_norm_ok_35caa77ea2d0:
+    idx_norm_ok_3d06afce3950:
     test RAX, RAX
-    js idx_oob_35caa77ea3c0
+    js idx_oob_3d06afce3a40
     cmp QWORD [rbp-72+8], RAX
-    jg idx_ok_35caa77ea3c0
-    idx_oob_35caa77ea3c0:
+    jg idx_ok_3d06afce3a40
+    idx_oob_3d06afce3a40:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa77ea3c0:
+    idx_ok_3d06afce3a40:
     mov RBX, QWORD [rbp-72]
     imul RAX, 1
     add RBX, RAX
@@ -4845,17 +4933,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch:
     mov RBX, QWORD[rbp+-48]
     mov RAX, QWORD [RBX+72]
     test RAX, RAX
-    jge idx_norm_ok_35caa77ea960
+    jge idx_norm_ok_3d06afd040f0
     add RAX, QWORD [rbp-72+8]
-    idx_norm_ok_35caa77ea960:
+    idx_norm_ok_3d06afd040f0:
     test RAX, RAX
-    js idx_oob_35caa77eaa50
+    js idx_oob_3d06afd041e0
     cmp QWORD [rbp-72+8], RAX
-    jg idx_ok_35caa77eaa50
-    idx_oob_35caa77eaa50:
+    jg idx_ok_3d06afd041e0
+    idx_oob_3d06afd041e0:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa77eaa50:
+    idx_ok_3d06afd041e0:
     mov RBX, QWORD [rbp-72]
     imul RAX, 1
     add RBX, RAX
@@ -5129,17 +5217,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_Lexer_handleNumber:
 
     mov RAX, QWORD[rbp-128]
     test RAX, RAX
-    jge idx_norm_ok_35caa7804e10
+    jge idx_norm_ok_3d06afd0a5a0
     add RAX, QWORD [rbp-72+8]
-    idx_norm_ok_35caa7804e10:
+    idx_norm_ok_3d06afd0a5a0:
     test RAX, RAX
-    js idx_oob_35caa7804f00
+    js idx_oob_3d06afd0a690
     cmp QWORD [rbp-72+8], RAX
-    jg idx_ok_35caa7804f00
-    idx_oob_35caa7804f00:
+    jg idx_ok_3d06afd0a690
+    idx_oob_3d06afd0a690:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa7804f00:
+    idx_ok_3d06afd0a690:
     mov RBX, QWORD [rbp-72]
     imul RAX, 1
     add RBX, RAX
@@ -5219,17 +5307,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_Lexer_handleNumber:
     mov RCX, 1
     sub RBX, RCX
     test RBX, RBX
-    jge idx_norm_ok_35caa7688e10
+    jge idx_norm_ok_3d06afd0c4b0
     add RBX, QWORD [rbp-72+8]
-    idx_norm_ok_35caa7688e10:
+    idx_norm_ok_3d06afd0c4b0:
     test RBX, RBX
-    js idx_oob_35caa7688ff0
+    js idx_oob_3d06afd0c690
     cmp QWORD [rbp-72+8], RBX
-    jg idx_ok_35caa7688ff0
-    idx_oob_35caa7688ff0:
+    jg idx_ok_3d06afd0c690
+    idx_oob_3d06afd0c690:
     push RBX
     call _panic_index_oob
-    idx_ok_35caa7688ff0:
+    idx_ok_3d06afd0c690:
     mov RCX, QWORD [rbp-72]
     imul RBX, 1
     add RCX, RBX
@@ -5242,17 +5330,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_Lexer_handleNumber:
     mov RDX, 1
     sub RCX, RDX
     test RCX, RCX
-    jge idx_norm_ok_35caa7689680
+    jge idx_norm_ok_3d06afd0cd20
     add RCX, QWORD [rbp-72+8]
-    idx_norm_ok_35caa7689680:
+    idx_norm_ok_3d06afd0cd20:
     test RCX, RCX
-    js idx_oob_35caa7689860
+    js idx_oob_3d06afd0cf00
     cmp QWORD [rbp-72+8], RCX
-    jg idx_ok_35caa7689860
-    idx_oob_35caa7689860:
+    jg idx_ok_3d06afd0cf00
+    idx_oob_3d06afd0cf00:
     push RCX
     call _panic_index_oob
-    idx_ok_35caa7689860:
+    idx_ok_3d06afd0cf00:
     mov RDX, QWORD [rbp-72]
     imul RCX, 1
     add RDX, RCX
@@ -5308,17 +5396,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_Lexer_handleNumber:
     if_55:
     mov RAX, QWORD[rbp-128]
     test RAX, RAX
-    jge idx_norm_ok_35caa7453860
+    jge idx_norm_ok_3d06afd0dd10
     add RAX, QWORD [rbp-72+8]
-    idx_norm_ok_35caa7453860:
+    idx_norm_ok_3d06afd0dd10:
     test RAX, RAX
-    js idx_oob_35caa7453950
+    js idx_oob_3d06afd0de00
     cmp QWORD [rbp-72+8], RAX
-    jg idx_ok_35caa7453950
-    idx_oob_35caa7453950:
+    jg idx_ok_3d06afd0de00
+    idx_oob_3d06afd0de00:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa7453950:
+    idx_ok_3d06afd0de00:
     mov RBX, QWORD [rbp-72]
     imul RAX, 1
     add RBX, RAX
@@ -5794,17 +5882,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_Lexer_handleString:
 
     mov RAX, QWORD[rbp-120]
     test RAX, RAX
-    jge idx_norm_ok_35caa74dbb30
+    jge idx_norm_ok_3d06afd54ff0
     add RAX, QWORD [rbp-80+8]
-    idx_norm_ok_35caa74dbb30:
+    idx_norm_ok_3d06afd54ff0:
     test RAX, RAX
-    js idx_oob_35caa74dbc20
+    js idx_oob_3d06afd550e0
     cmp QWORD [rbp-80+8], RAX
-    jg idx_ok_35caa74dbc20
-    idx_oob_35caa74dbc20:
+    jg idx_ok_3d06afd550e0
+    idx_oob_3d06afd550e0:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa74dbc20:
+    idx_ok_3d06afd550e0:
     mov RBX, QWORD [rbp-80]
     imul RAX, 1
     add RBX, RAX
@@ -6578,17 +6666,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_Lexer_handleComment:
     if_66:
     mov RAX, QWORD[rbp-112]
     test RAX, RAX
-    jge idx_norm_ok_35caa75b7770
+    jge idx_norm_ok_3d06afdc7a40
     add RAX, QWORD [rbp-96+8]
-    idx_norm_ok_35caa75b7770:
+    idx_norm_ok_3d06afdc7a40:
     test RAX, RAX
-    js idx_oob_35caa75c24b0
+    js idx_oob_3d06afdc7b30
     cmp QWORD [rbp-96+8], RAX
-    jg idx_ok_35caa75c24b0
-    idx_oob_35caa75c24b0:
+    jg idx_ok_3d06afdc7b30
+    idx_oob_3d06afdc7b30:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa75c24b0:
+    idx_ok_3d06afdc7b30:
     mov RBX, QWORD [rbp-96]
     imul RAX, 1
     add RBX, RAX
@@ -6623,17 +6711,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_Lexer_handleComment:
     else_if_66:
     mov RAX, QWORD[rbp-112]
     test RAX, RAX
-    jge idx_norm_ok_35caa75e7a40
+    jge idx_norm_ok_3d06afdceb40
     add RAX, QWORD [rbp-96+8]
-    idx_norm_ok_35caa75e7a40:
+    idx_norm_ok_3d06afdceb40:
     test RAX, RAX
-    js idx_oob_35caa7601b30
+    js idx_oob_3d06afdcec30
     cmp QWORD [rbp-96+8], RAX
-    jg idx_ok_35caa7601b30
-    idx_oob_35caa7601b30:
+    jg idx_ok_3d06afdcec30
+    idx_oob_3d06afdcec30:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa7601b30:
+    idx_ok_3d06afdcec30:
     mov RBX, QWORD [rbp-96]
     imul RAX, 1
     add RBX, RAX
@@ -6675,17 +6763,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_Lexer_handleComment:
     and_mid_7:
     mov RBX, QWORD[rbp-112]
     test RBX, RBX
-    jge idx_norm_ok_35caa763a1e0
+    jge idx_norm_ok_3d06afde81e0
     add RBX, QWORD [rbp-96+8]
-    idx_norm_ok_35caa763a1e0:
+    idx_norm_ok_3d06afde81e0:
     test RBX, RBX
-    js idx_oob_35caa763a2d0
+    js idx_oob_3d06afde82d0
     cmp QWORD [rbp-96+8], RBX
-    jg idx_ok_35caa763a2d0
-    idx_oob_35caa763a2d0:
+    jg idx_ok_3d06afde82d0
+    idx_oob_3d06afde82d0:
     push RBX
     call _panic_index_oob
-    idx_ok_35caa763a2d0:
+    idx_ok_3d06afde82d0:
     mov RCX, QWORD [rbp-96]
     imul RBX, 1
     add RCX, RBX
@@ -6698,17 +6786,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_Lexer_handleComment:
     mov RCX, 1
     add RBX, RCX
     test RBX, RBX
-    jge idx_norm_ok_35caa765d950
+    jge idx_norm_ok_3d06afde8960
     add RBX, QWORD [rbp-96+8]
-    idx_norm_ok_35caa765d950:
+    idx_norm_ok_3d06afde8960:
     test RBX, RBX
-    js idx_oob_35caa76622d0
+    js idx_oob_3d06afde8b40
     cmp QWORD [rbp-96+8], RBX
-    jg idx_ok_35caa76622d0
-    idx_oob_35caa76622d0:
+    jg idx_ok_3d06afde8b40
+    idx_oob_3d06afde8b40:
     push RBX
     call _panic_index_oob
-    idx_ok_35caa76622d0:
+    idx_ok_3d06afde8b40:
     mov RCX, QWORD [rbp-96]
     imul RBX, 1
     add RCX, RBX
@@ -7748,17 +7836,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_renderVisible:
 
     mov RAX, QWORD[rbp-88]
     test RAX, RAX
-    jge idx_norm_ok_35caa78350e0
+    jge idx_norm_ok_3d06afeafa40
     add RAX, QWORD [rbp-64+8]
-    idx_norm_ok_35caa78350e0:
+    idx_norm_ok_3d06afeafa40:
     test RAX, RAX
-    js idx_oob_35caa78351d0
+    js idx_oob_3d06afeafb30
     cmp QWORD [rbp-64+8], RAX
-    jg idx_ok_35caa78351d0
-    idx_oob_35caa78351d0:
+    jg idx_ok_3d06afeafb30
+    idx_oob_3d06afeafb30:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa78351d0:
+    idx_ok_3d06afeafb30:
     mov RBX, QWORD [rbp-64]
     imul RAX, 1
     add RBX, RAX
@@ -7839,17 +7927,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_renderVisible:
 
     mov RAX, QWORD[rbp-88]
     test RAX, RAX
-    jge idx_norm_ok_35caa7836f00
+    jge idx_norm_ok_3d06afec7860
     add RAX, QWORD [rbp-64+8]
-    idx_norm_ok_35caa7836f00:
+    idx_norm_ok_3d06afec7860:
     test RAX, RAX
-    js idx_oob_35caa7836ff0
+    js idx_oob_3d06afec7950
     cmp QWORD [rbp-64+8], RAX
-    jg idx_ok_35caa7836ff0
-    idx_oob_35caa7836ff0:
+    jg idx_ok_3d06afec7950
+    idx_oob_3d06afec7950:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa7836ff0:
+    idx_ok_3d06afec7950:
     mov RBX, QWORD [rbp-64]
     imul RAX, 1
     add RBX, RAX
@@ -7879,17 +7967,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_renderVisible:
     mov RBX, QWORD[rbp-88]
     add RAX, RBX
     test RAX, RAX
-    jge idx_norm_ok_35caa78374a0
+    jge idx_norm_ok_3d06afec7e00
     add RAX, QWORD [rbp-128+8]
-    idx_norm_ok_35caa78374a0:
+    idx_norm_ok_3d06afec7e00:
     test RAX, RAX
-    js idxw_oob_35caa7837770
+    js idxw_oob_3d06afecc1e0
     cmp QWORD [rbp-128+8], RAX
-    jg idxw_ok_35caa7837770
-    idxw_oob_35caa7837770:
+    jg idxw_ok_3d06afecc1e0
+    idxw_oob_3d06afecc1e0:
     push RAX
     call _panic_index_oob
-    idxw_ok_35caa7837770:
+    idxw_ok_3d06afecc1e0:
     mov RBX, QWORD [rbp-128]
     imul RAX, 1
     add RBX, RAX
@@ -7902,17 +7990,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_renderVisible:
     mov RCX, 1
     add RAX, RCX
     test RAX, RAX
-    jge idx_norm_ok_35caa7837e00
+    jge idx_norm_ok_3d06afecc870
     add RAX, QWORD [rbp-128+8]
-    idx_norm_ok_35caa7837e00:
+    idx_norm_ok_3d06afecc870:
     test RAX, RAX
-    js idxw_oob_35caa78381e0
+    js idxw_oob_3d06afeccb40
     cmp QWORD [rbp-128+8], RAX
-    jg idxw_ok_35caa78381e0
-    idxw_oob_35caa78381e0:
+    jg idxw_ok_3d06afeccb40
+    idxw_oob_3d06afeccb40:
     push RAX
     call _panic_index_oob
-    idxw_ok_35caa78381e0:
+    idxw_ok_3d06afeccb40:
     mov RCX, QWORD [rbp-128]
     imul RAX, 1
     add RCX, RAX
@@ -7930,17 +8018,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_renderVisible:
     mov RDX, QWORD[rbp-88]
     add RAX, RDX
     test RAX, RAX
-    jge idx_norm_ok_35caa7838a50
+    jge idx_norm_ok_3d06afecd3b0
     add RAX, QWORD [rbp-128+8]
-    idx_norm_ok_35caa7838a50:
+    idx_norm_ok_3d06afecd3b0:
     test RAX, RAX
-    js idxw_oob_35caa7838d20
+    js idxw_oob_3d06afecd680
     cmp QWORD [rbp-128+8], RAX
-    jg idxw_ok_35caa7838d20
-    idxw_oob_35caa7838d20:
+    jg idxw_ok_3d06afecd680
+    idxw_oob_3d06afecd680:
     push RAX
     call _panic_index_oob
-    idxw_ok_35caa7838d20:
+    idxw_ok_3d06afecd680:
     mov RDX, QWORD [rbp-128]
     imul RAX, 1
     add RDX, RAX
@@ -7953,17 +8041,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_renderVisible:
     mov RSI, 1
     add RAX, RSI
     test RAX, RAX
-    jge idx_norm_ok_35caa78393b0
+    jge idx_norm_ok_3d06afecdd10
     add RAX, QWORD [rbp-128+8]
-    idx_norm_ok_35caa78393b0:
+    idx_norm_ok_3d06afecdd10:
     test RAX, RAX
-    js idxw_oob_35caa7839680
+    js idxw_oob_3d06afece0f0
     cmp QWORD [rbp-128+8], RAX
-    jg idxw_ok_35caa7839680
-    idxw_oob_35caa7839680:
+    jg idxw_ok_3d06afece0f0
+    idxw_oob_3d06afece0f0:
     push RAX
     call _panic_index_oob
-    idxw_ok_35caa7839680:
+    idxw_ok_3d06afece0f0:
     mov RSI, QWORD [rbp-128]
     imul RAX, 1
     add RSI, RAX
@@ -7981,17 +8069,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_renderVisible:
     mov RDI, QWORD[rbp-88]
     add RAX, RDI
     test RAX, RAX
-    jge idx_norm_ok_35caa783a000
+    jge idx_norm_ok_3d06afece960
     add RAX, QWORD [rbp-128+8]
-    idx_norm_ok_35caa783a000:
+    idx_norm_ok_3d06afece960:
     test RAX, RAX
-    js idxw_oob_35caa783a2d0
+    js idxw_oob_3d06afecec30
     cmp QWORD [rbp-128+8], RAX
-    jg idxw_ok_35caa783a2d0
-    idxw_oob_35caa783a2d0:
+    jg idxw_ok_3d06afecec30
+    idxw_oob_3d06afecec30:
     push RAX
     call _panic_index_oob
-    idxw_ok_35caa783a2d0:
+    idxw_ok_3d06afecec30:
     mov RDI, QWORD [rbp-128]
     imul RAX, 1
     add RDI, RAX
@@ -8004,17 +8092,17 @@ _home_gx_Desktop_tiny_selfhost_lexer_renderVisible:
     mov R8, 1
     add RAX, R8
     test RAX, RAX
-    jge idx_norm_ok_35caa783a960
+    jge idx_norm_ok_3d06afecf2c0
     add RAX, QWORD [rbp-128+8]
-    idx_norm_ok_35caa783a960:
+    idx_norm_ok_3d06afecf2c0:
     test RAX, RAX
-    js idxw_oob_35caa783ac30
+    js idxw_oob_3d06afecf590
     cmp QWORD [rbp-128+8], RAX
-    jg idxw_ok_35caa783ac30
-    idxw_oob_35caa783ac30:
+    jg idxw_ok_3d06afecf590
+    idxw_oob_3d06afecf590:
     push RAX
     call _panic_index_oob
-    idxw_ok_35caa783ac30:
+    idxw_ok_3d06afecf590:
     mov R8, QWORD [rbp-128]
     imul RAX, 1
     add R8, RAX
@@ -8032,33 +8120,33 @@ _home_gx_Desktop_tiny_selfhost_lexer_renderVisible:
     mov R9, QWORD[rbp-88]
     add RAX, R9
     test RAX, RAX
-    jge idx_norm_ok_35caa783b3b0
+    jge idx_norm_ok_3d06afecfd10
     add RAX, QWORD [rbp-128+8]
-    idx_norm_ok_35caa783b3b0:
+    idx_norm_ok_3d06afecfd10:
     test RAX, RAX
-    js idxw_oob_35caa783b680
+    js idxw_oob_3d06b00020f0
     cmp QWORD [rbp-128+8], RAX
-    jg idxw_ok_35caa783b680
-    idxw_oob_35caa783b680:
+    jg idxw_ok_3d06b00020f0
+    idxw_oob_3d06b00020f0:
     push RAX
     call _panic_index_oob
-    idxw_ok_35caa783b680:
+    idxw_ok_3d06b00020f0:
     mov R9, QWORD [rbp-128]
     imul RAX, 1
     add R9, RAX
     mov R10, QWORD[rbp-88]
     test R10, R10
-    jge idx_norm_ok_35caa783b950
+    jge idx_norm_ok_3d06b00023c0
     add R10, QWORD [rbp-64+8]
-    idx_norm_ok_35caa783b950:
+    idx_norm_ok_3d06b00023c0:
     test R10, R10
-    js idx_oob_35caa783ba40
+    js idx_oob_3d06b00024b0
     cmp QWORD [rbp-64+8], R10
-    jg idx_ok_35caa783ba40
-    idx_oob_35caa783ba40:
+    jg idx_ok_3d06b00024b0
+    idx_oob_3d06b00024b0:
     push R10
     call _panic_index_oob
-    idx_ok_35caa783ba40:
+    idx_ok_3d06b00024b0:
     mov R11, QWORD [rbp-64]
     imul R10, 1
     add R11, R10
@@ -8105,11 +8193,11 @@ _home_gx_Desktop_tiny_selfhost_lexer_renderVisible:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_printIndent progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_printIndent
+section .text._home_gx_Desktop_tiny_selfhost_parser_printIndent progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_printIndent
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_printIndent
-_home_gx_Desktop_tiny_selfhost_parse_printIndent:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_printIndent
+_home_gx_Desktop_tiny_selfhost_parser_printIndent:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -8145,7 +8233,7 @@ _home_gx_Desktop_tiny_selfhost_parse_printIndent:
     mov RSI, QWORD [rsp+8]; 装载参数0
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
-    call std_console_print
+    call std_console_print1_string
     mov RAX, QWORD[rbp-56]
     mov RBX, 1
     mov QWORD[rbp-56], RAX
@@ -8156,7 +8244,7 @@ _home_gx_Desktop_tiny_selfhost_parse_printIndent:
 
     jmp for_18; for循环
     for_18_end: ; for循环结束
-    func_end__home_gx_Desktop_tiny_selfhost_parse_printIndent:
+    func_end__home_gx_Desktop_tiny_selfhost_parser_printIndent:
     add rsp, 104; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -8169,11 +8257,11 @@ _home_gx_Desktop_tiny_selfhost_parse_printIndent:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_nodeLabel progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_nodeLabel
+section .text._home_gx_Desktop_tiny_selfhost_parser_nodeLabel progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_nodeLabel
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_nodeLabel
-_home_gx_Desktop_tiny_selfhost_parse_nodeLabel:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_nodeLabel
+_home_gx_Desktop_tiny_selfhost_parser_nodeLabel:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -8200,7 +8288,7 @@ _home_gx_Desktop_tiny_selfhost_parse_nodeLabel:
     mov QWORD [R10+8], RAX
     mov RAX, QWORD [rbp-64]
     mov QWORD [R10+16], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_nodeLabel
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_nodeLabel
     end_if_77:
     sub rsp, 32; register args buffer
     mov RBX, QWORD [RBP-48]
@@ -8239,7 +8327,7 @@ _home_gx_Desktop_tiny_selfhost_parse_nodeLabel:
     mov QWORD [R10+8], RAX
     mov RAX, QWORD [rbp-64]
     mov QWORD [R10+16], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_nodeLabel
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_nodeLabel
     end_if_78:
     mov QWORD QWORD[rbp-80], str_114
     mov QWORD [rbp-80+8], 4
@@ -8252,8 +8340,8 @@ _home_gx_Desktop_tiny_selfhost_parse_nodeLabel:
     mov QWORD [R10+8], RAX
     mov RAX, QWORD [rbp-64]
     mov QWORD [R10+16], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_nodeLabel
-    func_end__home_gx_Desktop_tiny_selfhost_parse_nodeLabel:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_nodeLabel
+    func_end__home_gx_Desktop_tiny_selfhost_parser_nodeLabel:
     add rsp, 88; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -8266,11 +8354,11 @@ _home_gx_Desktop_tiny_selfhost_parse_nodeLabel:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_PrintAst progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_PrintAst
+section .text._home_gx_Desktop_tiny_selfhost_parser_PrintAst progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_PrintAst
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_PrintAst
-_home_gx_Desktop_tiny_selfhost_parse_PrintAst:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_PrintAst
+_home_gx_Desktop_tiny_selfhost_parser_PrintAst:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -8286,7 +8374,7 @@ _home_gx_Desktop_tiny_selfhost_parse_PrintAst:
     cmp RAX, 0
     jne end_if_79
     if_79:
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_PrintAst
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_PrintAst
     end_if_79:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-56]
@@ -8294,7 +8382,7 @@ _home_gx_Desktop_tiny_selfhost_parse_PrintAst:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_printIndent
+    call _home_gx_Desktop_tiny_selfhost_parser_printIndent
     sub rsp, 32; register args buffer
     sub rsp, 16; register args buffer
     mov RAX, [rbp-48]
@@ -8303,7 +8391,7 @@ _home_gx_Desktop_tiny_selfhost_parse_PrintAst:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     lea R10, [rbp-112]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_nodeLabel
+    call _home_gx_Desktop_tiny_selfhost_parser_nodeLabel
     mov RAX, QWORD [RBP-112]
     mov QWORD [rsp+0+0], RAX
     mov RAX, QWORD [RBP-112+8]
@@ -8315,7 +8403,7 @@ _home_gx_Desktop_tiny_selfhost_parse_PrintAst:
     mov RSI, QWORD [rsp+8]; 装载参数0
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
-    call std_console_println
+    call std_console_println1_string
     mov QWORD[rbp-64], 0
 ; 设置变量i
     sub rsp, 16; register args buffer
@@ -8351,17 +8439,17 @@ _home_gx_Desktop_tiny_selfhost_parse_PrintAst:
     test RBX, RBX
     je _panic_nil_deref
     test RAX, RAX
-    jge idx_norm_ok_35caa7860960
+    jge idx_norm_ok_3d06b002f2c0
     add RAX, QWORD [RBX+72+8]
-    idx_norm_ok_35caa7860960:
+    idx_norm_ok_3d06b002f2c0:
     test RAX, RAX
-    js idx_oob_35caa7860a50
+    js idx_oob_3d06b002f3b0
     cmp QWORD [RBX+72+8], RAX
-    jg idx_ok_35caa7860a50
-    idx_oob_35caa7860a50:
+    jg idx_ok_3d06b002f3b0
+    idx_oob_3d06b002f3b0:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa7860a50:
+    idx_ok_3d06b002f3b0:
     mov RCX, QWORD [RBP-48]
     test RCX, RCX
     je _panic_nil_deref
@@ -8379,7 +8467,7 @@ _home_gx_Desktop_tiny_selfhost_parse_PrintAst:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_PrintAst
+    call _home_gx_Desktop_tiny_selfhost_parser_PrintAst
     mov RBX, QWORD[rbp-64]
     mov RAX, 1
     mov QWORD[rbp-64], RBX
@@ -8390,7 +8478,7 @@ _home_gx_Desktop_tiny_selfhost_parse_PrintAst:
 
     jmp for_19; for循环
     for_19_end: ; for循环结束
-    func_end__home_gx_Desktop_tiny_selfhost_parse_PrintAst:
+    func_end__home_gx_Desktop_tiny_selfhost_parser_PrintAst:
     add rsp, 120; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -8403,11 +8491,11 @@ _home_gx_Desktop_tiny_selfhost_parse_PrintAst:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Name_length progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Name_length
+section .text._home_gx_Desktop_tiny_selfhost_parser_Name_length progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Name_length
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Name_length
-_home_gx_Desktop_tiny_selfhost_parse_Name_length:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Name_length
+_home_gx_Desktop_tiny_selfhost_parser_Name_length:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -8441,7 +8529,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Name_length:
     if_80:
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Name_length
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Name_length
     end_if_80:
     mov QWORD[rbp-64], 1
 ; 设置变量count
@@ -8465,17 +8553,17 @@ _home_gx_Desktop_tiny_selfhost_parse_Name_length:
     mov RAX, QWORD[rbp-72]
     mov RBX, QWORD[rbp+-48]
     test RAX, RAX
-    jge idx_norm_ok_35caa78740f0
+    jge idx_norm_ok_3d06b004aa50
     add RAX, QWORD [RBX+8]
-    idx_norm_ok_35caa78740f0:
+    idx_norm_ok_3d06b004aa50:
     test RAX, RAX
-    js idx_oob_35caa78741e0
+    js idx_oob_3d06b004ab40
     cmp QWORD [RBX+8], RAX
-    jg idx_ok_35caa78741e0
-    idx_oob_35caa78741e0:
+    jg idx_ok_3d06b004ab40
+    idx_oob_3d06b004ab40:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa78741e0:
+    idx_ok_3d06b004ab40:
     mov RCX, QWORD[rbp+-48]
     mov RBX, QWORD [RCX]
     imul RAX, 1
@@ -8504,8 +8592,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Name_length:
     for_20_end: ; for循环结束
     mov RAX, QWORD[rbp-64]
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Name_length
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Name_length:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Name_length
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Name_length:
     add rsp, 120; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -8518,11 +8606,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Name_length:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Name_isEmpty progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Name_isEmpty
+section .text._home_gx_Desktop_tiny_selfhost_parser_Name_isEmpty progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Name_isEmpty
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Name_isEmpty
-_home_gx_Desktop_tiny_selfhost_parse_Name_isEmpty:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Name_isEmpty
+_home_gx_Desktop_tiny_selfhost_parser_Name_isEmpty:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -8552,8 +8640,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Name_isEmpty:
     sete al
     movzx RAX, al
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Name_isEmpty
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Name_isEmpty:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Name_isEmpty
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Name_isEmpty:
     add rsp, 88; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -8566,11 +8654,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Name_isEmpty:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Name_first progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Name_first
+section .text._home_gx_Desktop_tiny_selfhost_parser_Name_first progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Name_first
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Name_first
-_home_gx_Desktop_tiny_selfhost_parse_Name_first:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Name_first
+_home_gx_Desktop_tiny_selfhost_parser_Name_first:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -8618,17 +8706,17 @@ _home_gx_Desktop_tiny_selfhost_parse_Name_first:
     mov RAX, QWORD[rbp-64]
     mov RBX, QWORD[rbp+-48]
     test RAX, RAX
-    jge idx_norm_ok_35caa787a4b0
+    jge idx_norm_ok_3d06b0058e10
     add RAX, QWORD [RBX+8]
-    idx_norm_ok_35caa787a4b0:
+    idx_norm_ok_3d06b0058e10:
     test RAX, RAX
-    js idx_oob_35caa787a5a0
+    js idx_oob_3d06b0058f00
     cmp QWORD [RBX+8], RAX
-    jg idx_ok_35caa787a5a0
-    idx_oob_35caa787a5a0:
+    jg idx_ok_3d06b0058f00
+    idx_oob_3d06b0058f00:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa787a5a0:
+    idx_ok_3d06b0058f00:
     mov RCX, QWORD[rbp+-48]
     mov RBX, QWORD [RCX]
     imul RAX, 1
@@ -8660,7 +8748,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Name_first:
     mov QWORD [R10+8], RAX
     mov RAX, QWORD [rbp-80]
     mov QWORD [R10+16], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Name_first
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Name_first
     end_if_82:
     mov RAX, QWORD[rbp-64]
     mov RBX, 1
@@ -8688,8 +8776,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Name_first:
     mov QWORD [R10+8], RAX
     mov RAX, QWORD [rbp-80]
     mov QWORD [R10+16], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Name_first
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Name_first:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Name_first
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Name_first:
     add rsp, 104; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -8702,11 +8790,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Name_first:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Name_string progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Name_string
+section .text._home_gx_Desktop_tiny_selfhost_parser_Name_string progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Name_string
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Name_string
-_home_gx_Desktop_tiny_selfhost_parse_Name_string:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Name_string
+_home_gx_Desktop_tiny_selfhost_parser_Name_string:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -8733,8 +8821,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Name_string:
     mov QWORD [R10+8], RAX
     mov RAX, QWORD [rbp-64]
     mov QWORD [R10+16], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Name_string
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Name_string:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Name_string
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Name_string:
     add rsp, 88; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -8747,11 +8835,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Name_string:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Parser_parseName progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName
+section .text._home_gx_Desktop_tiny_selfhost_parser_Parser_parseName progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Parser_parseName
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName
-_home_gx_Desktop_tiny_selfhost_parse_Parser_parseName:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Parser_parseName
+_home_gx_Desktop_tiny_selfhost_parser_Parser_parseName:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -8759,8 +8847,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName:
     push R13; 保存R13
     push R14; 保存R14
     push R15; 保存R15
-    sub rsp, 152; 分配局部变量空间(152字节, 含对齐)
-    mov QWORD [rbp-120], R10; 保存返回槽地址
+    sub rsp, 136; 分配局部变量空间(136字节, 含对齐)
+    mov QWORD [rbp-104], R10; 保存返回槽地址
     mov QWORD [rbp-48], RDI; 保存参数0到栈
     mov BYTE [rbp-56], SIL; 保存参数1到栈
     mov QWORD [rbp-80+0], 0
@@ -8771,11 +8859,6 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName:
     mov QWORD [rbp-80+8], 0
     mov QWORD [rbp-80+16], 0
 ; 设置变量name.s
-    movzx RAX, BYTE[rbp-56]
-; condition
-    test RAX, RAX
-    jz end_if_83
-    if_83:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp+-48]
     mov RAX, QWORD [RBX+16]
@@ -8783,9 +8866,14 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch
+    call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
     mov QWORD[rbp-88], RAX
-; 设置变量t
+; 设置变量tok
+    movzx RAX, BYTE[rbp-56]
+; condition
+    test RAX, RAX
+    jz end_if_83
+    if_83:
 
 
 
@@ -8804,16 +8892,27 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName:
     for_22_body:
 
 
-    mov RBX, QWORD [RBP-88]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [RBX]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_NONE]
-; right operand
-    cmp R12, RCX
-    jne end_if_84
+    sub rsp, 8; align stack for stack args
+    mov RAX, QWORD[rbp-88]
+    push QWORD [RAX+96]
+    push QWORD [RAX+88]
+    push QWORD [RAX+80]
+    push QWORD [RAX+72]
+    push QWORD [RAX+64]
+    push QWORD [RAX+56]
+    push QWORD [RAX+48]
+    push QWORD [RAX+40]
+    push QWORD [RAX+32]
+    push QWORD [RAX+24]
+    push QWORD [RAX+16]
+    push QWORD [RAX+8]
+    push QWORD [RAX]
+; 参数0
+    call _home_gx_Desktop_tiny_selfhost_lexer_Token_isSemi
+    add rsp, 112; clean stack args
+; condition
+    test RAX, RAX
+    jz end_if_84
     if_84:
     sub rsp, 32; register args buffer
     mov QWORD [rsp+0], str_115
@@ -8834,33 +8933,15 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+16]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch
     mov QWORD[rbp-88], RAX
-; 设置变量t
+; 设置变量tok
     for_22_continue:
 
 
     jmp for_22; for循环
     for_22_end: ; for循环结束
     end_if_83:
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD[rbp+-48]
-    mov RAX, QWORD [RBX+16]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
-    mov QWORD[rbp-96], RAX
-; 设置变量tok
-    mov RBX, QWORD [RBP-96]
+    mov RBX, QWORD [RBP-88]
     test RBX, RBX
     je _panic_nil_deref
     mov RAX, QWORD [RBX]
@@ -8882,7 +8963,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName:
     add rsp, 32; 释放寄存器参数 buffer
     call std_builtin_panic
     end_if_85:
-    mov RBX, QWORD [RBP-96]
+    mov RBX, QWORD [RBP-88]
     test RBX, RBX
     je _panic_nil_deref
     mov RAX, QWORD [RBX+24]
@@ -8907,10 +8988,10 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch
-    mov QWORD[rbp-104], RAX
+    mov QWORD[rbp-96], RAX
 ; 设置变量ft
     sub rsp, 48; register args buffer
-    mov RBX, QWORD[rbp-104]
+    mov RBX, QWORD[rbp-96]
     mov QWORD [rsp+0], RBX
 ; 参数0
     mov RBX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_DELIMITER]
@@ -8952,9 +9033,9 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
-    mov QWORD[rbp-96], RAX
+    mov QWORD[rbp-88], RAX
 ; 设置变量tok
-    mov RBX, QWORD [RBP-96]
+    mov RBX, QWORD [RBP-88]
     test RBX, RBX
     je _panic_nil_deref
     mov RAX, QWORD [RBX]
@@ -9009,12 +9090,12 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName:
     lea R12, [R9+8]
     and R12, -8
     dec R12
-    mov QWORD [RBP-144], RAX
-    mov QWORD [RBP-144+8], R9
-    mov QWORD [RBP-144+16], R12
-    push QWORD [RBP-144]
-    push QWORD [RBP-144+8]
-    mov RBX, QWORD [RBP-96]
+    mov QWORD [RBP-128], RAX
+    mov QWORD [RBP-128+8], R9
+    mov QWORD [RBP-128+16], R12
+    push QWORD [RBP-128]
+    push QWORD [RBP-128+8]
+    mov RBX, QWORD [RBP-88]
     test RBX, RBX
     je _panic_nil_deref
     mov RAX, QWORD [RBX+24]
@@ -9058,22 +9139,22 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName:
     jmp for_23; for循环
     for_23_end: ; for循环结束
     mov RAX, QWORD [rbp-80]
-    mov QWORD [rbp-144+0], RAX
+    mov QWORD [rbp-128+0], RAX
     mov RAX, QWORD [rbp-80+8]
-    mov QWORD [rbp-144+8], RAX
+    mov QWORD [rbp-128+8], RAX
     mov RAX, QWORD [rbp-80+16]
-    mov QWORD [rbp-144+16], RAX
+    mov QWORD [rbp-128+16], RAX
 ; return值存入返回槽
-    mov R10, QWORD [rbp-120]; 恢复返回槽地址
-    mov RAX, QWORD [rbp-144]
-    mov QWORD [R10], RAX
-    mov RAX, QWORD [rbp-136]
-    mov QWORD [R10+8], RAX
+    mov R10, QWORD [rbp-104]; 恢复返回槽地址
     mov RAX, QWORD [rbp-128]
+    mov QWORD [R10], RAX
+    mov RAX, QWORD [rbp-120]
+    mov QWORD [R10+8], RAX
+    mov RAX, QWORD [rbp-112]
     mov QWORD [R10+16], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseName
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseName:
-    add rsp, 152; 清理局部变量 + 对齐
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseName
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseName:
+    add rsp, 136; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
     pop R13; 恢复R13
@@ -9085,11 +9166,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled
+section .text._home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled
-_home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled
+_home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -9136,8 +9217,8 @@ _home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled:
     add RSP, 8; drop new obj
     mov RAX, RBX
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled
-    func_end__home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled
+    func_end__home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled:
     add rsp, 120; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -9150,11 +9231,11 @@ _home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Node_addChild progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Node_addChild
+section .text._home_gx_Desktop_tiny_selfhost_parser_Node_addChild progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Node_addChild
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Node_addChild
-_home_gx_Desktop_tiny_selfhost_parse_Node_addChild:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Node_addChild
+_home_gx_Desktop_tiny_selfhost_parser_Node_addChild:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -9170,7 +9251,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Node_addChild:
     cmp RAX, 0
     jne end_if_88
     if_88:
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Node_addChild
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Node_addChild
     end_if_88:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp+-48]
@@ -9190,7 +9271,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Node_addChild:
     mov RAX, QWORD[rbp-48]
     mov QWORD[RBX+48], RAX
 ; 设置变量node.Father
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Node_addChild:
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Node_addChild:
     add rsp, 104; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -9203,11 +9284,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Node_addChild:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseArgs progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseArgs
+section .text._home_gx_Desktop_tiny_selfhost_parser_CallBlock_parseArgs progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_CallBlock_parseArgs
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseArgs
-_home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseArgs:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_CallBlock_parseArgs
+_home_gx_Desktop_tiny_selfhost_parser_CallBlock_parseArgs:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -9284,7 +9365,7 @@ _home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseArgs:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseArgs
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_CallBlock_parseArgs
     end_if_89:
 
 
@@ -9302,7 +9383,7 @@ _home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseArgs:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExp
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseExp
     mov QWORD[rbp-72], RAX
 ; 设置变量e
     mov RDI, 48
@@ -9476,7 +9557,7 @@ _home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseArgs:
 
     jmp for_24; for循环
     for_24_end: ; for循环结束
-    func_end__home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseArgs:
+    func_end__home_gx_Desktop_tiny_selfhost_parser_CallBlock_parseArgs:
     add rsp, 136; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -9489,11 +9570,11 @@ _home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseArgs:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseWithName progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseWithName
+section .text._home_gx_Desktop_tiny_selfhost_parser_CallBlock_parseWithName progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_CallBlock_parseWithName
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseWithName
-_home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseWithName:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_CallBlock_parseWithName
+_home_gx_Desktop_tiny_selfhost_parser_CallBlock_parseWithName:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -9559,7 +9640,7 @@ _home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseWithName:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseArgs
+    call _home_gx_Desktop_tiny_selfhost_parser_CallBlock_parseArgs
     end_if_93:
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-48]
@@ -9575,7 +9656,7 @@ _home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseWithName:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     lea R10, [rbp-128]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Name_string
+    call _home_gx_Desktop_tiny_selfhost_parser_Name_string
     push QWORD [RBP-128]
     push QWORD [RBP-128+8]
     pop R12
@@ -9649,7 +9730,7 @@ _home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseWithName:
     mov RCX, QWORD [rsp+24]; 装载参数1
     mov R8, QWORD [rsp+32]; 装载参数1
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled
+    call _home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled
     mov QWORD[rbp-96], RAX
 ; 设置变量n
     sub rsp, 16; register args buffer
@@ -9665,8 +9746,8 @@ _home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseWithName:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Node_addChild
-    func_end__home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseWithName:
+    call _home_gx_Desktop_tiny_selfhost_parser_Node_addChild
+    func_end__home_gx_Desktop_tiny_selfhost_parser_CallBlock_parseWithName:
     add rsp, 136; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -9679,11 +9760,11 @@ _home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseWithName:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_isOp progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_isOp
+section .text._home_gx_Desktop_tiny_selfhost_parser_isOp progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_isOp
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_isOp
-_home_gx_Desktop_tiny_selfhost_parse_isOp:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_isOp
+_home_gx_Desktop_tiny_selfhost_parser_isOp:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -9700,13 +9781,13 @@ _home_gx_Desktop_tiny_selfhost_parse_isOp:
     if_94:
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_isOp
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_isOp
     end_if_94:
     mov RBX, QWORD [RBP-48]
     test RBX, RBX
     je _panic_nil_deref
     mov RAX, QWORD [RBX+48]
-    mov RBX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parse_ExprBinOp]
+    mov RBX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parser_ExprBinOp]
     cmp RAX, RBX
     sete al
     movzx RAX, al
@@ -9714,14 +9795,14 @@ _home_gx_Desktop_tiny_selfhost_parse_isOp:
     test RCX, RCX
     je _panic_nil_deref
     mov RBX, QWORD [RCX+48]
-    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parse_ExprUnaryOp]
+    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parser_ExprUnaryOp]
     cmp RBX, RCX
     sete bl
     movzx RBX, bl
     or RAX, RBX
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_isOp
-    func_end__home_gx_Desktop_tiny_selfhost_parse_isOp:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_isOp
+    func_end__home_gx_Desktop_tiny_selfhost_parser_isOp:
     add rsp, 88; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -9734,11 +9815,11 @@ _home_gx_Desktop_tiny_selfhost_parse_isOp:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_isUnaryDelim progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_isUnaryDelim
+section .text._home_gx_Desktop_tiny_selfhost_parser_isUnaryDelim progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_isUnaryDelim
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_isUnaryDelim
-_home_gx_Desktop_tiny_selfhost_parse_isUnaryDelim:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_isUnaryDelim
+_home_gx_Desktop_tiny_selfhost_parser_isUnaryDelim:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -9843,8 +9924,8 @@ _home_gx_Desktop_tiny_selfhost_parse_isUnaryDelim:
     mov RAX, RBX
     or RAX, RCX
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_isUnaryDelim
-    func_end__home_gx_Desktop_tiny_selfhost_parse_isUnaryDelim:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_isUnaryDelim
+    func_end__home_gx_Desktop_tiny_selfhost_parser_isUnaryDelim:
     add rsp, 104; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -9857,11 +9938,11 @@ _home_gx_Desktop_tiny_selfhost_parse_isUnaryDelim:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_unaryName progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_unaryName
+section .text._home_gx_Desktop_tiny_selfhost_parser_unaryName progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_unaryName
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_unaryName
-_home_gx_Desktop_tiny_selfhost_parse_unaryName:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_unaryName
+_home_gx_Desktop_tiny_selfhost_parser_unaryName:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -9909,7 +9990,7 @@ _home_gx_Desktop_tiny_selfhost_parse_unaryName:
     mov QWORD [R10+8], RAX
     mov RAX, QWORD [rbp-80]
     mov QWORD [R10+16], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_unaryName
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_unaryName
     end_if_95:
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-64]
@@ -9946,7 +10027,7 @@ _home_gx_Desktop_tiny_selfhost_parse_unaryName:
     mov QWORD [R10+8], RAX
     mov RAX, QWORD [rbp-80]
     mov QWORD [R10+16], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_unaryName
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_unaryName
     end_if_96:
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-64]
@@ -9983,7 +10064,7 @@ _home_gx_Desktop_tiny_selfhost_parse_unaryName:
     mov QWORD [R10+8], RAX
     mov RAX, QWORD [rbp-80]
     mov QWORD [R10+16], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_unaryName
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_unaryName
     end_if_97:
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-64]
@@ -10020,7 +10101,7 @@ _home_gx_Desktop_tiny_selfhost_parse_unaryName:
     mov QWORD [R10+8], RAX
     mov RAX, QWORD [rbp-80]
     mov QWORD [R10+16], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_unaryName
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_unaryName
     end_if_98:
     mov RAX, QWORD [rbp-64]
     mov QWORD [rbp-96+0], RAX
@@ -10036,8 +10117,8 @@ _home_gx_Desktop_tiny_selfhost_parse_unaryName:
     mov QWORD [R10+8], RAX
     mov RAX, QWORD [rbp-80]
     mov QWORD [R10+16], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_unaryName
-    func_end__home_gx_Desktop_tiny_selfhost_parse_unaryName:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_unaryName
+    func_end__home_gx_Desktop_tiny_selfhost_parser_unaryName:
     add rsp, 104; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -10050,11 +10131,11 @@ _home_gx_Desktop_tiny_selfhost_parse_unaryName:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_isBinaryDelim progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_isBinaryDelim
+section .text._home_gx_Desktop_tiny_selfhost_parser_isBinaryDelim progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_isBinaryDelim
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_isBinaryDelim
-_home_gx_Desktop_tiny_selfhost_parse_isBinaryDelim:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_isBinaryDelim
+_home_gx_Desktop_tiny_selfhost_parser_isBinaryDelim:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -10313,30 +10394,30 @@ _home_gx_Desktop_tiny_selfhost_parse_isBinaryDelim:
     case_switch_5_0:
     mov RAX, 1
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_isBinaryDelim
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_isBinaryDelim
     jmp switch_end_switch_5
     case_switch_5_1:
     mov RAX, 1
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_isBinaryDelim
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_isBinaryDelim
     jmp switch_end_switch_5
     case_switch_5_2:
     mov RAX, 1
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_isBinaryDelim
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_isBinaryDelim
     jmp switch_end_switch_5
     case_switch_5_3:
     mov RAX, 1
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_isBinaryDelim
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_isBinaryDelim
     jmp switch_end_switch_5
     case_switch_5_4:
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_isBinaryDelim
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_isBinaryDelim
     jmp switch_end_switch_5
     switch_end_switch_5:
-    func_end__home_gx_Desktop_tiny_selfhost_parse_isBinaryDelim:
+    func_end__home_gx_Desktop_tiny_selfhost_parser_isBinaryDelim:
     add rsp, 104; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -10349,11 +10430,11 @@ _home_gx_Desktop_tiny_selfhost_parse_isBinaryDelim:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Expression_attach progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Expression_attach
+section .text._home_gx_Desktop_tiny_selfhost_parser_Expression_attach progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Expression_attach
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Expression_attach
-_home_gx_Desktop_tiny_selfhost_parse_Expression_attach:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Expression_attach
+_home_gx_Desktop_tiny_selfhost_parser_Expression_attach:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -10369,7 +10450,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Expression_attach:
     cmp RAX, 0
     jne end_if_99
     if_99:
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Expression_attach
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Expression_attach
     end_if_99:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
@@ -10377,7 +10458,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Expression_attach:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_isOp
+    call _home_gx_Desktop_tiny_selfhost_parser_isOp
 ; condition
     test RAX, RAX
     jz end_if_100
@@ -10405,7 +10486,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Expression_attach:
 ; 设置变量n.father
     end_if_101:
     end_if_100:
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Expression_attach:
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Expression_attach:
     add rsp, 104; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -10418,11 +10499,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Expression_attach:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline
+section .text._home_gx_Desktop_tiny_selfhost_parser_attachOrRootInline progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_attachOrRootInline
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline
-_home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_attachOrRootInline
+_home_gx_Desktop_tiny_selfhost_parser_attachOrRootInline:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -10449,7 +10530,7 @@ _home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_isOp
+    call _home_gx_Desktop_tiny_selfhost_parser_isOp
 ; condition
     test RAX, RAX
     jz end_if_102
@@ -10472,14 +10553,14 @@ _home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Expression_attach
+    call _home_gx_Desktop_tiny_selfhost_parser_Expression_attach
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-64]
     mov QWORD [rsp+0], RAX
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_isOp
+    call _home_gx_Desktop_tiny_selfhost_parser_isOp
 ; condition
     test RAX, RAX
     jz end_if_103
@@ -10500,7 +10581,7 @@ _home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline:
     mov QWORD [R10], RAX
     mov RAX, QWORD [rbp-96]
     mov QWORD [R10+8], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_attachOrRootInline
     end_if_103:
     mov RAX, QWORD[rbp-48]
     mov QWORD[rbp-80], RAX
@@ -10518,7 +10599,7 @@ _home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline:
     mov QWORD [R10], RAX
     mov RAX, QWORD [rbp-96]
     mov QWORD [R10+8], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_attachOrRootInline
     end_if_102:
     mov RAX, QWORD[rbp-64]
     mov QWORD[rbp-80], RAX
@@ -10536,8 +10617,8 @@ _home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline:
     mov QWORD [R10], RAX
     mov RAX, QWORD [rbp-96]
     mov QWORD [R10+8], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline
-    func_end__home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_attachOrRootInline
+    func_end__home_gx_Desktop_tiny_selfhost_parser_attachOrRootInline:
     add rsp, 104; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -10550,11 +10631,11 @@ _home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_newLeafNum progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_newLeafNum
+section .text._home_gx_Desktop_tiny_selfhost_parser_newLeafNum progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_newLeafNum
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_newLeafNum
-_home_gx_Desktop_tiny_selfhost_parse_newLeafNum:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_newLeafNum
+_home_gx_Desktop_tiny_selfhost_parser_newLeafNum:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -10594,7 +10675,7 @@ _home_gx_Desktop_tiny_selfhost_parse_newLeafNum:
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
     je _panic_nil_deref
-    mov RAX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parse_ExprNum]
+    mov RAX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parser_ExprNum]
     mov QWORD[RBX+48], RAX
 ; 设置变量e.kind
     mov RBX, QWORD [RBP-56]
@@ -10621,8 +10702,8 @@ _home_gx_Desktop_tiny_selfhost_parse_newLeafNum:
 ; 设置变量e.val
     mov RAX, QWORD[rbp-56]
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_newLeafNum
-    func_end__home_gx_Desktop_tiny_selfhost_parse_newLeafNum:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_newLeafNum
+    func_end__home_gx_Desktop_tiny_selfhost_parser_newLeafNum:
     add rsp, 104; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -10635,11 +10716,11 @@ _home_gx_Desktop_tiny_selfhost_parse_newLeafNum:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_newLeafVar progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_newLeafVar
+section .text._home_gx_Desktop_tiny_selfhost_parser_newLeafVar progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_newLeafVar
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_newLeafVar
-_home_gx_Desktop_tiny_selfhost_parse_newLeafVar:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_newLeafVar
+_home_gx_Desktop_tiny_selfhost_parser_newLeafVar:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -10681,7 +10762,7 @@ _home_gx_Desktop_tiny_selfhost_parse_newLeafVar:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
-    mov RAX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parse_ExprVar]
+    mov RAX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parser_ExprVar]
     mov QWORD[RBX+48], RAX
 ; 设置变量e.kind
     mov RBX, QWORD [RBP-72]
@@ -10704,7 +10785,7 @@ _home_gx_Desktop_tiny_selfhost_parse_newLeafVar:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     lea R10, [rbp-112]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Name_string
+    call _home_gx_Desktop_tiny_selfhost_parser_Name_string
     mov RAX, QWORD [RBP-112]
     mov QWORD [RBX+24+0], RAX
     mov RAX, QWORD [RBP-112+8]
@@ -10714,8 +10795,8 @@ _home_gx_Desktop_tiny_selfhost_parse_newLeafVar:
 ; 设置变量e.val
     mov RAX, QWORD[rbp-72]
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_newLeafVar
-    func_end__home_gx_Desktop_tiny_selfhost_parse_newLeafVar:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_newLeafVar
+    func_end__home_gx_Desktop_tiny_selfhost_parser_newLeafVar:
     add rsp, 120; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -10728,11 +10809,11 @@ _home_gx_Desktop_tiny_selfhost_parse_newLeafVar:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_newCallExpr progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_newCallExpr
+section .text._home_gx_Desktop_tiny_selfhost_parser_newCallExpr progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_newCallExpr
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_newCallExpr
-_home_gx_Desktop_tiny_selfhost_parse_newCallExpr:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_newCallExpr
+_home_gx_Desktop_tiny_selfhost_parser_newCallExpr:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -10777,7 +10858,7 @@ _home_gx_Desktop_tiny_selfhost_parse_newCallExpr:
     mov RBX, QWORD [RBP-96]
     test RBX, RBX
     je _panic_nil_deref
-    mov RAX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parse_ExprCall]
+    mov RAX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parser_ExprCall]
     mov QWORD[RBX+48], RAX
 ; 设置变量e.kind
     mov RBX, QWORD [RBP-96]
@@ -10810,7 +10891,7 @@ _home_gx_Desktop_tiny_selfhost_parse_newCallExpr:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     lea R10, [rbp-128]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Name_string
+    call _home_gx_Desktop_tiny_selfhost_parser_Name_string
     mov RAX, QWORD [RBP-128]
     mov QWORD [RBX+24+0], RAX
     mov RAX, QWORD [RBP-128+8]
@@ -10820,8 +10901,8 @@ _home_gx_Desktop_tiny_selfhost_parse_newCallExpr:
 ; 设置变量e.val
     mov RAX, QWORD[rbp-96]
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_newCallExpr
-    func_end__home_gx_Desktop_tiny_selfhost_parse_newCallExpr:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_newCallExpr
+    func_end__home_gx_Desktop_tiny_selfhost_parser_newCallExpr:
     add rsp, 136; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -10834,11 +10915,11 @@ _home_gx_Desktop_tiny_selfhost_parse_newCallExpr:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_isExprStop progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_isExprStop
+section .text._home_gx_Desktop_tiny_selfhost_parser_isExprStop progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_isExprStop
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_isExprStop
-_home_gx_Desktop_tiny_selfhost_parse_isExprStop:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_isExprStop
+_home_gx_Desktop_tiny_selfhost_parser_isExprStop:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -10855,7 +10936,7 @@ _home_gx_Desktop_tiny_selfhost_parse_isExprStop:
     if_104:
     mov RAX, 1
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_isExprStop
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_isExprStop
     end_if_104:
     mov RBX, QWORD [RBP-48]
     test RBX, RBX
@@ -10870,7 +10951,7 @@ _home_gx_Desktop_tiny_selfhost_parse_isExprStop:
     if_105:
     mov RAX, 1
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_isExprStop
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_isExprStop
     end_if_105:
     sub rsp, 8; align stack for stack args
     mov RAX, QWORD[rbp-48]
@@ -10896,7 +10977,7 @@ _home_gx_Desktop_tiny_selfhost_parse_isExprStop:
     if_106:
     mov RAX, 1
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_isExprStop
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_isExprStop
     end_if_106:
     mov RBX, QWORD [RBP-48]
     test RBX, RBX
@@ -10938,7 +11019,7 @@ _home_gx_Desktop_tiny_selfhost_parse_isExprStop:
     if_108:
     mov RAX, 1
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_isExprStop
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_isExprStop
     end_if_108:
     sub rsp, 48; register args buffer
     mov RBX, QWORD [RBP-48]
@@ -10969,7 +11050,7 @@ _home_gx_Desktop_tiny_selfhost_parse_isExprStop:
     if_109:
     mov RAX, 1
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_isExprStop
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_isExprStop
     end_if_109:
     sub rsp, 48; register args buffer
     mov RBX, QWORD [RBP-48]
@@ -11000,7 +11081,7 @@ _home_gx_Desktop_tiny_selfhost_parse_isExprStop:
     if_110:
     mov RAX, 1
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_isExprStop
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_isExprStop
     end_if_110:
     sub rsp, 48; register args buffer
     mov RBX, QWORD [RBP-48]
@@ -11031,7 +11112,7 @@ _home_gx_Desktop_tiny_selfhost_parse_isExprStop:
     if_111:
     mov RAX, 1
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_isExprStop
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_isExprStop
     end_if_111:
     sub rsp, 48; register args buffer
     mov RBX, QWORD [RBP-48]
@@ -11062,13 +11143,13 @@ _home_gx_Desktop_tiny_selfhost_parse_isExprStop:
     if_112:
     mov RAX, 1
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_isExprStop
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_isExprStop
     end_if_112:
     end_if_107:
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_isExprStop
-    func_end__home_gx_Desktop_tiny_selfhost_parse_isExprStop:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_isExprStop
+    func_end__home_gx_Desktop_tiny_selfhost_parser_isExprStop:
     add rsp, 88; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -11081,11 +11162,11 @@ _home_gx_Desktop_tiny_selfhost_parse_isExprStop:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Parser_parseExp progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExp
+section .text._home_gx_Desktop_tiny_selfhost_parser_Parser_parseExp progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Parser_parseExp
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExp
-_home_gx_Desktop_tiny_selfhost_parse_Parser_parseExp:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Parser_parseExp
+_home_gx_Desktop_tiny_selfhost_parser_Parser_parseExp:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -11115,10 +11196,10 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExp:
     mov RCX, QWORD [rsp+24]; 装载参数3
     mov R8, QWORD [rsp+32]; 装载参数4
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseExpLoop
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseExp
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseExp:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseExp
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseExp:
     add rsp, 104; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -11131,11 +11212,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExp:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Parser_parseNameOperand progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Parser_parseNameOperand
+section .text._home_gx_Desktop_tiny_selfhost_parser_Parser_parseNameOperand progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Parser_parseNameOperand
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Parser_parseNameOperand
-_home_gx_Desktop_tiny_selfhost_parse_Parser_parseNameOperand:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Parser_parseNameOperand
+_home_gx_Desktop_tiny_selfhost_parser_Parser_parseNameOperand:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -11156,7 +11237,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseNameOperand:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     lea R10, [rbp-80]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseName
     mov RAX, QWORD [RBP-80]
     mov QWORD [rbp-80+0], RAX
     mov RAX, QWORD [RBP-80+8]
@@ -11169,8 +11250,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseNameOperand:
     mov QWORD [R10+8], RAX
     mov RAX, QWORD [rbp-64]
     mov QWORD [R10+16], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseNameOperand
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseNameOperand:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseNameOperand
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseNameOperand:
     add rsp, 88; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -11183,11 +11264,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseNameOperand:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpFromName progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpFromName
+section .text._home_gx_Desktop_tiny_selfhost_parser_Parser_parseExpFromName progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Parser_parseExpFromName
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpFromName
-_home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpFromName:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Parser_parseExpFromName
+_home_gx_Desktop_tiny_selfhost_parser_Parser_parseExpFromName:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -11242,7 +11323,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpFromName:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     lea R10, [rbp-160]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseCallArgs
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseCallArgs
     mov RAX, QWORD [RBP-160]
     mov QWORD [rbp-120+0], RAX
     mov RAX, QWORD [RBP-160+8]
@@ -11272,7 +11353,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpFromName:
     mov R8, QWORD [rsp+32]; 装载参数1
     mov R9, QWORD [rsp+40]; 装载参数1
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_newCallExpr
+    call _home_gx_Desktop_tiny_selfhost_parser_newCallExpr
     mov QWORD[rbp-88], RAX
 ; 设置变量nodeName
     jmp end_if_113
@@ -11289,7 +11370,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpFromName:
     mov RSI, QWORD [rsp+8]; 装载参数0
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_newLeafVar
+    call _home_gx_Desktop_tiny_selfhost_parser_newLeafVar
     mov QWORD[rbp-88], RAX
 ; 设置变量nodeName
     end_if_113:
@@ -11314,10 +11395,10 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpFromName:
     mov RCX, QWORD [rsp+24]; 装载参数3
     mov R8, QWORD [rsp+32]; 装载参数4
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseExpLoop
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpFromName
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpFromName:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseExpFromName
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseExpFromName:
     add rsp, 168; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -11330,11 +11411,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpFromName:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop
+section .text._home_gx_Desktop_tiny_selfhost_parser_Parser_parseExpLoop progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Parser_parseExpLoop
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop
-_home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Parser_parseExpLoop
+_home_gx_Desktop_tiny_selfhost_parser_Parser_parseExpLoop:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -11421,7 +11502,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_isExprStop
+    call _home_gx_Desktop_tiny_selfhost_parser_isExprStop
 ; condition
     test RAX, RAX
     jz end_if_115
@@ -11475,7 +11556,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_newLeafNum
+    call _home_gx_Desktop_tiny_selfhost_parser_newLeafNum
     mov QWORD[rbp-138], RAX
 ; 设置变量n
     sub rsp, 32; register args buffer
@@ -11493,7 +11574,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
     mov RDX, QWORD [rsp+16]; 装载参数2
     add rsp, 32; 释放寄存器参数 buffer
     lea R10, [rbp-416]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline
+    call _home_gx_Desktop_tiny_selfhost_parser_attachOrRootInline
     mov RAX, QWORD [RBP-416]
     mov QWORD [rbp-154+0], RAX
     mov RAX, QWORD [RBP-416+8]
@@ -11522,7 +11603,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
     jmp end_if_117
     else_if_117:
     lea R10, [rbp-416]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseNameOperand
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseNameOperand
     mov RAX, QWORD [RBP-416]
     mov QWORD [rbp-178+0], RAX
     mov RAX, QWORD [RBP-416+8]
@@ -11558,7 +11639,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
     jz else_if_118
     if_118:
     lea R10, [rbp-416]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseCallArgs
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseCallArgs
     mov RAX, QWORD [RBP-416]
     mov QWORD [rbp-218+0], RAX
     mov RAX, QWORD [RBP-416+8]
@@ -11588,7 +11669,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
     mov R8, QWORD [rsp+32]; 装载参数1
     mov R9, QWORD [rsp+40]; 装载参数1
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_newCallExpr
+    call _home_gx_Desktop_tiny_selfhost_parser_newCallExpr
     mov QWORD[rbp-186], RAX
 ; 设置变量nodeName
     jmp end_if_118
@@ -11605,7 +11686,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
     mov RSI, QWORD [rsp+8]; 装载参数0
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_newLeafVar
+    call _home_gx_Desktop_tiny_selfhost_parser_newLeafVar
     mov QWORD[rbp-186], RAX
 ; 设置变量nodeName
     end_if_118:
@@ -11624,7 +11705,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
     mov RDX, QWORD [rsp+16]; 装载参数2
     add rsp, 32; 释放寄存器参数 buffer
     lea R10, [rbp-416]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline
+    call _home_gx_Desktop_tiny_selfhost_parser_attachOrRootInline
     mov RAX, QWORD [RBP-416]
     mov QWORD [rbp-234+0], RAX
     mov RAX, QWORD [RBP-416+8]
@@ -11791,7 +11872,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
     mov RDX, QWORD [rsp+16]; 装载参数2
     add rsp, 32; 释放寄存器参数 buffer
     lea R10, [rbp-416]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline
+    call _home_gx_Desktop_tiny_selfhost_parser_attachOrRootInline
     mov RAX, QWORD [RBP-416]
     mov QWORD [rbp-314+0], RAX
     mov RAX, QWORD [RBP-416+8]
@@ -11820,7 +11901,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
     mov RSI, QWORD [rsp+8]; 装载参数0
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_isUnaryDelim
+    call _home_gx_Desktop_tiny_selfhost_parser_isUnaryDelim
 ; condition
     test RAX, RAX
     jz else_if_122
@@ -11843,7 +11924,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
     lea R10, [rbp-416]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_unaryName
+    call _home_gx_Desktop_tiny_selfhost_parser_unaryName
     mov RAX, QWORD [RBP-416]
     mov QWORD [rbp-338+0], RAX
     mov RAX, QWORD [RBP-416+8]
@@ -11882,7 +11963,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
     mov RBX, QWORD [RBP-346]
     test RBX, RBX
     je _panic_nil_deref
-    mov RAX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parse_ExprUnaryOp]
+    mov RAX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parser_ExprUnaryOp]
     mov QWORD[RBX+48], RAX
 ; 设置变量node.kind
     mov RBX, QWORD [RBP-346]
@@ -11906,7 +11987,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_isOp
+    call _home_gx_Desktop_tiny_selfhost_parser_isOp
 ; condition
     test RAX, RAX
     jz else_if_123
@@ -11959,7 +12040,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
     mov RSI, QWORD [rsp+8]; 装载参数0
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_isBinaryDelim
+    call _home_gx_Desktop_tiny_selfhost_parser_isBinaryDelim
     cmp RAX, 0
     sete al
     movzx RAX, al
@@ -11981,7 +12062,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
     mov R12, RAX; map staging
     mov QWORD [R12+32], 0
     mov QWORD [R12+40], 0
-    mov RAX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parse_ops]
+    mov RAX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parser_ops]
     mov QWORD [R12+0], RAX
     mov RAX, QWORD [rbp-258]
     mov QWORD [R12+8+0], RAX
@@ -11991,16 +12072,16 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
     mov QWORD [R12+8+16], RAX
     mov RAX, QWORD [R12+0]
     test RAX, RAX
-    jz map_get_nil_35caa76e0b40
+    jz map_get_nil_3d06b01d8f00
     mov RDI, RAX
     mov RSI, QWORD [R12+8]
     mov RDX, QWORD [R12+16]
     mov RCX, QWORD [R12+24]
     lea R8, [R12+32]
     call std_maps_get__K__string
-    jmp map_get_done_35caa76e0b40
-    map_get_nil_35caa76e0b40:
-    map_get_done_35caa76e0b40:
+    jmp map_get_done_3d06b01d8f00
+    map_get_nil_3d06b01d8f00:
+    map_get_done_3d06b01d8f00:
     mov RAX, QWORD [R12+32]
     mov QWORD [rbp-356+0], RAX
     mov RAX, QWORD [R12+32+8]
@@ -12025,7 +12106,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_isOp
+    call _home_gx_Desktop_tiny_selfhost_parser_isOp
 ; condition
     test RAX, RAX
     jz for_26_end
@@ -12037,7 +12118,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
     mov R12, RAX; map staging
     mov QWORD [R12+32], 0
     mov QWORD [R12+40], 0
-    mov RAX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parse_ops]
+    mov RAX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parser_ops]
     mov QWORD [R12+0], RAX
     mov RBX, QWORD [RBP-96]
     test RBX, RBX
@@ -12051,16 +12132,16 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
     mov QWORD [R12+8+16], RAX
     mov RAX, QWORD [R12+0]
     test RAX, RAX
-    jz map_get_nil_35caa76e1680
+    jz map_get_nil_3d06b01d9a40
     mov RDI, RAX
     mov RSI, QWORD [R12+8]
     mov RDX, QWORD [R12+16]
     mov RCX, QWORD [R12+24]
     lea R8, [R12+32]
     call std_maps_get__K__string
-    jmp map_get_done_35caa76e1680
-    map_get_nil_35caa76e1680:
-    map_get_done_35caa76e1680:
+    jmp map_get_done_3d06b01d9a40
+    map_get_nil_3d06b01d9a40:
+    map_get_done_3d06b01d9a40:
     mov RAX, QWORD [R12+32]
     mov QWORD [rbp-366+0], RAX
     mov RAX, QWORD [R12+32+8]
@@ -12151,7 +12232,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
     mov RBX, QWORD [RBP-375]
     test RBX, RBX
     je _panic_nil_deref
-    mov RAX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parse_ExprBinOp]
+    mov RAX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parser_ExprBinOp]
     mov QWORD[RBX+48], RAX
 ; 设置变量node2.kind
     mov RBX, QWORD [RBP-375]
@@ -12175,7 +12256,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_isOp
+    call _home_gx_Desktop_tiny_selfhost_parser_isOp
 ; condition
     test RAX, RAX
     jz else_if_128
@@ -12246,8 +12327,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
     for_25_end: ; for循环结束
     mov RAX, QWORD[rbp-88]
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseExpLoop
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseExpLoop:
     add rsp, 424; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -12260,11 +12341,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Parser_parseCallArgs progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Parser_parseCallArgs
+section .text._home_gx_Desktop_tiny_selfhost_parser_Parser_parseCallArgs progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Parser_parseCallArgs
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Parser_parseCallArgs
-_home_gx_Desktop_tiny_selfhost_parse_Parser_parseCallArgs:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Parser_parseCallArgs
+_home_gx_Desktop_tiny_selfhost_parser_Parser_parseCallArgs:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -12379,7 +12460,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseCallArgs:
     mov QWORD [R10+8], RAX
     mov RAX, QWORD [rbp-128]
     mov QWORD [R10+16], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseCallArgs
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseCallArgs
     end_if_131:
 
 
@@ -12397,7 +12478,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseCallArgs:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExp
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseExp
     mov QWORD[rbp-96], RAX
 ; 设置变量e
     mov RAX, QWORD[rbp-96]
@@ -12562,8 +12643,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseCallArgs:
     mov QWORD [R10+8], RAX
     mov RAX, QWORD [rbp-128]
     mov QWORD [R10+16], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseCallArgs
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseCallArgs:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseCallArgs
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseCallArgs:
     add rsp, 152; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -12576,11 +12657,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseCallArgs:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_FnBlock_parse progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parse
+section .text._home_gx_Desktop_tiny_selfhost_parser_FnBlock_parse progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_FnBlock_parse
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parse
-_home_gx_Desktop_tiny_selfhost_parse_FnBlock_parse:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_FnBlock_parse
+_home_gx_Desktop_tiny_selfhost_parser_FnBlock_parse:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -12619,7 +12700,7 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parse:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     lea R10, [rbp-128]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseName
     mov RAX, QWORD [RBP-128]
     mov QWORD [RBX+0], RAX
     mov RAX, QWORD [RBP-128+8]
@@ -12634,7 +12715,7 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parse:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Name_isEmpty
+    call _home_gx_Desktop_tiny_selfhost_parser_Name_isEmpty
 ; condition
     test RAX, RAX
     jz end_if_136
@@ -12840,7 +12921,7 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parse:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs
+    call _home_gx_Desktop_tiny_selfhost_parser_FnBlock_parseArgs
     end_if_142:
     sub rsp, 16; register args buffer
     mov RBX, QWORD [RBP-56]
@@ -13031,7 +13112,7 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parse:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     end_if_145:
     sub rsp, 16; register args buffer
     mov RBX, QWORD [RBP-56]
@@ -13075,7 +13156,7 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parse:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     end_if_144:
     end_if_143:
     sub rsp, 48; register args buffer
@@ -13092,7 +13173,7 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parse:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     lea R10, [rbp-128]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Name_string
+    call _home_gx_Desktop_tiny_selfhost_parser_Name_string
     push QWORD [RBP-128]
     push QWORD [RBP-128+8]
     pop R12
@@ -13166,7 +13247,7 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parse:
     mov RCX, QWORD [rsp+24]; 装载参数1
     mov R8, QWORD [rsp+32]; 装载参数1
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled
+    call _home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled
     mov QWORD[rbp-96], RAX
 ; 设置变量n
     sub rsp, 16; register args buffer
@@ -13182,7 +13263,7 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parse:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Node_addChild
+    call _home_gx_Desktop_tiny_selfhost_parser_Node_addChild
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
     je _panic_nil_deref
@@ -13206,7 +13287,7 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parse:
     mov RCX, QWORD [rsp+24]; 装载参数1
     add rsp, 32; 释放寄存器参数 buffer
     call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_skipToken
-    func_end__home_gx_Desktop_tiny_selfhost_parse_FnBlock_parse:
+    func_end__home_gx_Desktop_tiny_selfhost_parser_FnBlock_parse:
     add rsp, 136; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -13219,11 +13300,11 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parse:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs
+section .text._home_gx_Desktop_tiny_selfhost_parser_FnBlock_parseArgs progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_FnBlock_parseArgs
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs
-_home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_FnBlock_parseArgs
+_home_gx_Desktop_tiny_selfhost_parser_FnBlock_parseArgs:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -13300,7 +13381,7 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_FnBlock_parseArgs
     end_if_146:
     sub rsp, 16; register args buffer
     mov RBX, QWORD [RBP-56]
@@ -13347,7 +13428,7 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs:
     test RAX, RAX
     jz end_if_148
     if_148:
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_FnBlock_parseArgs
     end_if_148:
     sub rsp, 32; register args buffer
     mov QWORD [rsp+0], str_127
@@ -13633,7 +13714,7 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     mov QWORD[rbp-104], RAX
 ; 设置变量tr
     mov RAX, QWORD[rbp-104]
@@ -13679,17 +13760,17 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs:
     mov RAX, QWORD[rbp-112]
     mov RBX, QWORD[rbp+-48]
     test RAX, RAX
-    jge idx_norm_ok_35caa78acc30
+    jge idx_norm_ok_3d06b025aff0
     add RAX, QWORD [RBX+24+8]
-    idx_norm_ok_35caa78acc30:
+    idx_norm_ok_3d06b025aff0:
     test RAX, RAX
-    js idx_oob_35caa78acd20
+    js idx_oob_3d06b025b0e0
     cmp QWORD [RBX+24+8], RAX
-    jg idx_ok_35caa78acd20
-    idx_oob_35caa78acd20:
+    jg idx_ok_3d06b025b0e0
+    idx_oob_3d06b025b0e0:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa78acd20:
+    idx_ok_3d06b025b0e0:
     mov RCX, QWORD[rbp+-48]
     mov RBX, QWORD [RCX+24]
     imul RAX, 8
@@ -13762,17 +13843,17 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs:
     mov RAX, QWORD[rbp-129]
     mov RBX, QWORD[rbp+-48]
     test RAX, RAX
-    jge idx_norm_ok_35caa78b23c0
+    jge idx_norm_ok_3d06b0268780
     add RAX, QWORD [RBX+24+8]
-    idx_norm_ok_35caa78b23c0:
+    idx_norm_ok_3d06b0268780:
     test RAX, RAX
-    js idx_oob_35caa78b24b0
+    js idx_oob_3d06b0268870
     cmp QWORD [RBX+24+8], RAX
-    jg idx_ok_35caa78b24b0
-    idx_oob_35caa78b24b0:
+    jg idx_ok_3d06b0268870
+    idx_oob_3d06b0268870:
     push RAX
     call _panic_index_oob
-    idx_ok_35caa78b24b0:
+    idx_ok_3d06b0268870:
     mov RCX, QWORD[rbp+-48]
     mov RBX, QWORD [RCX+24]
     imul RAX, 8
@@ -13801,7 +13882,7 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     lea R10, [rbp-192]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Name_string
+    call _home_gx_Desktop_tiny_selfhost_parser_Name_string
     push QWORD [RBP-192]
     push QWORD [RBP-192+8]
     pop R12
@@ -13946,7 +14027,7 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs:
     mov RSI, QWORD [rsp+8]; 装载参数0
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
-    call std_console_println
+    call std_console_println1_string
     end_if_154:
     mov RAX, QWORD[rbp-129]
     mov RBX, 1
@@ -13974,7 +14055,7 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     lea R10, [rbp-192]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Name_string
+    call _home_gx_Desktop_tiny_selfhost_parser_Name_string
     push QWORD [RBP-192]
     push QWORD [RBP-192+8]
     pop R12
@@ -14014,7 +14095,7 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs:
     add rsp, 32; 释放寄存器参数 buffer
     call std_builtin_panic
     end_if_155:
-    func_end__home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs:
+    func_end__home_gx_Desktop_tiny_selfhost_parser_FnBlock_parseArgs:
     add rsp, 200; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -14027,11 +14108,11 @@ _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_ForBlock_parse progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_ForBlock_parse
+section .text._home_gx_Desktop_tiny_selfhost_parser_ForBlock_parse progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_ForBlock_parse
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_ForBlock_parse
-_home_gx_Desktop_tiny_selfhost_parse_ForBlock_parse:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_ForBlock_parse
+_home_gx_Desktop_tiny_selfhost_parser_ForBlock_parse:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -14426,7 +14507,7 @@ _home_gx_Desktop_tiny_selfhost_parse_ForBlock_parse:
     mov RCX, QWORD [rsp+24]; 装载参数1
     mov R8, QWORD [rsp+32]; 装载参数1
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled
+    call _home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled
     mov QWORD[rbp-121], RAX
 ; 设置变量n
     sub rsp, 16; register args buffer
@@ -14442,7 +14523,7 @@ _home_gx_Desktop_tiny_selfhost_parse_ForBlock_parse:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Node_addChild
+    call _home_gx_Desktop_tiny_selfhost_parser_Node_addChild
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
     je _panic_nil_deref
@@ -14466,7 +14547,7 @@ _home_gx_Desktop_tiny_selfhost_parse_ForBlock_parse:
     mov RCX, QWORD [rsp+24]; 装载参数1
     add rsp, 32; 释放寄存器参数 buffer
     call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_skipToken
-    func_end__home_gx_Desktop_tiny_selfhost_parse_ForBlock_parse:
+    func_end__home_gx_Desktop_tiny_selfhost_parser_ForBlock_parse:
     add rsp, 168; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -14479,11 +14560,11 @@ _home_gx_Desktop_tiny_selfhost_parse_ForBlock_parse:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_IfBlock_parse progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_IfBlock_parse
+section .text._home_gx_Desktop_tiny_selfhost_parser_IfBlock_parse progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_IfBlock_parse
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_IfBlock_parse
-_home_gx_Desktop_tiny_selfhost_parse_IfBlock_parse:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_IfBlock_parse
+_home_gx_Desktop_tiny_selfhost_parser_IfBlock_parse:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -14676,7 +14757,7 @@ _home_gx_Desktop_tiny_selfhost_parse_IfBlock_parse:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExp
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseExp
     mov QWORD[RBX], RAX
 ; 设置变量self.cond
     sub rsp, 32; register args buffer
@@ -14710,7 +14791,7 @@ _home_gx_Desktop_tiny_selfhost_parse_IfBlock_parse:
     mov RCX, QWORD [rsp+24]; 装载参数1
     mov R8, QWORD [rsp+32]; 装载参数1
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled
+    call _home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled
     mov QWORD[rbp-88], RAX
 ; 设置变量n
     sub rsp, 16; register args buffer
@@ -14726,14 +14807,14 @@ _home_gx_Desktop_tiny_selfhost_parse_IfBlock_parse:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Node_addChild
+    call _home_gx_Desktop_tiny_selfhost_parser_Node_addChild
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
     je _panic_nil_deref
     mov RAX, qword [rbp-88]
     mov QWORD[RBX+8], RAX
 ; 设置变量p.ThisBlock
-    func_end__home_gx_Desktop_tiny_selfhost_parse_IfBlock_parse:
+    func_end__home_gx_Desktop_tiny_selfhost_parser_IfBlock_parse:
     add rsp, 136; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -14746,11 +14827,11 @@ _home_gx_Desktop_tiny_selfhost_parse_IfBlock_parse:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parse progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parse
+section .text._home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parse progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parse
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parse
-_home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parse:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parse
+_home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parse:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -14956,7 +15037,7 @@ _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parse:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOne
+    call _home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parseOne
     sub rsp, 16; register args buffer
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
@@ -14978,19 +15059,19 @@ _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parse:
     mov RCX, QWORD [rsp+24]; 装载参数1
     mov R8, QWORD [rsp+32]; 装载参数1
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled
+    call _home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled
     mov QWORD [rsp+8], RAX
 ; 参数1
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Node_addChild
+    call _home_gx_Desktop_tiny_selfhost_parser_Node_addChild
     for_35_continue:
 
 
     jmp for_35; for循环
     for_35_end: ; for循环结束
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parse
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parse
     end_if_167:
     sub rsp, 32; register args buffer
     mov RAX, QWORD[rbp-48]
@@ -15006,7 +15087,7 @@ _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parse:
     mov RSI, QWORD [rsp+8]; 装载参数1
     mov RDX, QWORD [rsp+16]; 装载参数2
     add rsp, 32; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOneFrom
+    call _home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parseOneFrom
     sub rsp, 16; register args buffer
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
@@ -15028,14 +15109,14 @@ _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parse:
     mov RCX, QWORD [rsp+24]; 装载参数1
     mov R8, QWORD [rsp+32]; 装载参数1
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled
+    call _home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled
     mov QWORD [rsp+8], RAX
 ; 参数1
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Node_addChild
-    func_end__home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parse:
+    call _home_gx_Desktop_tiny_selfhost_parser_Node_addChild
+    func_end__home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parse:
     add rsp, 120; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -15048,11 +15129,11 @@ _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parse:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOne progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOne
+section .text._home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parseOne progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parseOne
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOne
-_home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOne:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parseOne
+_home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parseOne:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -15089,8 +15170,8 @@ _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOne:
     mov RSI, QWORD [rsp+8]; 装载参数1
     mov RDX, QWORD [rsp+16]; 装载参数2
     add rsp, 32; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOneFrom
-    func_end__home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOne:
+    call _home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parseOneFrom
+    func_end__home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parseOne:
     add rsp, 104; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -15103,11 +15184,11 @@ _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOne:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOneFrom progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOneFrom
+section .text._home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parseOneFrom progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parseOneFrom
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOneFrom
-_home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOneFrom:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parseOneFrom
+_home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parseOneFrom:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -15210,7 +15291,7 @@ _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOneFrom:
     mov RAX, QWORD [RCX+24+16]
     mov QWORD [RBX+24+16], RAX
 ; 设置变量self.Path
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOneFrom
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parseOneFrom
     end_if_172:
     sub rsp, 32; register args buffer
     mov QWORD [rsp+0], str_140
@@ -15257,7 +15338,7 @@ _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOneFrom:
     mov RAX, QWORD [RCX+24+16]
     mov QWORD [RBX+24+16], RAX
 ; 设置变量self.Path
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOneFrom
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parseOneFrom
     end_if_173:
     sub rsp, 32; register args buffer
     mov QWORD [rsp+0], str_140
@@ -15269,7 +15350,7 @@ _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOneFrom:
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
     call std_builtin_panic
-    func_end__home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOneFrom:
+    func_end__home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parseOneFrom:
     add rsp, 136; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -15282,11 +15363,11 @@ _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOneFrom:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Parser_parseGenericTypeArgs progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Parser_parseGenericTypeArgs
+section .text._home_gx_Desktop_tiny_selfhost_parser_Parser_parseGenericTypeArgs progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Parser_parseGenericTypeArgs
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Parser_parseGenericTypeArgs
-_home_gx_Desktop_tiny_selfhost_parse_Parser_parseGenericTypeArgs:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Parser_parseGenericTypeArgs
+_home_gx_Desktop_tiny_selfhost_parser_Parser_parseGenericTypeArgs:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -15413,7 +15494,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseGenericTypeArgs:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     mov QWORD[rbp-88], RAX
 ; 设置变量tr
     mov RAX, QWORD[rbp-88]
@@ -15487,8 +15568,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseGenericTypeArgs:
     mov QWORD [R10+8], RAX
     mov RAX, QWORD [rbp-112]
     mov QWORD [R10+16], RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseGenericTypeArgs
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseGenericTypeArgs:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseGenericTypeArgs
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseGenericTypeArgs:
     add rsp, 136; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -15501,11 +15582,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseGenericTypeArgs:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Parser_parseFuncTypeRef progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Parser_parseFuncTypeRef
+section .text._home_gx_Desktop_tiny_selfhost_parser_Parser_parseFuncTypeRef progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Parser_parseFuncTypeRef
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Parser_parseFuncTypeRef
-_home_gx_Desktop_tiny_selfhost_parse_Parser_parseFuncTypeRef:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Parser_parseFuncTypeRef
+_home_gx_Desktop_tiny_selfhost_parser_Parser_parseFuncTypeRef:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -15631,7 +15712,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseFuncTypeRef:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     mov QWORD[rbp-88], RAX
 ; 设置变量at
     mov RAX, QWORD[rbp-88]
@@ -15832,7 +15913,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseFuncTypeRef:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     mov QWORD[rbp-120], RAX
 ; 设置变量rt
     mov RAX, QWORD[rbp-120]
@@ -15891,7 +15972,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseFuncTypeRef:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     mov QWORD[rbp-128], RAX
 ; 设置变量rt1
     mov RAX, QWORD[rbp-128]
@@ -15939,7 +16020,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseFuncTypeRef:
     mov QWORD [RBX+152], RAX
     mov QWORD [RBX+160], RAX
     mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parse_TypeRefFunc]
+    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parser_TypeRefFunc]
     mov QWORD [RBX+0], RCX
     mov RBX, QWORD [RSP]
     mov RAX, QWORD [rbp-72]
@@ -15959,8 +16040,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseFuncTypeRef:
     add RSP, 8; drop new obj
     mov RAX, RBX
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseFuncTypeRef
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseFuncTypeRef:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseFuncTypeRef
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseFuncTypeRef:
     add rsp, 168; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -15973,11 +16054,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseFuncTypeRef:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+section .text._home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
-_home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
+_home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -16010,7 +16091,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     if_182:
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     end_if_182:
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-56]
@@ -16055,7 +16136,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     mov QWORD[rbp-64], RAX
 ; 设置变量elem
     mov RAX, QWORD[rbp-64]
@@ -16065,7 +16146,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     if_184:
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     end_if_184:
     mov RDI, 168
     call std_memory_malloc
@@ -16094,7 +16175,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     mov QWORD [RBX+152], RAX
     mov QWORD [RBX+160], RAX
     mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parse_TypeRefPointer]
+    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parser_TypeRefPointer]
     mov QWORD [RBX+0], RCX
     mov RBX, QWORD [RSP]
     mov RCX, QWORD[rbp-64]
@@ -16103,7 +16184,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     add RSP, 8; drop new obj
     mov RAX, RBX
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     end_if_183:
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
@@ -16164,9 +16245,9 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseFuncTypeRef
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseFuncTypeRef
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     end_if_185:
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-56]
@@ -16258,7 +16339,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     mov QWORD[rbp-72], RAX
 ; 设置变量elem2
     mov RAX, QWORD[rbp-72]
@@ -16268,7 +16349,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     if_188:
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     end_if_188:
     mov RDI, 168
     call std_memory_malloc
@@ -16297,7 +16378,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     mov QWORD [RBX+152], RAX
     mov QWORD [RBX+160], RAX
     mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parse_TypeRefSlice]
+    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parser_TypeRefSlice]
     mov QWORD [RBX+0], RCX
     mov RBX, QWORD [RSP]
     mov RCX, QWORD[rbp-72]
@@ -16306,7 +16387,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     add RSP, 8; drop new obj
     mov RAX, RBX
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     end_if_187:
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
@@ -16366,7 +16447,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     mov QWORD[rbp-88], RAX
 ; 设置变量elem3
     mov RAX, QWORD[rbp-88]
@@ -16376,7 +16457,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     if_190:
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     end_if_190:
     mov RDI, 168
     call std_memory_malloc
@@ -16405,7 +16486,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     mov QWORD [RBX+152], RAX
     mov QWORD [RBX+160], RAX
     mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parse_TypeRefArray]
+    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parser_TypeRefArray]
     mov QWORD [RBX+0], RCX
     mov RBX, QWORD [RSP]
     mov RCX, QWORD[rbp-88]
@@ -16417,7 +16498,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     add RSP, 8; drop new obj
     mov RAX, RBX
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     end_if_189:
     sub rsp, 32; register args buffer
     mov QWORD [rsp+0], str_143
@@ -16454,7 +16535,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     if_191:
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     end_if_191:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
@@ -16466,7 +16547,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     lea R10, [rbp-176]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseName
     mov RAX, QWORD [RBP-176]
     mov QWORD [rbp-112+0], RAX
     mov RAX, QWORD [RBP-176+8]
@@ -16480,14 +16561,14 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Name_isEmpty
+    call _home_gx_Desktop_tiny_selfhost_parser_Name_isEmpty
 ; condition
     test RAX, RAX
     jz end_if_192
     if_192:
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     end_if_192:
     sub rsp, 16; register args buffer
     lea RAX, [rbp-112]
@@ -16495,7 +16576,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Name_length
+    call _home_gx_Desktop_tiny_selfhost_parser_Name_length
 ; left operand
     cmp RAX, 1
     jne end_if_193
@@ -16508,7 +16589,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     lea R10, [rbp-176]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Name_first
+    call _home_gx_Desktop_tiny_selfhost_parser_Name_first
     mov RAX, QWORD [RBP-176]
     mov QWORD [rsp+0+0], RAX
     mov RAX, QWORD [RBP-176+8]
@@ -16585,7 +16666,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     mov QWORD[rbp-120], RAX
 ; 设置变量kt
     sub rsp, 32; register args buffer
@@ -16609,7 +16690,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     mov QWORD[rbp-128], RAX
 ; 设置变量vt
     mov RAX, QWORD[rbp-120]
@@ -16624,7 +16705,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     if_195:
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     end_if_195:
     mov RDI, 168
     call std_memory_malloc
@@ -16653,7 +16734,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     mov QWORD [RBX+152], RAX
     mov QWORD [RBX+160], RAX
     mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parse_TypeRefMap]
+    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parser_TypeRefMap]
     mov QWORD [RBX+0], RCX
     mov RBX, QWORD [RSP]
     mov RCX, QWORD[rbp-120]
@@ -16665,7 +16746,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     add RSP, 8; drop new obj
     mov RAX, RBX
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     end_if_194:
     end_if_193:
     mov RDI, 168
@@ -16695,7 +16776,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     mov QWORD [RBX+152], RAX
     mov QWORD [RBX+160], RAX
     mov RBX, QWORD [RSP]
-    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parse_TypeRefNamed]
+    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_parser_TypeRefNamed]
     mov QWORD [RBX+0], RCX
     mov RBX, QWORD [RSP]
     mov RAX, QWORD [rbp-112]
@@ -16750,7 +16831,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     lea R10, [rbp-176]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseGenericTypeArgs
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseGenericTypeArgs
     mov RAX, QWORD [RBP-176]
     mov QWORD [RBX+48+0], RAX
     mov RAX, QWORD [RBP-176+8]
@@ -16761,8 +16842,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
     end_if_196:
     mov RAX, QWORD[rbp-136]
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef:
     add rsp, 184; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -16775,11 +16856,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_newParser progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_newParser
+section .text._home_gx_Desktop_tiny_selfhost_parser_newParser progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_newParser
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_newParser
-_home_gx_Desktop_tiny_selfhost_parse_newParser:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_newParser
+_home_gx_Desktop_tiny_selfhost_parser_newParser:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -16879,8 +16960,8 @@ _home_gx_Desktop_tiny_selfhost_parse_newParser:
 ; 设置变量r.File
     mov RAX, QWORD[rbp-56]
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_newParser
-    func_end__home_gx_Desktop_tiny_selfhost_parse_newParser:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_newParser
+    func_end__home_gx_Desktop_tiny_selfhost_parser_newParser:
     add rsp, 120; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -16893,11 +16974,11 @@ _home_gx_Desktop_tiny_selfhost_parse_newParser:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Parser_report progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Parser_report
+section .text._home_gx_Desktop_tiny_selfhost_parser_Parser_report progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Parser_report
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Parser_report
-_home_gx_Desktop_tiny_selfhost_parse_Parser_report:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Parser_report
+_home_gx_Desktop_tiny_selfhost_parser_Parser_report:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -17002,7 +17083,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_report:
     add rsp, 16; 释放寄存器参数 buffer
     call _home_gx_Desktop_tiny_selfhost_errors_Reporter_add
     end_if_197:
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_report:
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_report:
     add rsp, 168; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -17015,11 +17096,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_report:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_errorDiag progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_errorDiag
+section .text._home_gx_Desktop_tiny_selfhost_parser_errorDiag progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_errorDiag
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_errorDiag
-_home_gx_Desktop_tiny_selfhost_parse_errorDiag:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_errorDiag
+_home_gx_Desktop_tiny_selfhost_parser_errorDiag:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -17063,9 +17144,9 @@ _home_gx_Desktop_tiny_selfhost_parse_errorDiag:
     mov RCX, QWORD [rsp+24]; 装载参数2
     mov R8, QWORD [rsp+32]; 装载参数2
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_report
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_report
     add rsp, 32; clean stack args
-    func_end__home_gx_Desktop_tiny_selfhost_parse_errorDiag:
+    func_end__home_gx_Desktop_tiny_selfhost_parser_errorDiag:
     add rsp, 136; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -17078,11 +17159,11 @@ _home_gx_Desktop_tiny_selfhost_parse_errorDiag:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Parser_next progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Parser_next
+section .text._home_gx_Desktop_tiny_selfhost_parser_Parser_next progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Parser_next
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Parser_next
-_home_gx_Desktop_tiny_selfhost_parse_Parser_next:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Parser_next
+_home_gx_Desktop_tiny_selfhost_parser_Parser_next:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -17106,7 +17187,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     if_200:
     mov RAX, 1
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_next
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_next
     end_if_200:
     end_if_199:
     sub rsp, 16; register args buffer
@@ -17125,11 +17206,110 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RAX, QWORD [RBX]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_KEYWORD]
+    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_DELIMITER]
 ; right operand
     cmp R12, RCX
     jne end_if_201
     if_201:
+    sub rsp, 56; switch target spill
+    mov RBX, QWORD [RBP-56]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD [RBX+24]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [RBX+24+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [RBX+24+16]
+    mov QWORD [rsp+0+16], RAX
+; switch target
+    mov QWORD [rsp+32], str_76
+    mov QWORD [rsp+32+8], 1
+    mov QWORD [rsp+32+16], 1
+; switch case value
+    mov RDI, QWORD [rsp+0]
+    mov RSI, QWORD [rsp+8]
+    mov RDX, QWORD [rsp+16]
+    mov RCX, QWORD [rsp+32]
+    mov R8, QWORD [rsp+40]
+    mov R9, QWORD [rsp+48]
+    call std_strings_eq
+    cmp RAX, 0
+    jne case_switch_9_0
+    mov QWORD [rsp+32], str_9
+    mov QWORD [rsp+32+8], 1
+    mov QWORD [rsp+32+16], 1
+; switch case value
+    mov RDI, QWORD [rsp+0]
+    mov RSI, QWORD [rsp+8]
+    mov RDX, QWORD [rsp+16]
+    mov RCX, QWORD [rsp+32]
+    mov R8, QWORD [rsp+40]
+    mov R9, QWORD [rsp+48]
+    call std_strings_eq
+    cmp RAX, 0
+    jne case_switch_9_0
+    mov QWORD [rsp+32], str_45
+    mov QWORD [rsp+32+8], 1
+    mov QWORD [rsp+32+16], 1
+; switch case value
+    mov RDI, QWORD [rsp+0]
+    mov RSI, QWORD [rsp+8]
+    mov RDX, QWORD [rsp+16]
+    mov RCX, QWORD [rsp+32]
+    mov R8, QWORD [rsp+40]
+    mov R9, QWORD [rsp+48]
+    call std_strings_eq
+    cmp RAX, 0
+    jne case_switch_9_0
+    jmp switch_end_switch_9
+    add rsp, 56
+    case_switch_9_0:
+    sub rsp, 16; register args buffer
+    mov RBX, QWORD[rbp+-48]
+    mov RAX, QWORD [RBX+16]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
+    mov RAX, 0
+; return值存入RAX
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_next
+    jmp switch_end_switch_9
+    switch_end_switch_9:
+    end_if_201:
+    sub rsp, 32; register args buffer
+    sub rsp, 16; register args buffer
+    mov RAX, QWORD[rbp-56]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    lea R10, [rbp-240]; 大值返回槽地址
+    call _home_gx_Desktop_tiny_selfhost_lexer_Token_string
+    mov RAX, QWORD [RBP-240]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [RBP-240+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [RBP-240+16]
+    mov QWORD [rsp+0+16], RAX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_console_println1_string
+    mov RBX, QWORD [RBP-56]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD [RBX]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_KEYWORD]
+; right operand
+    cmp R12, RCX
+    jne end_if_202
+    if_202:
     sub rsp, 56; switch target spill
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
@@ -17153,7 +17333,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_9_0
+    jne case_switch_10_0
     mov QWORD [rsp+32], str_29
     mov QWORD [rsp+32+8], 2
     mov QWORD [rsp+32+16], 2
@@ -17166,7 +17346,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_9_1
+    jne case_switch_10_1
     mov QWORD [rsp+32], str_42
     mov QWORD [rsp+32+8], 3
     mov QWORD [rsp+32+16], 3
@@ -17179,7 +17359,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_9_2
+    jne case_switch_10_2
     mov QWORD [rsp+32], str_17
     mov QWORD [rsp+32+8], 5
     mov QWORD [rsp+32+16], 5
@@ -17192,7 +17372,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_9_2
+    jne case_switch_10_2
     mov QWORD [rsp+32], str_32
     mov QWORD [rsp+32+8], 3
     mov QWORD [rsp+32+16], 3
@@ -17205,7 +17385,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_9_2
+    jne case_switch_10_2
     mov QWORD [rsp+32], str_30
     mov QWORD [rsp+32+8], 6
     mov QWORD [rsp+32+16], 6
@@ -17218,7 +17398,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_9_3
+    jne case_switch_10_3
     mov QWORD [rsp+32], str_35
     mov QWORD [rsp+32+8], 3
     mov QWORD [rsp+32+16], 3
@@ -17231,7 +17411,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_9_4
+    jne case_switch_10_4
     mov QWORD [rsp+32], str_36
     mov QWORD [rsp+32+8], 6
     mov QWORD [rsp+32+16], 6
@@ -17244,7 +17424,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_9_4
+    jne case_switch_10_4
     mov QWORD [rsp+32], str_14
     mov QWORD [rsp+32+8], 5
     mov QWORD [rsp+32+16], 5
@@ -17257,7 +17437,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_9_5
+    jne case_switch_10_5
     mov QWORD [rsp+32], str_18
     mov QWORD [rsp+32+8], 8
     mov QWORD [rsp+32+16], 8
@@ -17270,7 +17450,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_9_5
+    jne case_switch_10_5
     mov QWORD [rsp+32], str_28
     mov QWORD [rsp+32+8], 3
     mov QWORD [rsp+32+16], 3
@@ -17283,7 +17463,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_9_6
+    jne case_switch_10_6
     mov QWORD [rsp+32], str_37
     mov QWORD [rsp+32+8], 6
     mov QWORD [rsp+32+16], 6
@@ -17296,7 +17476,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_9_7
+    jne case_switch_10_7
     mov QWORD [rsp+32], str_41
     mov QWORD [rsp+32+8], 4
     mov QWORD [rsp+32+16], 4
@@ -17309,10 +17489,10 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_9_8
-    jmp switch_end_switch_9
+    jne case_switch_10_8
+    jmp switch_end_switch_10
     add rsp, 56
-    case_switch_9_0:
+    case_switch_10_0:
     mov RDI, 48
     call std_memory_malloc
     push RAX; save new obj
@@ -17338,12 +17518,12 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parse
+    call _home_gx_Desktop_tiny_selfhost_parser_FnBlock_parse
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_next
-    jmp switch_end_switch_9
-    case_switch_9_1:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_next
+    jmp switch_end_switch_10
+    case_switch_10_1:
     mov RDI, 48
     call std_memory_malloc
     push RAX; save new obj
@@ -17369,12 +17549,12 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_IfBlock_parse
+    call _home_gx_Desktop_tiny_selfhost_parser_IfBlock_parse
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_next
-    jmp switch_end_switch_9
-    case_switch_9_2:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_next
+    jmp switch_end_switch_10
+    case_switch_10_2:
     mov RDI, 48
     call std_memory_malloc
     push RAX; save new obj
@@ -17390,22 +17570,35 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     add RSP, 8; drop new obj
     mov QWORD [rbp-80], RBX
 ; 设置变量v
-    sub rsp, 16; register args buffer
+    sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-80]
     mov QWORD [rsp+0], RAX
 ; 参数0
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+8], RAX
 ; 参数1
+    mov RBX, QWORD [RBP-56]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD [RBX+24]
+    mov QWORD [rsp+16+0], RAX
+    mov RAX, QWORD [RBX+24+8]
+    mov QWORD [rsp+16+8], RAX
+    mov RAX, QWORD [RBX+24+16]
+    mov QWORD [rsp+16+16], RAX
+; 参数2
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
-    add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parse
+    mov RDX, QWORD [rsp+16]; 装载参数2
+    mov RCX, QWORD [rsp+24]; 装载参数2
+    mov R8, QWORD [rsp+32]; 装载参数2
+    add rsp, 48; 释放寄存器参数 buffer
+    call _home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseWithKeyword
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_next
-    jmp switch_end_switch_9
-    case_switch_9_3:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_next
+    jmp switch_end_switch_10
+    case_switch_10_3:
     mov RDI, 48
     call std_memory_malloc
     push RAX; save new obj
@@ -17431,12 +17624,12 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parse
+    call _home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parse
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_next
-    jmp switch_end_switch_9
-    case_switch_9_4:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_next
+    jmp switch_end_switch_10
+    case_switch_10_4:
     mov RDI, 24
     call std_memory_malloc
     push RAX; save new obj
@@ -17459,12 +17652,12 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse
+    call _home_gx_Desktop_tiny_selfhost_parser_RetBlock_parse
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_next
-    jmp switch_end_switch_9
-    case_switch_9_5:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_next
+    jmp switch_end_switch_10
+    case_switch_10_5:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp+-48]
     mov RAX, QWORD [RBX+16]
@@ -17475,9 +17668,9 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_next
-    jmp switch_end_switch_9
-    case_switch_9_6:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_next
+    jmp switch_end_switch_10
+    case_switch_10_6:
     mov RDI, 8
     call std_memory_malloc
     push RAX; save new obj
@@ -17498,12 +17691,12 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_ForBlock_parse
+    call _home_gx_Desktop_tiny_selfhost_parser_ForBlock_parse
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_next
-    jmp switch_end_switch_9
-    case_switch_9_7:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_next
+    jmp switch_end_switch_10
+    case_switch_10_7:
     mov RDI, 48
     call std_memory_malloc
     push RAX; save new obj
@@ -17529,25 +17722,25 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parse
+    call _home_gx_Desktop_tiny_selfhost_parser_StructBlock_parse
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_next
-    jmp switch_end_switch_9
-    case_switch_9_8:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_next
+    jmp switch_end_switch_10
+    case_switch_10_8:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeDecl
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_next
-    jmp switch_end_switch_9
-    switch_end_switch_9:
-    end_if_201:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_next
+    jmp switch_end_switch_10
+    switch_end_switch_10:
+    end_if_202:
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
     je _panic_nil_deref
@@ -17557,8 +17750,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_NAME]
 ; right operand
     cmp R12, RCX
-    jne end_if_202
-    if_202:
+    jne end_if_203
+    if_203:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -17569,7 +17762,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     lea R10, [rbp-240]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseName
     mov RAX, QWORD [RBP-240]
     mov QWORD [rbp-136+0], RAX
     mov RAX, QWORD [RBP-240+8]
@@ -17606,7 +17799,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_NONE]
 ; right operand
     cmp R12, RCX
-    je if_203
+    je if_204
     sub rsp, 8; align stack for stack args
     mov RAX, QWORD[rbp-144]
     push QWORD [RAX+96]
@@ -17627,9 +17820,9 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     add rsp, 112; clean stack args
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_203
-    jz else_if_203
-    if_203:
+    jnz if_204
+    jz else_if_204
+    if_204:
     sub rsp, 8; align stack for stack args
     sub rsp, 16; register args buffer
     lea RAX, [rbp-136]
@@ -17638,7 +17831,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     lea R10, [rbp-240]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Name_string
+    call _home_gx_Desktop_tiny_selfhost_parser_Name_string
     push QWORD [RBP-240+16]
     push QWORD [RBP-240+8]
     push QWORD [RBP-240]
@@ -17656,10 +17849,10 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RDX, QWORD [rsp+16]; 装载参数1
     mov RCX, QWORD [rsp+24]; 装载参数1
     add rsp, 32; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_errorDiag
+    call _home_gx_Desktop_tiny_selfhost_parser_errorDiag
     add rsp, 32; clean stack args
-    jmp end_if_203
-    else_if_203:
+    jmp end_if_204
+    else_if_204:
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-168]
     mov QWORD [rsp+0+0], RAX
@@ -17682,7 +17875,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call std_strings_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_204
+    jnz if_205
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-168]
     mov QWORD [rsp+0+0], RAX
@@ -17705,7 +17898,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call std_strings_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_204
+    jnz if_205
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-168]
     mov QWORD [rsp+0+0], RAX
@@ -17728,7 +17921,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call std_strings_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_204
+    jnz if_205
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-168]
     mov QWORD [rsp+0+0], RAX
@@ -17751,7 +17944,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call std_strings_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_204
+    jnz if_205
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-168]
     mov QWORD [rsp+0+0], RAX
@@ -17774,7 +17967,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call std_strings_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_204
+    jnz if_205
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-168]
     mov QWORD [rsp+0+0], RAX
@@ -17797,7 +17990,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call std_strings_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_204
+    jnz if_205
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-168]
     mov QWORD [rsp+0+0], RAX
@@ -17820,7 +18013,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call std_strings_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_204
+    jnz if_205
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-168]
     mov QWORD [rsp+0+0], RAX
@@ -17843,7 +18036,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call std_strings_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_204
+    jnz if_205
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-168]
     mov QWORD [rsp+0+0], RAX
@@ -17866,7 +18059,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call std_strings_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_204
+    jnz if_205
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-168]
     mov QWORD [rsp+0+0], RAX
@@ -17889,7 +18082,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call std_strings_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_204
+    jnz if_205
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-168]
     mov QWORD [rsp+0+0], RAX
@@ -17912,7 +18105,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call std_strings_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_204
+    jnz if_205
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-168]
     mov QWORD [rsp+0+0], RAX
@@ -17935,7 +18128,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call std_strings_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_204
+    jnz if_205
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-168]
     mov QWORD [rsp+0+0], RAX
@@ -17958,7 +18151,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call std_strings_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_204
+    jnz if_205
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-168]
     mov QWORD [rsp+0+0], RAX
@@ -17981,7 +18174,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call std_strings_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_204
+    jnz if_205
     sub rsp, 48; register args buffer
     mov RAX, QWORD [rbp-168]
     mov QWORD [rsp+0+0], RAX
@@ -18004,7 +18197,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call std_strings_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_204
+    jnz if_205
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-144]
     mov QWORD [rsp+0], RAX
@@ -18025,9 +18218,9 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_204
-    jz else_if_204
-    if_204:
+    jnz if_205
+    jz else_if_205
+    if_205:
     mov RDI, 48
     call std_memory_malloc
     push RAX; save new obj
@@ -18063,9 +18256,9 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RCX, QWORD [rsp+24]; 装载参数2
     mov R8, QWORD [rsp+32]; 装载参数2
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseWithFirstName
-    jmp end_if_204
-    else_if_204:
+    call _home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseWithFirstName
+    jmp end_if_205
+    else_if_205:
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-144]
     mov QWORD [rsp+0], RAX
@@ -18086,8 +18279,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; condition
     test RAX, RAX
-    jz else_if_205
-    if_205:
+    jz else_if_206
+    if_206:
     mov RDI, 56
     call std_memory_malloc
     push RAX; save new obj
@@ -18124,9 +18317,9 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RCX, QWORD [rsp+24]; 装载参数2
     mov R8, QWORD [rsp+32]; 装载参数2
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseWithName
-    jmp end_if_205
-    else_if_205:
+    call _home_gx_Desktop_tiny_selfhost_parser_CallBlock_parseWithName
+    jmp end_if_206
+    else_if_206:
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -18146,14 +18339,14 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RCX, QWORD [rsp+24]; 装载参数1
     mov R8, QWORD [rsp+32]; 装载参数2
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpFromName
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseExpFromName
     mov QWORD[rbp-192], RAX
 ; 设置变量e
     mov RAX, QWORD[rbp-192]
 ; left operand
     cmp RAX, 0
-    je end_if_206
-    if_206:
+    je end_if_207
+    if_207:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp+-48]
     mov RAX, QWORD [RBX+8]
@@ -18173,21 +18366,21 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RCX, QWORD [rsp+24]; 装载参数1
     mov R8, QWORD [rsp+32]; 装载参数1
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled
+    call _home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled
     mov QWORD [rsp+8], RAX
 ; 参数1
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Node_addChild
+    call _home_gx_Desktop_tiny_selfhost_parser_Node_addChild
+    end_if_207:
     end_if_206:
     end_if_205:
     end_if_204:
-    end_if_203:
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_next
-    end_if_202:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_next
+    end_if_203:
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
     je _panic_nil_deref
@@ -18197,7 +18390,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_DELIMITER]
 ; right operand
     cmp R12, RCX
-    jne end_if_207
+    jne end_if_208
     and_mid_28:
     sub rsp, 8; align stack for stack args
     mov RAX, QWORD[rbp-56]
@@ -18219,8 +18412,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     add rsp, 112; clean stack args
 ; condition
     test RAX, RAX
-    jz end_if_207
-    if_207:
+    jz end_if_208
+    if_208:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp+-48]
     mov RAX, QWORD [RBX+16]
@@ -18231,8 +18424,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_next
-    end_if_207:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_next
+    end_if_208:
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-56]
     mov QWORD [rsp+0], RAX
@@ -18253,8 +18446,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; condition
     test RAX, RAX
-    jz end_if_208
-    if_208:
+    jz end_if_209
+    if_209:
     sub rsp, 32; register args buffer
     mov RBX, QWORD[rbp+-48]
     mov RAX, QWORD [RBX+16]
@@ -18274,24 +18467,24 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RAX, QWORD [RBX+8]
 ; left operand
     cmp RAX, 0
-    je end_if_209
+    je end_if_210
     and_mid_29:
     mov RBX, QWORD[rbp+-48]
     mov RAX, QWORD [RBX+56]
 ; left operand
     cmp RAX, 0
-    je end_if_209
-    if_209:
+    je end_if_210
+    if_210:
     mov RBX, QWORD[rbp+-48]
     mov RCX, QWORD[rbp+-48]
     mov RAX, QWORD [RCX+56]
     mov QWORD[RBX+8], RAX
 ; 设置变量self.ThisBlock
-    end_if_209:
+    end_if_210:
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_next
-    end_if_208:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_next
+    end_if_209:
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-56]
     mov QWORD [rsp+0], RAX
@@ -18312,8 +18505,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; condition
     test RAX, RAX
-    jz end_if_210
-    if_210:
+    jz end_if_211
+    if_211:
     sub rsp, 32; register args buffer
     mov RBX, QWORD[rbp+-48]
     mov RAX, QWORD [RBX+16]
@@ -18373,14 +18566,14 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; condition
     test RAX, RAX
-    jz end_if_211
-    if_211:
+    jz end_if_212
+    if_212:
     mov RAX, QWORD[rbp-200]
     mov RBX, 1
     mov QWORD[rbp-200], RAX
     add QWORD[rbp-200], RBX
 ; 设置变量depth
-    end_if_211:
+    end_if_212:
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-208]
     mov QWORD [rsp+0], RAX
@@ -18401,14 +18594,14 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; condition
     test RAX, RAX
-    jz end_if_212
-    if_212:
+    jz end_if_213
+    if_213:
     mov RAX, QWORD[rbp-200]
     mov RBX, 1
     mov QWORD[rbp-200], RAX
     sub QWORD[rbp-200], RBX
 ; 设置变量depth
-    end_if_212:
+    end_if_213:
     mov RBX, QWORD [RBP-208]
     test RBX, RBX
     je _panic_nil_deref
@@ -18418,10 +18611,10 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_NONE]
 ; right operand
     cmp R12, RCX
-    jne end_if_213
-    if_213:
+    jne end_if_214
+    if_214:
     jmp for_39_end
-    end_if_213:
+    end_if_214:
     for_39_continue:
 
 
@@ -18429,8 +18622,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     for_39_end: ; for循环结束
     mov RAX, 0
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_next
-    end_if_210:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_next
+    end_if_211:
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
     je _panic_nil_deref
@@ -18440,8 +18633,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
     sete al
     movzx RAX, al
 ; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_next
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_next:
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_next
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_next:
     add rsp, 248; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -18454,11 +18647,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_next:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse
+section .text._home_gx_Desktop_tiny_selfhost_parser_RetBlock_parse progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_RetBlock_parse
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse
-_home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_RetBlock_parse
+_home_gx_Desktop_tiny_selfhost_parser_RetBlock_parse:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -18517,7 +18710,7 @@ _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse:
     mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_NONE]
 ; right operand
     cmp R12, RCX
-    je if_214
+    je if_215
     sub rsp, 8; align stack for stack args
     mov RAX, QWORD[rbp-72]
     push QWORD [RAX+96]
@@ -18538,7 +18731,7 @@ _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse:
     add rsp, 112; clean stack args
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_214
+    jnz if_215
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-72]
     mov QWORD [rsp+0], RAX
@@ -18559,11 +18752,11 @@ _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_214
-    jz end_if_214
-    if_214:
+    jnz if_215
+    jz end_if_215
+    if_215:
     jmp for_40_end
-    end_if_214:
+    end_if_215:
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
     je _panic_nil_deref
@@ -18601,7 +18794,7 @@ _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse:
     mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_NONE]
 ; right operand
     cmp R12, RCX
-    je if_215
+    je if_216
     sub rsp, 8; align stack for stack args
     mov RAX, QWORD[rbp-88]
     push QWORD [RAX+96]
@@ -18622,7 +18815,7 @@ _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse:
     add rsp, 112; clean stack args
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_215
+    jnz if_216
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-88]
     mov QWORD [rsp+0], RAX
@@ -18643,9 +18836,9 @@ _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_215
-    jz end_if_215
-    if_215:
+    jnz if_216
+    jz end_if_216
+    if_216:
     mov RBX, QWORD [RBP-88]
     test RBX, RBX
     je _panic_nil_deref
@@ -18653,7 +18846,7 @@ _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse:
     mov QWORD[rbp-80], RAX
 ; 设置变量stopPos
     jmp for_41_end
-    end_if_215:
+    end_if_216:
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-88]
     mov QWORD [rsp+0], RAX
@@ -18674,10 +18867,10 @@ _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; condition
     test RAX, RAX
-    jz end_if_216
-    if_216:
+    jz end_if_217
+    if_217:
     jmp for_41_end
-    end_if_216:
+    end_if_217:
     sub rsp, 16; register args buffer
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
@@ -18712,14 +18905,14 @@ _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExp
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseExp
     mov QWORD[rbp-96], RAX
 ; 设置变量e
     mov RAX, QWORD[rbp-96]
 ; left operand
     cmp RAX, 0
-    je end_if_217
-    if_217:
+    je end_if_218
+    if_218:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp+-48]
     lea RBX, [RBX]
@@ -18732,7 +18925,7 @@ _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     call std_slices_push__T__Expression
-    end_if_217:
+    end_if_218:
     sub rsp, 16; register args buffer
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
@@ -18765,8 +18958,8 @@ _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; condition
     test RAX, RAX
-    jz end_if_218
-    if_218:
+    jz end_if_219
+    if_219:
     sub rsp, 16; register args buffer
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
@@ -18778,7 +18971,7 @@ _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse:
     add rsp, 16; 释放寄存器参数 buffer
     call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
     jmp for_40_continue
-    end_if_218:
+    end_if_219:
     jmp for_40_end
     for_40_continue:
 
@@ -18806,14 +18999,14 @@ _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse:
     mov RCX, QWORD [rsp+24]; 装载参数1
     mov R8, QWORD [rsp+32]; 装载参数1
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled
+    call _home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled
     mov QWORD [rsp+8], RAX
 ; 参数1
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Node_addChild
-    func_end__home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse:
+    call _home_gx_Desktop_tiny_selfhost_parser_Node_addChild
+    func_end__home_gx_Desktop_tiny_selfhost_parser_RetBlock_parse:
     add rsp, 152; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -18826,11 +19019,11 @@ _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_StructBlock_parse progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parse
+section .text._home_gx_Desktop_tiny_selfhost_parser_StructBlock_parse progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_StructBlock_parse
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parse
-_home_gx_Desktop_tiny_selfhost_parse_StructBlock_parse:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_StructBlock_parse
+_home_gx_Desktop_tiny_selfhost_parser_StructBlock_parse:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -18879,8 +19072,8 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parse:
     mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_NAME]
 ; right operand
     cmp R12, RCX
-    jne else_if_219
-    if_219:
+    jne else_if_220
+    if_220:
     mov RBX, QWORD[rbp+-48]
     mov RCX, QWORD [RBP-64]
     test RCX, RCX
@@ -18914,14 +19107,14 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parse:
     call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch
     mov QWORD[rbp-64], RAX
 ; 设置变量tok
-    jmp end_if_219
-    else_if_219:
+    jmp end_if_220
+    else_if_220:
     mov RBX, QWORD[rbp+-48]
     mov QWORD QWORD[RBX], 0
     mov QWORD [RBX+8], 0
     mov QWORD [RBX+16], 0
 ; 设置变量self.name
-    end_if_219:
+    end_if_220:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -18932,8 +19125,8 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parse:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody
-    func_end__home_gx_Desktop_tiny_selfhost_parse_StructBlock_parse:
+    call _home_gx_Desktop_tiny_selfhost_parser_StructBlock_parseBody
+    func_end__home_gx_Desktop_tiny_selfhost_parser_StructBlock_parse:
     add rsp, 104; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -18946,11 +19139,11 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parse:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody
+section .text._home_gx_Desktop_tiny_selfhost_parser_StructBlock_parseBody progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_StructBlock_parseBody
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody
-_home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_StructBlock_parseBody
+_home_gx_Desktop_tiny_selfhost_parser_StructBlock_parseBody:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -18993,8 +19186,8 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; condition
     test RAX, RAX
-    jz end_if_220
-    if_220:
+    jz end_if_221
+    if_221:
     mov QWORD[rbp-72], 0
 ; 设置变量depth
 
@@ -19036,14 +19229,14 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; condition
     test RAX, RAX
-    jz end_if_221
-    if_221:
+    jz end_if_222
+    if_222:
     mov RAX, QWORD[rbp-72]
     mov RBX, 1
     mov QWORD[rbp-72], RAX
     add QWORD[rbp-72], RBX
 ; 设置变量depth
-    end_if_221:
+    end_if_222:
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-80]
     mov QWORD [rsp+0], RAX
@@ -19064,8 +19257,8 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; condition
     test RAX, RAX
-    jz end_if_222
-    if_222:
+    jz end_if_223
+    if_223:
     mov RAX, QWORD[rbp-72]
     mov RBX, 1
     mov QWORD[rbp-72], RAX
@@ -19074,11 +19267,11 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     mov RAX, QWORD[rbp-72]
 ; left operand
     cmp RAX, 0
-    jne end_if_223
-    if_223:
+    jne end_if_224
+    if_224:
     jmp for_42_end
+    end_if_224:
     end_if_223:
-    end_if_222:
     mov RBX, QWORD [RBP-80]
     test RBX, RBX
     je _panic_nil_deref
@@ -19088,8 +19281,8 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_NONE]
 ; right operand
     cmp R12, RCX
-    jne end_if_224
-    if_224:
+    jne end_if_225
+    if_225:
     sub rsp, 32; register args buffer
     mov QWORD [rsp+0], str_148
     mov QWORD [rsp+0+8], 26
@@ -19100,7 +19293,7 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
     call std_builtin_panic
-    end_if_224:
+    end_if_225:
     for_42_continue:
 
 
@@ -19118,7 +19311,7 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch
     mov QWORD[rbp-64], RAX
 ; 设置变量tok
-    end_if_220:
+    end_if_221:
     sub rsp, 48; register args buffer
     mov RBX, QWORD[rbp-64]
     mov QWORD [rsp+0], RBX
@@ -19142,8 +19335,8 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     movzx RAX, al
 ; condition
     test RAX, RAX
-    jz end_if_225
-    if_225:
+    jz end_if_226
+    if_226:
     sub rsp, 48; register args buffer
     mov RBX, QWORD[rbp-48]
     mov QWORD [rsp+0], RBX
@@ -19226,7 +19419,7 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     mov RCX, QWORD [rsp+24]; 装载参数1
     mov R8, QWORD [rsp+32]; 装载参数1
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled
+    call _home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled
     mov QWORD[rbp-88], RAX
 ; 设置变量n1
     sub rsp, 16; register args buffer
@@ -19242,9 +19435,9 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Node_addChild
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody
-    end_if_225:
+    call _home_gx_Desktop_tiny_selfhost_parser_Node_addChild
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_StructBlock_parseBody
+    end_if_226:
     sub rsp, 32; register args buffer
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
@@ -19349,7 +19542,7 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     mov RCX, QWORD [rsp+24]; 装载参数1
     mov R8, QWORD [rsp+32]; 装载参数1
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled
+    call _home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled
     mov QWORD[rbp-96], RAX
 ; 设置变量n
     sub rsp, 16; register args buffer
@@ -19365,7 +19558,7 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Node_addChild
+    call _home_gx_Desktop_tiny_selfhost_parser_Node_addChild
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
     je _panic_nil_deref
@@ -19411,7 +19604,7 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_226
+    jnz if_227
     mov RBX, QWORD [RBP-64]
     test RBX, RBX
     je _panic_nil_deref
@@ -19421,11 +19614,11 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_NONE]
 ; right operand
     cmp R12, RCX
-    je if_226
-    jne end_if_226
-    if_226:
+    je if_227
+    jne end_if_227
+    if_227:
     jmp for_43_end
-    end_if_226:
+    end_if_227:
     sub rsp, 8; align stack for stack args
     mov RAX, QWORD[rbp-64]
     push QWORD [RAX+96]
@@ -19446,7 +19639,7 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     add rsp, 112; clean stack args
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_227
+    jnz if_228
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-64]
     mov QWORD [rsp+0], RAX
@@ -19467,9 +19660,9 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_227
-    jz end_if_227
-    if_227:
+    jnz if_228
+    jz end_if_228
+    if_228:
     sub rsp, 16; register args buffer
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
@@ -19481,7 +19674,7 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     add rsp, 16; 释放寄存器参数 buffer
     call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
     jmp for_43_continue
-    end_if_227:
+    end_if_228:
     mov RBX, QWORD [RBP-64]
     test RBX, RBX
     je _panic_nil_deref
@@ -19491,8 +19684,8 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_NAME]
 ; right operand
     cmp R12, RCX
-    jne end_if_228
-    if_228:
+    jne end_if_229
+    if_229:
     mov RBX, QWORD [RBP-64]
     test RBX, RBX
     je _panic_nil_deref
@@ -19545,8 +19738,8 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; condition
     test RAX, RAX
-    jz else_if_229
-    if_229:
+    jz else_if_230
+    if_230:
     sub rsp, 16; register args buffer
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
@@ -19563,7 +19756,7 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     mov QWORD[rbp-136], RAX
 ; 设置变量tr
     sub rsp, 16; register args buffer
@@ -19598,8 +19791,8 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     call std_slices_push__T__Field
-    jmp end_if_229
-    else_if_229:
+    jmp end_if_230
+    else_if_230:
     mov RBX, QWORD [RBP-128]
     test RBX, RBX
     je _panic_nil_deref
@@ -19609,7 +19802,7 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_NAME]
 ; right operand
     cmp R12, RCX
-    je if_230
+    je if_231
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-128]
     mov QWORD [rsp+0], RAX
@@ -19630,7 +19823,7 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_230
+    jnz if_231
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-128]
     mov QWORD [rsp+0], RAX
@@ -19651,23 +19844,23 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_230
-    jz else_if_230
-    if_230:
+    jnz if_231
+    jz else_if_231
+    if_231:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-56]
     mov QWORD [rsp+0], RAX
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     mov QWORD[rbp-144], RAX
 ; 设置变量tr2
     mov RAX, QWORD[rbp-144]
 ; left operand
     cmp RAX, 0
-    je end_if_231
-    if_231:
+    je end_if_232
+    if_232:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp+-48]
     lea RBX, [RBX+24]
@@ -19700,9 +19893,9 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     call std_slices_push__T__Field
-    end_if_231:
-    jmp end_if_230
-    else_if_230:
+    end_if_232:
+    jmp end_if_231
+    else_if_231:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp+-48]
     lea RBX, [RBX+24]
@@ -19734,10 +19927,10 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     call std_slices_push__T__Field
+    end_if_231:
     end_if_230:
-    end_if_229:
     jmp for_43_continue
-    end_if_228:
+    end_if_229:
     sub rsp, 16; register args buffer
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
@@ -19753,7 +19946,7 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
 
     jmp for_43; for循环
     for_43_end: ; for循环结束
-    func_end__home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
+    func_end__home_gx_Desktop_tiny_selfhost_parser_StructBlock_parseBody:
     add rsp, 184; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -19766,11 +19959,11 @@ _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl
+section .text._home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeDecl progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeDecl
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl
-_home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeDecl
+_home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeDecl:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -19814,8 +20007,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl:
     mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_NAME]
 ; right operand
     cmp R12, RCX
-    je end_if_232
-    if_232:
+    je end_if_233
+    if_233:
     sub rsp, 32; register args buffer
     mov QWORD [rsp+0], str_150
     mov QWORD [rsp+0+8], 14
@@ -19826,7 +20019,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl:
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
     call std_builtin_panic
-    end_if_232:
+    end_if_233:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp+-48]
     mov RAX, QWORD [RBX+16]
@@ -19846,7 +20039,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl:
     mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_KEYWORD]
 ; right operand
     cmp R12, RCX
-    jne end_if_233
+    jne end_if_234
     and_mid_30:
     sub rsp, 48; register args buffer
     mov RBX, QWORD [RBP-64]
@@ -19873,8 +20066,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl:
     call std_strings_eq
 ; condition
     test RAX, RAX
-    jz end_if_233
-    if_233:
+    jz end_if_234
+    if_234:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp+-48]
     mov RAX, QWORD [RBX+16]
@@ -19918,9 +20111,9 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl
-    end_if_233:
+    call _home_gx_Desktop_tiny_selfhost_parser_StructBlock_parseBody
+    jmp func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeDecl
+    end_if_234:
 
 
 
@@ -19947,7 +20140,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl:
     mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_NONE]
 ; right operand
     cmp R12, RCX
-    je if_234
+    je if_235
     sub rsp, 8; align stack for stack args
     mov RAX, QWORD[rbp-80]
     push QWORD [RAX+96]
@@ -19968,11 +20161,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl:
     add rsp, 112; clean stack args
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_234
-    jz end_if_234
-    if_234:
+    jnz if_235
+    jz end_if_235
+    if_235:
     jmp for_44_end
-    end_if_234:
+    end_if_235:
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-80]
     mov QWORD [rsp+0], RAX
@@ -19993,8 +20186,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; condition
     test RAX, RAX
-    jz end_if_235
-    if_235:
+    jz end_if_236
+    if_236:
     mov QWORD[rbp-88], 0
 ; 设置变量depth
 
@@ -20034,14 +20227,14 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; condition
     test RAX, RAX
-    jz end_if_236
-    if_236:
+    jz end_if_237
+    if_237:
     mov RAX, QWORD[rbp-88]
     mov RBX, 1
     mov QWORD[rbp-88], RAX
     add QWORD[rbp-88], RBX
 ; 设置变量depth
-    end_if_236:
+    end_if_237:
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-96]
     mov QWORD [rsp+0], RAX
@@ -20062,8 +20255,8 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; condition
     test RAX, RAX
-    jz end_if_237
-    if_237:
+    jz end_if_238
+    if_238:
     mov RAX, QWORD[rbp-88]
     mov RBX, 1
     mov QWORD[rbp-88], RAX
@@ -20072,11 +20265,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl:
     mov RAX, QWORD[rbp-88]
 ; left operand
     cmp RAX, 0
-    jne end_if_238
-    if_238:
+    jne end_if_239
+    if_239:
     jmp for_45_end
+    end_if_239:
     end_if_238:
-    end_if_237:
     mov RBX, QWORD [RBP-96]
     test RBX, RBX
     je _panic_nil_deref
@@ -20086,17 +20279,17 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl:
     mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_NONE]
 ; right operand
     cmp R12, RCX
-    jne end_if_239
-    if_239:
+    jne end_if_240
+    if_240:
     jmp for_45_end
-    end_if_239:
+    end_if_240:
     for_45_continue:
 
 
     jmp for_45; for循环
     for_45_end: ; for循环结束
     jmp for_44_end
-    end_if_235:
+    end_if_236:
     sub rsp, 16; register args buffer
     mov RBX, QWORD[rbp+-48]
     mov RAX, QWORD [RBX+16]
@@ -20110,7 +20303,7 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl:
 
     jmp for_44; for循环
     for_44_end: ; for循环结束
-    func_end__home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl:
+    func_end__home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeDecl:
     add rsp, 136; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -20123,11 +20316,11 @@ _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody
+section .text._home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseBody progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseBody
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody
-_home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseBody
+_home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseBody:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -20151,12 +20344,61 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch
     mov QWORD[rbp-72], RAX
 ; 设置变量tok
-    sub rsp, 48; register args buffer
-    mov RAX, QWORD[rbp-72]
-    mov QWORD [rsp+0], RAX
+    sub rsp, 32; register args buffer
+    push str_151
+    push 2
+    sub rsp, 16; register args buffer
+    mov RBX, QWORD[rbp-72]
+    mov QWORD [rsp+0], RBX
 ; 参数0
-    mov RAX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_DELIMITER]
-    mov QWORD [rsp+8], RAX
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    lea R10, [rbp-128]; 大值返回槽地址
+    call _home_gx_Desktop_tiny_selfhost_lexer_Token_string
+    push QWORD [RBP-128]
+    push QWORD [RBP-128+8]
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [rsp+0], RAX
+    mov QWORD [rsp+0+8], R9
+    mov QWORD [rsp+0+16], R12
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_console_println1_string
+    sub rsp, 48; register args buffer
+    mov RBX, QWORD[rbp-72]
+    mov QWORD [rsp+0], RBX
+; 参数0
+    mov RBX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_DELIMITER]
+    mov QWORD [rsp+8], RBX
 ; 参数1
     mov QWORD [rsp+16], str_74
     mov QWORD [rsp+16+8], 1
@@ -20171,18 +20413,18 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     call _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
 ; condition
     test RAX, RAX
-    jz end_if_240
-    if_240:
+    jz end_if_241
+    if_241:
     movzx RAX, BYTE[rbp-64]
     cmp RAX, 0
     sete al
     movzx RAX, al
 ; condition
     test RAX, RAX
-    jz end_if_241
-    if_241:
+    jz end_if_242
+    if_242:
     sub rsp, 32; register args buffer
-    mov QWORD [rsp+0], str_151
+    mov QWORD [rsp+0], str_152
     mov QWORD [rsp+0+8], 48
     mov QWORD [rsp+0+16], 48
 ; 参数0
@@ -20191,17 +20433,24 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
     call std_builtin_panic
-    end_if_241:
-    sub rsp, 16; register args buffer
+    end_if_242:
+    sub rsp, 32; register args buffer
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
     je _panic_nil_deref
     mov RAX, QWORD [RBX+16]
     mov QWORD [rsp+0], RAX
 ; 参数0
+    mov QWORD [rsp+8], str_74
+    mov QWORD [rsp+8+8], 1
+    mov QWORD [rsp+8+16], 1
+; 参数1
     mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    mov RDX, QWORD [rsp+16]; 装载参数1
+    mov RCX, QWORD [rsp+24]; 装载参数1
+    add rsp, 32; 释放寄存器参数 buffer
+    call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_skipToken
     mov RBX, QWORD[rbp+-48]
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-56]
@@ -20209,7 +20458,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
 ; 参数0
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
     mov QWORD[RBX+24], RAX
 ; 设置变量self.typ
     sub rsp, 16; register args buffer
@@ -20224,7 +20473,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch
     mov QWORD[rbp-72], RAX
 ; 设置变量tok
-    end_if_240:
+    end_if_241:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
@@ -20234,10 +20483,10 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_DELIMITER]
 ; right operand
     cmp R12, RCX
-    je end_if_242
-    if_242:
+    je end_if_243
+    if_243:
     sub rsp, 32; register args buffer
-    push str_152
+    push str_153
     push 51
     mov RDX, QWORD [RBP-72]
     test RDX, RDX
@@ -20278,7 +20527,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov QWORD [RBP-128+16], R12
     push QWORD [RBP-128]
     push QWORD [RBP-128+8]
-    push str_153
+    push str_154
     push 6
     pop R12
     pop R13
@@ -20361,7 +20610,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
     call std_builtin_panic
-    end_if_242:
+    end_if_243:
     sub rsp, 56; switch target spill
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
@@ -20385,7 +20634,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_10_0
+    jne case_switch_11_0
     mov QWORD [rsp+32], str_75
     mov QWORD [rsp+32+8], 2
     mov QWORD [rsp+32+16], 2
@@ -20398,7 +20647,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_10_0
+    jne case_switch_11_1
     mov QWORD [rsp+32], str_61
     mov QWORD [rsp+32+8], 2
     mov QWORD [rsp+32+16], 2
@@ -20411,7 +20660,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_10_1
+    jne case_switch_11_2
     mov QWORD [rsp+32], str_65
     mov QWORD [rsp+32+8], 2
     mov QWORD [rsp+32+16], 2
@@ -20424,7 +20673,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_10_1
+    jne case_switch_11_2
     mov QWORD [rsp+32], str_62
     mov QWORD [rsp+32+8], 2
     mov QWORD [rsp+32+16], 2
@@ -20437,7 +20686,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_10_2
+    jne case_switch_11_3
     mov QWORD [rsp+32], str_66
     mov QWORD [rsp+32+8], 2
     mov QWORD [rsp+32+16], 2
@@ -20450,7 +20699,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_10_2
+    jne case_switch_11_3
     mov QWORD [rsp+32], str_59
     mov QWORD [rsp+32+8], 2
     mov QWORD [rsp+32+16], 2
@@ -20463,7 +20712,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_10_2
+    jne case_switch_11_3
     mov QWORD [rsp+32], str_73
     mov QWORD [rsp+32+8], 2
     mov QWORD [rsp+32+16], 2
@@ -20476,7 +20725,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_10_2
+    jne case_switch_11_3
     mov QWORD [rsp+32], str_93
     mov QWORD [rsp+32+8], 2
     mov QWORD [rsp+32+16], 2
@@ -20489,7 +20738,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_10_2
+    jne case_switch_11_3
     mov QWORD [rsp+32], str_97
     mov QWORD [rsp+32+8], 2
     mov QWORD [rsp+32+16], 2
@@ -20502,7 +20751,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_10_2
+    jne case_switch_11_3
     mov QWORD [rsp+32], str_54
     mov QWORD [rsp+32+8], 2
     mov QWORD [rsp+32+16], 2
@@ -20515,7 +20764,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_10_2
+    jne case_switch_11_3
     mov QWORD [rsp+32], str_51
     mov QWORD [rsp+32+8], 2
     mov QWORD [rsp+32+16], 2
@@ -20528,24 +20777,26 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov R9, QWORD [rsp+48]
     call std_strings_eq
     cmp RAX, 0
-    jne case_switch_10_2
-    jmp case_switch_10_3
+    jne case_switch_11_3
+    jmp case_switch_11_4
     add rsp, 56
-    case_switch_10_0:
+    case_switch_11_0:
+    jmp switch_end_switch_11
+    case_switch_11_1:
     mov RBX, QWORD[rbp+-48]
     mov BYTE[RBX+41], 1
 ; 设置变量self.isDefine
     mov RBX, QWORD[rbp+-48]
     mov BYTE[RBX+41], 1
 ; 设置变量self.isDefine
-    jmp switch_end_switch_10
-    case_switch_10_1:
-    jmp switch_end_switch_10
-    case_switch_10_2:
-    jmp switch_end_switch_10
-    case_switch_10_3:
+    jmp switch_end_switch_11
+    case_switch_11_2:
+    jmp switch_end_switch_11
+    case_switch_11_3:
+    jmp switch_end_switch_11
+    case_switch_11_4:
     sub rsp, 32; register args buffer
-    push str_154
+    push str_155
     push 34
     mov RDX, QWORD [RBP-72]
     test RDX, RDX
@@ -20586,7 +20837,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov QWORD [RBP-128+16], R12
     push QWORD [RBP-128]
     push QWORD [RBP-128+8]
-    push str_153
+    push str_154
     push 6
     pop R12
     pop R13
@@ -20669,18 +20920,31 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov RDX, QWORD [rsp+16]; 装载参数0
     add rsp, 32; 释放寄存器参数 buffer
     call std_builtin_panic
-    jmp switch_end_switch_10
-    switch_end_switch_10:
-    sub rsp, 16; register args buffer
+    jmp switch_end_switch_11
+    switch_end_switch_11:
+    sub rsp, 32; register args buffer
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
     je _panic_nil_deref
     mov RAX, QWORD [RBX+16]
     mov QWORD [rsp+0], RAX
 ; 参数0
+    mov RBX, QWORD [RBP-72]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD [RBX+24]
+    mov QWORD [rsp+8+0], RAX
+    mov RAX, QWORD [RBX+24+8]
+    mov QWORD [rsp+8+8], RAX
+    mov RAX, QWORD [RBX+24+16]
+    mov QWORD [rsp+8+16], RAX
+; 参数1
     mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    mov RDX, QWORD [rsp+16]; 装载参数1
+    mov RCX, QWORD [rsp+24]; 装载参数1
+    add rsp, 32; 释放寄存器参数 buffer
+    call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_skipToken
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
     je _panic_nil_deref
@@ -20718,7 +20982,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_NONE]
 ; right operand
     cmp R12, RCX
-    je if_243
+    je if_244
     sub rsp, 8; align stack for stack args
     mov RAX, QWORD[rbp-88]
     push QWORD [RAX+96]
@@ -20739,9 +21003,9 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     add rsp, 112; clean stack args
 ; ||-chain leaf
     test RAX, RAX
-    jnz if_243
-    jz end_if_243
-    if_243:
+    jnz if_244
+    jz end_if_244
+    if_244:
     mov RBX, QWORD [RBP-88]
     test RBX, RBX
     je _panic_nil_deref
@@ -20749,7 +21013,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov QWORD[rbp-80], RAX
 ; 设置变量stopPos
     jmp for_46_end
-    end_if_243:
+    end_if_244:
     sub rsp, 16; register args buffer
     mov RBX, QWORD [RBP-56]
     test RBX, RBX
@@ -20785,14 +21049,14 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExp
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseExp
     mov QWORD[RBX+32], RAX
 ; 设置变量self.value
     sub rsp, 48; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
 ; 参数0
-    mov QWORD [rsp+16], str_155
+    mov QWORD [rsp+16], str_156
     mov QWORD [rsp+16+8], 3
     mov QWORD [rsp+16+16], 3
 ; 参数1
@@ -20802,7 +21066,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov RCX, QWORD [rsp+24]; 装载参数1
     mov R8, QWORD [rsp+32]; 装载参数1
     add rsp, 48; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled
+    call _home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled
     mov QWORD[rbp-96], RAX
 ; 设置变量node
     sub rsp, 16; register args buffer
@@ -20818,8 +21082,8 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_Node_addChild
-    func_end__home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
+    call _home_gx_Desktop_tiny_selfhost_parser_Node_addChild
+    func_end__home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseBody:
     add rsp, 136; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -20832,11 +21096,11 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseNames progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseNames
+section .text._home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseNames progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseNames
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseNames
-_home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseNames:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseNames
+_home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseNames:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -20844,166 +21108,9 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseNames:
     push R13; 保存R13
     push R14; 保存R14
     push R15; 保存R15
-    sub rsp, 152; 分配局部变量空间(152字节, 含对齐)
+    sub rsp, 136; 分配局部变量空间(136字节, 含对齐)
     mov QWORD [rbp-48], RDI; 保存参数0到栈
     mov QWORD [rbp-56], RSI; 保存参数1到栈
-    mov BYTE[rbp-57], 0
-; 设置变量hasKeyword
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD [RBP-56]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [RBX+16]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch
-    mov QWORD[rbp-65], RAX
-; 设置变量tok
-    mov RBX, QWORD [RBP-65]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [RBX]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_KEYWORD]
-; right operand
-    cmp R12, RCX
-    jne end_if_244
-    if_244:
-    sub rsp, 56; switch target spill
-    mov RBX, QWORD [RBP-65]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [RBX+24]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [RBX+24+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [RBX+24+16]
-    mov QWORD [rsp+0+16], RAX
-; switch target
-    mov QWORD [rsp+32], str_42
-    mov QWORD [rsp+32+8], 3
-    mov QWORD [rsp+32+16], 3
-; switch case value
-    mov RDI, QWORD [rsp+0]
-    mov RSI, QWORD [rsp+8]
-    mov RDX, QWORD [rsp+16]
-    mov RCX, QWORD [rsp+32]
-    mov R8, QWORD [rsp+40]
-    mov R9, QWORD [rsp+48]
-    call std_strings_eq
-    cmp RAX, 0
-    jne case_switch_11_0
-    mov QWORD [rsp+32], str_17
-    mov QWORD [rsp+32+8], 5
-    mov QWORD [rsp+32+16], 5
-; switch case value
-    mov RDI, QWORD [rsp+0]
-    mov RSI, QWORD [rsp+8]
-    mov RDX, QWORD [rsp+16]
-    mov RCX, QWORD [rsp+32]
-    mov R8, QWORD [rsp+40]
-    mov R9, QWORD [rsp+48]
-    call std_strings_eq
-    cmp RAX, 0
-    jne case_switch_11_1
-    mov QWORD [rsp+32], str_32
-    mov QWORD [rsp+32+8], 3
-    mov QWORD [rsp+32+16], 3
-; switch case value
-    mov RDI, QWORD [rsp+0]
-    mov RSI, QWORD [rsp+8]
-    mov RDX, QWORD [rsp+16]
-    mov RCX, QWORD [rsp+32]
-    mov R8, QWORD [rsp+40]
-    mov R9, QWORD [rsp+48]
-    call std_strings_eq
-    cmp RAX, 0
-    jne case_switch_11_2
-    jmp case_switch_11_3
-    add rsp, 56
-    case_switch_11_0:
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD [RBP-56]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [RBX+16]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
-    mov BYTE[rbp-57], 1
-; 设置变量hasKeyword
-    mov RBX, QWORD[rbp+-48]
-    mov BYTE[RBX+41], 1
-; 设置变量self.isDefine
-    mov RBX, QWORD[rbp+-48]
-    mov BYTE[RBX+41], 1
-; 设置变量self.isDefine
-    jmp switch_end_switch_11
-    case_switch_11_1:
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD [RBP-56]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [RBX+16]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
-    mov BYTE[rbp-57], 1
-; 设置变量hasKeyword
-    mov RBX, QWORD[rbp+-48]
-    mov BYTE[RBX+41], 1
-; 设置变量self.isDefine
-    mov RBX, QWORD[rbp+-48]
-    mov BYTE[RBX+41], 1
-; 设置变量self.isDefine
-    mov RBX, QWORD[rbp+-48]
-    mov BYTE[RBX+40], 1
-; 设置变量self.isConst
-    mov RBX, QWORD[rbp+-48]
-    mov BYTE[RBX+40], 1
-; 设置变量self.isConst
-    jmp switch_end_switch_11
-    case_switch_11_2:
-    sub rsp, 16; register args buffer
-    mov RBX, QWORD [RBP-56]
-    test RBX, RBX
-    je _panic_nil_deref
-    mov RAX, QWORD [RBX+16]
-    mov QWORD [rsp+0], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
-    mov BYTE[rbp-57], 1
-; 设置变量hasKeyword
-    mov RBX, QWORD[rbp+-48]
-    mov BYTE[RBX+41], 1
-; 设置变量self.isDefine
-    mov RBX, QWORD[rbp+-48]
-    mov BYTE[RBX+41], 1
-; 设置变量self.isDefine
-    jmp switch_end_switch_11
-    case_switch_11_3:
-    sub rsp, 32; register args buffer
-    mov QWORD [rsp+0], str_156
-    mov QWORD [rsp+0+8], 15
-    mov QWORD [rsp+0+16], 15
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_builtin_panic
-    jmp switch_end_switch_11
-    switch_end_switch_11:
-    end_if_244:
 
 
 
@@ -21021,10 +21128,10 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseNames:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch
-    mov QWORD[rbp-73], RAX
+    mov QWORD[rbp-64], RAX
 ; 设置变量nt
     sub rsp, 8; align stack for stack args
-    mov RAX, QWORD[rbp-73]
+    mov RAX, QWORD[rbp-64]
     push QWORD [RAX+96]
     push QWORD [RAX+88]
     push QWORD [RAX+80]
@@ -21044,7 +21151,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseNames:
 ; ||-chain leaf
     test RAX, RAX
     jnz if_245
-    mov RBX, QWORD [RBP-73]
+    mov RBX, QWORD [RBP-64]
     test RBX, RBX
     je _panic_nil_deref
     mov RAX, QWORD [RBX]
@@ -21076,25 +21183,74 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseNames:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    lea R10, [rbp-144]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName
-    mov RAX, QWORD [RBP-144]
-    mov QWORD [rbp-97+0], RAX
-    mov RAX, QWORD [RBP-144+8]
-    mov QWORD [rbp-97+8], RAX
-    mov RAX, QWORD [RBP-144+16]
-    mov QWORD [rbp-97+16], RAX
+    lea R10, [rbp-128]; 大值返回槽地址
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseName
+    mov RAX, QWORD [RBP-128]
+    mov QWORD [rbp-88+0], RAX
+    mov RAX, QWORD [RBP-128+8]
+    mov QWORD [rbp-88+8], RAX
+    mov RAX, QWORD [RBP-128+16]
+    mov QWORD [rbp-88+16], RAX
 ; 设置变量n
+    sub rsp, 32; register args buffer
+    push str_158
+    push 15
+    sub rsp, 16; register args buffer
+    lea RBX, [rbp-88]
+    mov QWORD [rsp+0], RBX
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    add rsp, 16; 释放寄存器参数 buffer
+    lea R10, [rbp-128]; 大值返回槽地址
+    call _home_gx_Desktop_tiny_selfhost_parser_Name_string
+    push QWORD [RBP-128]
+    push QWORD [RBP-128+8]
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [rsp+0], RAX
+    mov QWORD [rsp+0+8], R9
+    mov QWORD [rsp+0+16], R12
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_console_println1_string
     sub rsp, 32; register args buffer
     mov RBX, QWORD[rbp+-48]
     lea RBX, [RBX]
     mov QWORD [rsp+0], RBX
 ; 参数0
-    mov RAX, QWORD [rbp-97]
+    mov RAX, QWORD [rbp-88]
     mov QWORD [rsp+8+0], RAX
-    mov RAX, QWORD [rbp-97+8]
+    mov RAX, QWORD [rbp-88+8]
     mov QWORD [rsp+8+8], RAX
-    mov RAX, QWORD [rbp-97+16]
+    mov RAX, QWORD [rbp-88+16]
     mov QWORD [rsp+8+16], RAX
 ; 参数1
     mov RDI, QWORD [rsp+0]; 装载参数0
@@ -21113,10 +21269,10 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseNames:
     mov RDI, QWORD [rsp+0]; 装载参数0
     add rsp, 16; 释放寄存器参数 buffer
     call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch
-    mov QWORD[rbp-105], RAX
+    mov QWORD[rbp-96], RAX
 ; 设置变量sep
     sub rsp, 48; register args buffer
-    mov RAX, QWORD[rbp-105]
+    mov RAX, QWORD[rbp-96]
     mov QWORD [rsp+0], RAX
 ; 参数0
     mov RAX, QWORD[rel __global__home_gx_Desktop_tiny_selfhost_lexer_DELIMITER]
@@ -21155,11 +21311,8 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseNames:
 
     jmp for_47; for循环
     for_47_end: ; for循环结束
-    movzx RAX, BYTE[rbp-57]
-; return值存入RAX
-    jmp func_end__home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseNames
-    func_end__home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseNames:
-    add rsp, 152; 清理局部变量 + 对齐
+    func_end__home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseNames:
+    add rsp, 136; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
     pop R13; 恢复R13
@@ -21171,11 +21324,11 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseNames:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_VarBlock_parse progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parse
+section .text._home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseWithKeyword progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseWithKeyword
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parse
-_home_gx_Desktop_tiny_selfhost_parse_VarBlock_parse:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseWithKeyword
+_home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseWithKeyword:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -21183,9 +21336,133 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parse:
     push R13; 保存R13
     push R14; 保存R14
     push R15; 保存R15
-    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
+    sub rsp, 120; 分配局部变量空间(120字节, 含对齐)
     mov QWORD [rbp-48], RDI; 保存参数0到栈
     mov QWORD [rbp-56], RSI; 保存参数1到栈
+    mov QWORD [rbp-80], RDX; 保存参数2槽0到栈
+    mov QWORD [rbp-72], RCX; 保存参数2槽1到栈
+    mov QWORD [rbp-64], R8; 保存参数2槽2到栈
+    mov RBX, QWORD[rbp+-48]
+    mov BYTE[RBX+41], 0
+; 设置变量self.isDefine
+    sub rsp, 56; switch target spill
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [rsp+0+0], RAX
+    mov RAX, QWORD [rbp-80+8]
+    mov QWORD [rsp+0+8], RAX
+    mov RAX, QWORD [rbp-80+16]
+    mov QWORD [rsp+0+16], RAX
+; switch target
+    mov QWORD [rsp+32], str_42
+    mov QWORD [rsp+32+8], 3
+    mov QWORD [rsp+32+16], 3
+; switch case value
+    mov RDI, QWORD [rsp+0]
+    mov RSI, QWORD [rsp+8]
+    mov RDX, QWORD [rsp+16]
+    mov RCX, QWORD [rsp+32]
+    mov R8, QWORD [rsp+40]
+    mov R9, QWORD [rsp+48]
+    call std_strings_eq
+    cmp RAX, 0
+    jne case_switch_12_0
+    mov QWORD [rsp+32], str_17
+    mov QWORD [rsp+32+8], 5
+    mov QWORD [rsp+32+16], 5
+; switch case value
+    mov RDI, QWORD [rsp+0]
+    mov RSI, QWORD [rsp+8]
+    mov RDX, QWORD [rsp+16]
+    mov RCX, QWORD [rsp+32]
+    mov R8, QWORD [rsp+40]
+    mov R9, QWORD [rsp+48]
+    call std_strings_eq
+    cmp RAX, 0
+    jne case_switch_12_1
+    jmp case_switch_12_2
+    add rsp, 56
+    case_switch_12_0:
+    mov RBX, QWORD[rbp+-48]
+    mov BYTE[RBX+40], 0
+; 设置变量self.isConst
+    mov RBX, QWORD[rbp+-48]
+    mov BYTE[RBX+40], 0
+; 设置变量self.isConst
+    jmp switch_end_switch_12
+    case_switch_12_1:
+    mov RBX, QWORD[rbp+-48]
+    mov BYTE[RBX+40], 1
+; 设置变量self.isConst
+    mov RBX, QWORD[rbp+-48]
+    mov BYTE[RBX+40], 1
+; 设置变量self.isConst
+    jmp switch_end_switch_12
+    case_switch_12_2:
+    sub rsp, 32; register args buffer
+    push str_159
+    push 33
+    mov RAX, QWORD [rbp-80]
+    push RAX
+    mov RAX, QWORD [rbp-80+8]
+    push RAX
+    pop R12
+    pop R13
+    pop R14
+    pop R15
+    mov R9, R14
+    add R9, R12
+    lea RDI, [R9+8]
+    and RDI, -8
+    mov RDI, RDI
+    call std_memory_malloc
+    mov RAX, RAX
+    mov RDI, RAX
+    add RDI, R14
+    mov RSI, R13
+    mov RCX, R12
+    rep movsb
+    mov RDI, RAX
+    mov RSI, R15
+    mov RCX, R14
+    rep movsb
+    mov R9, R14
+    add R9, R12
+    mov byte [RAX+R9], 0
+    mov byte [RAX+R9+1], 0
+    lea R12, [R9+8]
+    and R12, -8
+    dec R12
+    mov QWORD [rsp+0], RAX
+    mov QWORD [rsp+0+8], R9
+    mov QWORD [rsp+0+16], R12
+; 参数0
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数0
+    mov RDX, QWORD [rsp+16]; 装载参数0
+    add rsp, 32; 释放寄存器参数 buffer
+    call std_builtin_panic
+    jmp switch_end_switch_12
+    switch_end_switch_12:
+    sub rsp, 32; register args buffer
+    mov RBX, QWORD [RBP-56]
+    test RBX, RBX
+    je _panic_nil_deref
+    mov RAX, QWORD [RBX+16]
+    mov QWORD [rsp+0], RAX
+; 参数0
+    mov RAX, QWORD [rbp-80]
+    mov QWORD [rsp+8+0], RAX
+    mov RAX, QWORD [rbp-80+8]
+    mov QWORD [rsp+8+8], RAX
+    mov RAX, QWORD [rbp-80+16]
+    mov QWORD [rsp+8+16], RAX
+; 参数1
+    mov RDI, QWORD [rsp+0]; 装载参数0
+    mov RSI, QWORD [rsp+8]; 装载参数1
+    mov RDX, QWORD [rsp+16]; 装载参数1
+    mov RCX, QWORD [rsp+24]; 装载参数1
+    add rsp, 32; 释放寄存器参数 buffer
+    call _home_gx_Desktop_tiny_selfhost_lexer_Lexer_skipToken
     mov RBX, QWORD[rbp+-48]
     mov QWORD QWORD[RBX], 0
     mov QWORD [RBX+8], 0
@@ -21201,9 +21478,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parse:
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseNames
-    mov BYTE[rbp-57], al
-; 设置变量hasKeyword
+    call _home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseNames
     sub rsp, 32; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -21211,16 +21486,15 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parse:
     mov RAX, QWORD[rbp-56]
     mov QWORD [rsp+8], RAX
 ; 参数1
-    movzx RAX, BYTE[rbp-57]
-    mov QWORD [rsp+16], RAX
+    mov QWORD [rsp+16], 1
 ; 参数2
     mov RDI, QWORD [rsp+0]; 装载参数0
     mov RSI, QWORD [rsp+8]; 装载参数1
     mov RDX, QWORD [rsp+16]; 装载参数2
     add rsp, 32; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody
-    func_end__home_gx_Desktop_tiny_selfhost_parse_VarBlock_parse:
-    add rsp, 104; 清理局部变量 + 对齐
+    call _home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseBody
+    func_end__home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseWithKeyword:
+    add rsp, 120; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
     pop R13; 恢复R13
@@ -21232,11 +21506,11 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parse:
 ; ======函数完毕=======
 
 
-section .text._home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseWithFirstName progbits alloc exec nowrite align=16
-global _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseWithFirstName
+section .text._home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseWithFirstName progbits alloc exec nowrite align=16
+global _home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseWithFirstName
 ; ==============================
-; Function: _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseWithFirstName
-_home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseWithFirstName:
+; Function: _home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseWithFirstName
+_home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseWithFirstName:
     push rbp
     mov rbp, rsp
     push RBX; 保存RBX
@@ -21334,7 +21608,7 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseWithFirstName:
     mov RSI, QWORD [rsp+8]; 装载参数1
     add rsp, 16; 释放寄存器参数 buffer
     lea R10, [rbp-144]; 大值返回槽地址
-    call _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName
+    call _home_gx_Desktop_tiny_selfhost_parser_Parser_parseName
     mov RAX, QWORD [RBP-144]
     mov QWORD [rbp-112+0], RAX
     mov RAX, QWORD [RBP-144+8]
@@ -21390,8 +21664,8 @@ _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseWithFirstName:
     mov RSI, QWORD [rsp+8]; 装载参数1
     mov RDX, QWORD [rsp+16]; 装载参数2
     add rsp, 32; 释放寄存器参数 buffer
-    call _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody
-    func_end__home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseWithFirstName:
+    call _home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseBody
+    func_end__home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseWithFirstName:
     add rsp, 152; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
@@ -24965,6 +25239,37 @@ std_memory_rcDec:
     jmp func_end_std_memory_rcDec
     func_end_std_memory_rcDec:
     add rsp, 104; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.std_memory_dropInc progbits alloc exec nowrite align=16
+global std_memory_dropInc
+; ==============================
+; Function: std_memory_dropInc
+std_memory_dropInc:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 88; 分配局部变量空间(88字节, 含对齐)
+    mov RAX, QWORD[rel __global_std_memory_gDropCount]
+    mov RBX, 1
+    mov QWORD[rel __global_std_memory_gDropCount], RAX
+    add QWORD[rel __global_std_memory_gDropCount], RBX
+; 设置变量gDropCount
+    func_end_std_memory_dropInc:
+    add rsp, 88; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
     pop R13; 恢复R13
@@ -29168,276 +29473,6 @@ std_strings_indexFrom:
 ; ======函数完毕=======
 
 
-section .text.std_builtin_panic progbits alloc exec nowrite align=16
-global std_builtin_panic
-; ==============================
-; Function: std_builtin_panic
-std_builtin_panic:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
-    mov QWORD [rbp-64], RDI; 保存参数0槽0到栈
-    mov QWORD [rbp-56], RSI; 保存参数0槽1到栈
-    mov QWORD [rbp-48], RDX; 保存参数0槽2到栈
-    sub rsp, 32; register args buffer
-    mov RAX, QWORD [rbp-64]
-    mov QWORD [rsp+0+0], RAX
-    mov RAX, QWORD [rbp-64+8]
-    mov QWORD [rsp+0+8], RAX
-    mov RAX, QWORD [rbp-64+16]
-    mov QWORD [rsp+0+16], RAX
-; 参数0
-    mov RDI, QWORD [rsp+0]; 装载参数0
-    mov RSI, QWORD [rsp+8]; 装载参数0
-    mov RDX, QWORD [rsp+16]; 装载参数0
-    add rsp, 32; 释放寄存器参数 buffer
-    call std_debug_panic
-    func_end_std_builtin_panic:
-    add rsp, 104; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.std_maps_roundUpU progbits alloc exec nowrite align=16
-global std_maps_roundUpU
-; ==============================
-; Function: std_maps_roundUpU
-std_maps_roundUpU:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov QWORD [rbp-56], RSI; 保存参数1到栈
-    mov RAX, QWORD[rbp-48]
-    mov RBX, QWORD[rbp-56]
-    add RAX, RBX
-    mov RBX, 1
-    mov QWORD[rbp-64], RAX
-    sub QWORD[rbp-64], RBX
-; 设置变量q
-    mov RAX, QWORD[rbp-64]
-    mov RBX, QWORD[rbp-56]
-    push RBX; 保存除数
-    mov rax, RAX
-    cqo
-    idiv qword [rsp]
-    add rsp, 8; 清理除数
-    mov RAX, rax
-    mov RBX, QWORD[rbp-56]
-    imul RAX, RBX
-; return值存入RAX
-    jmp func_end_std_maps_roundUpU
-    func_end_std_maps_roundUpU:
-    add rsp, 104; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.std_maps_fnv1a progbits alloc exec nowrite align=16
-global std_maps_fnv1a
-; ==============================
-; Function: std_maps_fnv1a
-std_maps_fnv1a:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 120; 分配局部变量空间(120字节, 含对齐)
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov QWORD [rbp-56], RSI; 保存参数1到栈
-    mov DWORD[rbp-60], 2166136261
-; 设置变量h
-    mov QWORD[rbp-68], 0
-; 设置变量i
-
-
-
-
-    for_79: ; for循环开始
-    mov RAX, QWORD[rbp-68]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rbp-56]
-; right operand
-    cmp R12, RCX
-    jnb for_79_end
-    for_79_body:
-
-
-    mov RAX, QWORD[rbp-48]
-    mov RBX, QWORD[rbp-68]
-    mov QWORD[rbp-76], RAX
-    add QWORD[rbp-76], RBX
-; 设置变量bp
-    mov RAX, QWORD[rbp-76]
-    movzx RAX, BYTE [RAX]
-    mov DWORD[rbp-80], EAX
-; 设置变量b
-    mov EAX, DWORD[rbp-60]
-    mov EBX, DWORD[rbp-80]
-    mov DWORD[rbp-60], EAX
-    xor DWORD[rbp-60], EBX
-; 设置变量h
-    mov EAX, DWORD[rbp-60]
-    mov RBX, 16777619
-    mov DWORD[rbp-60], EAX
-    push RAX; 保护RAX(左子结果)
-    push RBX; 暂存乘数
-    mov eax, DWORD[rbp-60]
-    imul RAX, qword [rsp]
-    mov DWORD[rbp-60], EAX
-    add rsp, 8; 清理乘数
-    pop RAX; 恢复RAX(左子结果)
-; 设置变量h
-    mov RAX, QWORD[rbp-68]
-    mov RBX, 1
-    mov QWORD[rbp-68], RAX
-    add QWORD[rbp-68], RBX
-; 设置变量i
-    for_79_continue:
-
-
-    jmp for_79; for循环
-    for_79_end: ; for循环结束
-    mov EAX, DWORD[rbp-60]
-; return值存入RAX
-    jmp func_end_std_maps_fnv1a
-    func_end_std_maps_fnv1a:
-    add rsp, 120; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
-section .text.std_maps_bytesEq progbits alloc exec nowrite align=16
-global std_maps_bytesEq
-; ==============================
-; Function: std_maps_bytesEq
-std_maps_bytesEq:
-    push rbp
-    mov rbp, rsp
-    push RBX; 保存RBX
-    push R12; 保存R12
-    push R13; 保存R13
-    push R14; 保存R14
-    push R15; 保存R15
-    sub rsp, 136; 分配局部变量空间(136字节, 含对齐)
-    mov QWORD [rbp-48], RDI; 保存参数0到栈
-    mov QWORD [rbp-56], RSI; 保存参数1到栈
-    mov QWORD [rbp-64], RDX; 保存参数2到栈
-    mov QWORD [rbp-72], RCX; 保存参数3到栈
-    mov RAX, QWORD[rbp-56]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rbp-72]
-; right operand
-    cmp R12, RCX
-    je end_if_384
-    if_384:
-    mov RAX, 0
-; return值存入RAX
-    jmp func_end_std_maps_bytesEq
-    end_if_384:
-    mov QWORD[rbp-80], 0
-; 设置变量i
-
-
-
-
-    for_80: ; for循环开始
-    mov RAX, QWORD[rbp-80]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RCX, QWORD[rbp-56]
-; right operand
-    cmp R12, RCX
-    jnb for_80_end
-    for_80_body:
-
-
-    mov RAX, QWORD[rbp-48]
-    mov RBX, QWORD[rbp-80]
-    mov QWORD[rbp-88], RAX
-    add QWORD[rbp-88], RBX
-; 设置变量ap
-    mov RAX, QWORD[rbp-64]
-    mov RBX, QWORD[rbp-80]
-    mov QWORD[rbp-96], RAX
-    add QWORD[rbp-96], RBX
-; 设置变量bp
-    mov RAX, QWORD[rbp-88]
-    movzx RAX, BYTE [RAX]
-; left operand
-    mov R12, RAX; 保存左操作数到callee-save
-    mov RAX, QWORD[rbp-96]
-    movzx RCX, BYTE [RAX]
-; right operand
-    cmp R12, RCX
-    je end_if_385
-    if_385:
-    mov RAX, 0
-; return值存入RAX
-    jmp func_end_std_maps_bytesEq
-    end_if_385:
-    mov RAX, QWORD[rbp-80]
-    mov RBX, 1
-    mov QWORD[rbp-80], RAX
-    add QWORD[rbp-80], RBX
-; 设置变量i
-    for_80_continue:
-
-
-    jmp for_80; for循环
-    for_80_end: ; for循环结束
-    mov RAX, 1
-; return值存入RAX
-    jmp func_end_std_maps_bytesEq
-    func_end_std_maps_bytesEq:
-    add rsp, 136; 清理局部变量 + 对齐
-    pop R15; 恢复R15
-    pop R14; 恢复R14
-    pop R13; 恢复R13
-    pop R12; 恢复R12
-    pop RBX; 恢复RBX
-    leave; 恢复栈帧
-    ret
-
-; ======函数完毕=======
-
-
 section .text.std_slices_push__T__Diag progbits alloc exec nowrite align=16
 global std_slices_push__T__Diag
 ; ==============================
@@ -29459,10 +29494,10 @@ std_slices_push__T__Diag:
     mov RAX, QWORD[rbp-64]
 ; left operand
     cmp RAX, 0
-    jne end_if_386
-    if_386:
+    jne end_if_384
+    if_384:
     jmp func_end_std_slices_push__T__Diag
-    end_if_386:
+    end_if_384:
     mov RAX, QWORD[rbp-64]
     mov QWORD[rbp-72], RAX
 ; 设置变量hdr
@@ -29481,8 +29516,8 @@ std_slices_push__T__Diag:
     mov RAX, QWORD[rbp-88]
 ; left operand
     cmp RAX, 0
-    jne end_if_387
-    if_387:
+    jne end_if_385
+    if_385:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -29506,15 +29541,15 @@ std_slices_push__T__Diag:
     mov RAX, QWORD [RBX+16]
     mov QWORD[rbp-88], RAX
 ; 设置变量curCap
-    end_if_387:
+    end_if_385:
     mov RAX, QWORD[rbp-80]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-88]
 ; right operand
     cmp R12, RCX
-    jl end_if_388
-    if_388:
+    jl end_if_386
+    if_386:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -29538,7 +29573,7 @@ std_slices_push__T__Diag:
     mov RAX, QWORD [RBX+16]
     mov QWORD[rbp-88], RAX
 ; 设置变量curCap
-    end_if_388:
+    end_if_386:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-64]
     mov QWORD [rsp+0], RAX
@@ -29640,10 +29675,10 @@ std_slices_push__T__Node:
     mov RAX, QWORD[rbp-64]
 ; left operand
     cmp RAX, 0
-    jne end_if_389
-    if_389:
+    jne end_if_387
+    if_387:
     jmp func_end_std_slices_push__T__Node
-    end_if_389:
+    end_if_387:
     mov RAX, QWORD[rbp-64]
     mov QWORD[rbp-72], RAX
 ; 设置变量hdr
@@ -29662,8 +29697,8 @@ std_slices_push__T__Node:
     mov RAX, QWORD[rbp-88]
 ; left operand
     cmp RAX, 0
-    jne end_if_390
-    if_390:
+    jne end_if_388
+    if_388:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -29687,15 +29722,15 @@ std_slices_push__T__Node:
     mov RAX, QWORD [RBX+16]
     mov QWORD[rbp-88], RAX
 ; 设置变量curCap
-    end_if_390:
+    end_if_388:
     mov RAX, QWORD[rbp-80]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-88]
 ; right operand
     cmp R12, RCX
-    jl end_if_391
-    if_391:
+    jl end_if_389
+    if_389:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -29719,7 +29754,7 @@ std_slices_push__T__Node:
     mov RAX, QWORD [RBX+16]
     mov QWORD[rbp-88], RAX
 ; 设置变量curCap
-    end_if_391:
+    end_if_389:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-64]
     mov QWORD [rsp+0], RAX
@@ -29782,10 +29817,10 @@ std_slices_push__T__Arg:
     mov RAX, QWORD[rbp-64]
 ; left operand
     cmp RAX, 0
-    jne end_if_392
-    if_392:
+    jne end_if_390
+    if_390:
     jmp func_end_std_slices_push__T__Arg
-    end_if_392:
+    end_if_390:
     mov RAX, QWORD[rbp-64]
     mov QWORD[rbp-72], RAX
 ; 设置变量hdr
@@ -29804,8 +29839,8 @@ std_slices_push__T__Arg:
     mov RAX, QWORD[rbp-88]
 ; left operand
     cmp RAX, 0
-    jne end_if_393
-    if_393:
+    jne end_if_391
+    if_391:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -29829,15 +29864,15 @@ std_slices_push__T__Arg:
     mov RAX, QWORD [RBX+16]
     mov QWORD[rbp-88], RAX
 ; 设置变量curCap
-    end_if_393:
+    end_if_391:
     mov RAX, QWORD[rbp-80]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-88]
 ; right operand
     cmp R12, RCX
-    jl end_if_394
-    if_394:
+    jl end_if_392
+    if_392:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -29861,7 +29896,7 @@ std_slices_push__T__Arg:
     mov RAX, QWORD [RBX+16]
     mov QWORD[rbp-88], RAX
 ; 设置变量curCap
-    end_if_394:
+    end_if_392:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-64]
     mov QWORD [rsp+0], RAX
@@ -29925,10 +29960,10 @@ std_slices_push__T__snap:
     mov RAX, QWORD[rbp-72]
 ; left operand
     cmp RAX, 0
-    jne end_if_395
-    if_395:
+    jne end_if_393
+    if_393:
     jmp func_end_std_slices_push__T__snap
-    end_if_395:
+    end_if_393:
     mov RAX, QWORD[rbp-72]
     mov QWORD[rbp-80], RAX
 ; 设置变量hdr
@@ -29947,8 +29982,8 @@ std_slices_push__T__snap:
     mov RAX, QWORD[rbp-96]
 ; left operand
     cmp RAX, 0
-    jne end_if_396
-    if_396:
+    jne end_if_394
+    if_394:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -29972,15 +30007,15 @@ std_slices_push__T__snap:
     mov RAX, QWORD [RBX+16]
     mov QWORD[rbp-96], RAX
 ; 设置变量curCap
-    end_if_396:
+    end_if_394:
     mov RAX, QWORD[rbp-88]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-96]
 ; right operand
     cmp R12, RCX
-    jl end_if_397
-    if_397:
+    jl end_if_395
+    if_395:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -30004,7 +30039,7 @@ std_slices_push__T__snap:
     mov RAX, QWORD [RBX+16]
     mov QWORD[rbp-96], RAX
 ; 设置变量curCap
-    end_if_397:
+    end_if_395:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-72]
     mov QWORD [rsp+0], RAX
@@ -30229,11 +30264,11 @@ std_maps_get__K__string:
     mov RCX, QWORD[rbp-128]
 ; right operand
     cmp R12, RCX
-    jne end_if_398
-    if_398:
+    jne end_if_396
+    if_396:
     mov QWORD[rbp-136], 1
 ; 设置变量isStr
-    end_if_398:
+    end_if_396:
     lea RAX, [rbp-72]
     mov QWORD[rbp-144], RAX
 ; 设置变量keyAddr
@@ -30246,8 +30281,8 @@ std_maps_get__K__string:
     mov RAX, QWORD[rbp-136]
 ; left operand
     cmp RAX, 1
-    jne end_if_399
-    if_399:
+    jne end_if_397
+    if_397:
     mov RAX, QWORD[rbp-144]
     mov QWORD[rbp-168], RAX
 ; 设置变量sv
@@ -30263,7 +30298,7 @@ std_maps_get__K__string:
     mov RAX, QWORD [RBX+8]
     mov QWORD[rbp-160], RAX
 ; 设置变量kLen
-    end_if_399:
+    end_if_397:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-152]
     mov QWORD [rsp+0], RAX
@@ -30343,15 +30378,15 @@ std_maps_get__K__string:
 
 
 
-    for_81: ; for循环开始
+    for_79: ; for循环开始
     mov RAX, QWORD[rbp-252]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-188]
 ; right operand
     cmp R12, RCX
-    jnb for_81_end
-    for_81_body:
+    jnb for_79_end
+    for_79_body:
 
 
     mov RAX, QWORD[rbp-244]
@@ -30371,8 +30406,8 @@ std_maps_get__K__string:
     movzx RAX, BYTE[rbp-285]
 ; left operand
     cmp RAX, 1
-    jne else_if_400
-    if_400:
+    jne else_if_398
+    if_398:
     mov RBX, QWORD[rbp-276]
     mov RAX, QWORD[rbp-220]
     mov QWORD[rbp-293], RBX
@@ -30383,8 +30418,8 @@ std_maps_get__K__string:
     mov RAX, QWORD[rbp-136]
 ; left operand
     cmp RAX, 1
-    jne else_if_401
-    if_401:
+    jne else_if_399
+    if_399:
     mov RCX, QWORD[rbp-293]
     mov QWORD[rbp-302], RCX
 ; 设置变量sv2
@@ -30415,8 +30450,8 @@ std_maps_get__K__string:
     call std_maps_bytesEq
     mov BYTE[rbp-294], al
 ; 设置变量same
-    jmp end_if_401
-    else_if_401:
+    jmp end_if_399
+    else_if_399:
     sub rsp, 32; register args buffer
     mov RCX, QWORD[rbp-293]
     mov QWORD [rsp+0], RCX
@@ -30438,40 +30473,40 @@ std_maps_get__K__string:
     call std_maps_bytesEq
     mov BYTE[rbp-294], al
 ; 设置变量same
-    end_if_401:
+    end_if_399:
     movzx RAX, BYTE[rbp-294]
 ; left operand
     cmp RAX, 0
-    jne end_if_402
-    if_402:
+    jne end_if_400
+    if_400:
     mov RCX, QWORD[rbp-276]
     mov QWORD[rbp-260], RCX
 ; 设置变量found
     mov QWORD[rbp-268], 1
 ; 设置变量stopG
-    end_if_402:
-    jmp end_if_400
-    else_if_400:
+    end_if_400:
+    jmp end_if_398
+    else_if_398:
     movzx RAX, BYTE[rbp-285]
 ; left operand
     cmp RAX, 2
-    jne else_if_403
-    if_403:
-    jmp end_if_403
-    else_if_403:
+    jne else_if_401
+    if_401:
+    jmp end_if_401
+    else_if_401:
     mov QWORD[rbp-268], 1
 ; 设置变量stopG
-    end_if_403:
-    end_if_400:
+    end_if_401:
+    end_if_398:
     mov RAX, QWORD[rbp-268]
 ; left operand
     cmp RAX, 1
-    jne end_if_404
-    if_404:
+    jne end_if_402
+    if_402:
     mov RCX, QWORD[rbp-188]
     mov QWORD[rbp-252], RCX
 ; 设置变量steps
-    end_if_404:
+    end_if_402:
     mov RAX, QWORD[rbp-244]
     mov RBX, 1
     mov QWORD[rbp-244], RAX
@@ -30483,26 +30518,26 @@ std_maps_get__K__string:
     mov RCX, QWORD[rbp-188]
 ; right operand
     cmp R12, RCX
-    jb end_if_405
-    if_405:
+    jb end_if_403
+    if_403:
     mov QWORD[rbp-244], 0
 ; 设置变量widx
-    end_if_405:
+    end_if_403:
     mov RAX, QWORD[rbp-252]
     mov RBX, 1
     mov QWORD[rbp-252], RAX
     add QWORD[rbp-252], RBX
 ; 设置变量steps
-    for_81_continue:
+    for_79_continue:
 
 
-    jmp for_81; for循环
-    for_81_end: ; for循环结束
+    jmp for_79; for循环
+    for_79_end: ; for循环结束
     mov RAX, QWORD[rbp-260]
 ; left operand
     cmp RAX, 0
-    je end_if_406
-    if_406:
+    je end_if_404
+    if_404:
     mov RAX, QWORD[rbp-260]
     mov RBX, QWORD[rbp-228]
     mov QWORD[rbp-310], RAX
@@ -30526,7 +30561,7 @@ std_maps_get__K__string:
     mov RAX, 1
 ; return值存入RAX
     jmp func_end_std_maps_get__K__string
-    end_if_406:
+    end_if_404:
     sub rsp, 32; register args buffer
     mov RCX, QWORD[rbp-80]
     mov QWORD [rsp+0], RCX
@@ -30578,10 +30613,10 @@ std_slices_push__T__Expression:
     mov RAX, QWORD[rbp-64]
 ; left operand
     cmp RAX, 0
-    jne end_if_407
-    if_407:
+    jne end_if_405
+    if_405:
     jmp func_end_std_slices_push__T__Expression
-    end_if_407:
+    end_if_405:
     mov RAX, QWORD[rbp-64]
     mov QWORD[rbp-72], RAX
 ; 设置变量hdr
@@ -30600,8 +30635,8 @@ std_slices_push__T__Expression:
     mov RAX, QWORD[rbp-88]
 ; left operand
     cmp RAX, 0
-    jne end_if_408
-    if_408:
+    jne end_if_406
+    if_406:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -30625,15 +30660,15 @@ std_slices_push__T__Expression:
     mov RAX, QWORD [RBX+16]
     mov QWORD[rbp-88], RAX
 ; 设置变量curCap
-    end_if_408:
+    end_if_406:
     mov RAX, QWORD[rbp-80]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-88]
 ; right operand
     cmp R12, RCX
-    jl end_if_409
-    if_409:
+    jl end_if_407
+    if_407:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -30657,7 +30692,7 @@ std_slices_push__T__Expression:
     mov RAX, QWORD [RBX+16]
     mov QWORD[rbp-88], RAX
 ; 设置变量curCap
-    end_if_409:
+    end_if_407:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-64]
     mov QWORD [rsp+0], RAX
@@ -30759,10 +30794,10 @@ std_slices_push__T__TypeRef:
     mov RAX, QWORD[rbp-64]
 ; left operand
     cmp RAX, 0
-    jne end_if_410
-    if_410:
+    jne end_if_408
+    if_408:
     jmp func_end_std_slices_push__T__TypeRef
-    end_if_410:
+    end_if_408:
     mov RAX, QWORD[rbp-64]
     mov QWORD[rbp-72], RAX
 ; 设置变量hdr
@@ -30781,8 +30816,8 @@ std_slices_push__T__TypeRef:
     mov RAX, QWORD[rbp-88]
 ; left operand
     cmp RAX, 0
-    jne end_if_411
-    if_411:
+    jne end_if_409
+    if_409:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -30806,15 +30841,15 @@ std_slices_push__T__TypeRef:
     mov RAX, QWORD [RBX+16]
     mov QWORD[rbp-88], RAX
 ; 设置变量curCap
-    end_if_411:
+    end_if_409:
     mov RAX, QWORD[rbp-80]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-88]
 ; right operand
     cmp R12, RCX
-    jl end_if_412
-    if_412:
+    jl end_if_410
+    if_410:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -30838,7 +30873,7 @@ std_slices_push__T__TypeRef:
     mov RAX, QWORD [RBX+16]
     mov QWORD[rbp-88], RAX
 ; 设置变量curCap
-    end_if_412:
+    end_if_410:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-64]
     mov QWORD [rsp+0], RAX
@@ -30901,10 +30936,10 @@ std_slices_push__T__Field:
     mov RAX, QWORD[rbp-64]
 ; left operand
     cmp RAX, 0
-    jne end_if_413
-    if_413:
+    jne end_if_411
+    if_411:
     jmp func_end_std_slices_push__T__Field
-    end_if_413:
+    end_if_411:
     mov RAX, QWORD[rbp-64]
     mov QWORD[rbp-72], RAX
 ; 设置变量hdr
@@ -30923,8 +30958,8 @@ std_slices_push__T__Field:
     mov RAX, QWORD[rbp-88]
 ; left operand
     cmp RAX, 0
-    jne end_if_414
-    if_414:
+    jne end_if_412
+    if_412:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -30948,15 +30983,15 @@ std_slices_push__T__Field:
     mov RAX, QWORD [RBX+16]
     mov QWORD[rbp-88], RAX
 ; 设置变量curCap
-    end_if_414:
+    end_if_412:
     mov RAX, QWORD[rbp-80]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-88]
 ; right operand
     cmp R12, RCX
-    jl end_if_415
-    if_415:
+    jl end_if_413
+    if_413:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -30980,7 +31015,7 @@ std_slices_push__T__Field:
     mov RAX, QWORD [RBX+16]
     mov QWORD[rbp-88], RAX
 ; 设置变量curCap
-    end_if_415:
+    end_if_413:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-64]
     mov QWORD [rsp+0], RAX
@@ -31045,10 +31080,10 @@ std_slices_push__T__Name:
     mov RAX, QWORD[rbp-80]
 ; left operand
     cmp RAX, 0
-    jne end_if_416
-    if_416:
+    jne end_if_414
+    if_414:
     jmp func_end_std_slices_push__T__Name
-    end_if_416:
+    end_if_414:
     mov RAX, QWORD[rbp-80]
     mov QWORD[rbp-88], RAX
 ; 设置变量hdr
@@ -31067,8 +31102,8 @@ std_slices_push__T__Name:
     mov RAX, QWORD[rbp-104]
 ; left operand
     cmp RAX, 0
-    jne end_if_417
-    if_417:
+    jne end_if_415
+    if_415:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -31092,15 +31127,15 @@ std_slices_push__T__Name:
     mov RAX, QWORD [RBX+16]
     mov QWORD[rbp-104], RAX
 ; 设置变量curCap
-    end_if_417:
+    end_if_415:
     mov RAX, QWORD[rbp-96]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-104]
 ; right operand
     cmp R12, RCX
-    jl end_if_418
-    if_418:
+    jl end_if_416
+    if_416:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-48]
     mov QWORD [rsp+0], RAX
@@ -31124,7 +31159,7 @@ std_slices_push__T__Name:
     mov RAX, QWORD [RBX+16]
     mov QWORD[rbp-104], RAX
 ; 设置变量curCap
-    end_if_418:
+    end_if_416:
     sub rsp, 16; register args buffer
     mov RAX, QWORD[rbp-80]
     mov QWORD [rsp+0], RAX
@@ -31218,15 +31253,15 @@ std_slices_grow__T__Diag:
     mov RCX, QWORD[rbp-80]
 ; right operand
     cmp R12, RCX
-    jg end_if_419
-    if_419:
+    jg end_if_417
+    if_417:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
     mov RAX, QWORD [RBX+16]
 ; return值存入RAX
     jmp func_end_std_slices_grow__T__Diag
-    end_if_419:
+    end_if_417:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
@@ -31247,8 +31282,8 @@ std_slices_grow__T__Diag:
     mov RAX, QWORD[rbp-104]
 ; left operand
     cmp RAX, 512
-    jge else_if_420
-    if_420:
+    jge else_if_418
+    if_418:
     mov RAX, QWORD[rbp-104]
     mov RBX, 2
     mov QWORD[rbp-104], RAX
@@ -31260,8 +31295,8 @@ std_slices_grow__T__Diag:
     add rsp, 8; 清理乘数
     pop RAX; 恢复RAX(左子结果)
 ; 设置变量newCap
-    jmp end_if_420
-    else_if_420:
+    jmp end_if_418
+    else_if_418:
     mov RAX, QWORD[rbp-104]
     mov RBX, 4
     mov QWORD[rbp-112], RAX
@@ -31279,19 +31314,19 @@ std_slices_grow__T__Diag:
     mov QWORD[rbp-104], RAX
     add QWORD[rbp-104], RBX
 ; 设置变量newCap
-    end_if_420:
+    end_if_418:
     mov RAX, QWORD[rbp-104]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-96]
 ; right operand
     cmp R12, RCX
-    jge end_if_421
-    if_421:
+    jge end_if_419
+    if_419:
     mov RAX, QWORD[rbp-96]
     mov QWORD[rbp-104], RAX
 ; 设置变量newCap
-    end_if_421:
+    end_if_419:
     mov QWORD[rbp-120], 8
 ; 设置变量elemSize
     mov RBX, QWORD [RBP-72]
@@ -31465,15 +31500,15 @@ std_slices_grow__T__Node:
     mov RCX, QWORD[rbp-80]
 ; right operand
     cmp R12, RCX
-    jg end_if_422
-    if_422:
+    jg end_if_420
+    if_420:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
     mov RAX, QWORD [RBX+16]
 ; return值存入RAX
     jmp func_end_std_slices_grow__T__Node
-    end_if_422:
+    end_if_420:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
@@ -31494,8 +31529,8 @@ std_slices_grow__T__Node:
     mov RAX, QWORD[rbp-104]
 ; left operand
     cmp RAX, 512
-    jge else_if_423
-    if_423:
+    jge else_if_421
+    if_421:
     mov RAX, QWORD[rbp-104]
     mov RBX, 2
     mov QWORD[rbp-104], RAX
@@ -31507,8 +31542,8 @@ std_slices_grow__T__Node:
     add rsp, 8; 清理乘数
     pop RAX; 恢复RAX(左子结果)
 ; 设置变量newCap
-    jmp end_if_423
-    else_if_423:
+    jmp end_if_421
+    else_if_421:
     mov RAX, QWORD[rbp-104]
     mov RBX, 4
     mov QWORD[rbp-112], RAX
@@ -31526,19 +31561,19 @@ std_slices_grow__T__Node:
     mov QWORD[rbp-104], RAX
     add QWORD[rbp-104], RBX
 ; 设置变量newCap
-    end_if_423:
+    end_if_421:
     mov RAX, QWORD[rbp-104]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-96]
 ; right operand
     cmp R12, RCX
-    jge end_if_424
-    if_424:
+    jge end_if_422
+    if_422:
     mov RAX, QWORD[rbp-96]
     mov QWORD[rbp-104], RAX
 ; 设置变量newCap
-    end_if_424:
+    end_if_422:
     mov QWORD[rbp-120], 8
 ; 设置变量elemSize
     mov RBX, QWORD [RBP-72]
@@ -31712,15 +31747,15 @@ std_slices_grow__T__Arg:
     mov RCX, QWORD[rbp-80]
 ; right operand
     cmp R12, RCX
-    jg end_if_425
-    if_425:
+    jg end_if_423
+    if_423:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
     mov RAX, QWORD [RBX+16]
 ; return值存入RAX
     jmp func_end_std_slices_grow__T__Arg
-    end_if_425:
+    end_if_423:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
@@ -31741,8 +31776,8 @@ std_slices_grow__T__Arg:
     mov RAX, QWORD[rbp-104]
 ; left operand
     cmp RAX, 512
-    jge else_if_426
-    if_426:
+    jge else_if_424
+    if_424:
     mov RAX, QWORD[rbp-104]
     mov RBX, 2
     mov QWORD[rbp-104], RAX
@@ -31754,8 +31789,8 @@ std_slices_grow__T__Arg:
     add rsp, 8; 清理乘数
     pop RAX; 恢复RAX(左子结果)
 ; 设置变量newCap
-    jmp end_if_426
-    else_if_426:
+    jmp end_if_424
+    else_if_424:
     mov RAX, QWORD[rbp-104]
     mov RBX, 4
     mov QWORD[rbp-112], RAX
@@ -31773,19 +31808,19 @@ std_slices_grow__T__Arg:
     mov QWORD[rbp-104], RAX
     add QWORD[rbp-104], RBX
 ; 设置变量newCap
-    end_if_426:
+    end_if_424:
     mov RAX, QWORD[rbp-104]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-96]
 ; right operand
     cmp R12, RCX
-    jge end_if_427
-    if_427:
+    jge end_if_425
+    if_425:
     mov RAX, QWORD[rbp-96]
     mov QWORD[rbp-104], RAX
 ; 设置变量newCap
-    end_if_427:
+    end_if_425:
     mov QWORD[rbp-120], 8
 ; 设置变量elemSize
     mov RBX, QWORD [RBP-72]
@@ -31959,15 +31994,15 @@ std_slices_grow__T__snap:
     mov RCX, QWORD[rbp-80]
 ; right operand
     cmp R12, RCX
-    jg end_if_428
-    if_428:
+    jg end_if_426
+    if_426:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
     mov RAX, QWORD [RBX+16]
 ; return值存入RAX
     jmp func_end_std_slices_grow__T__snap
-    end_if_428:
+    end_if_426:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
@@ -31988,8 +32023,8 @@ std_slices_grow__T__snap:
     mov RAX, QWORD[rbp-104]
 ; left operand
     cmp RAX, 512
-    jge else_if_429
-    if_429:
+    jge else_if_427
+    if_427:
     mov RAX, QWORD[rbp-104]
     mov RBX, 2
     mov QWORD[rbp-104], RAX
@@ -32001,8 +32036,8 @@ std_slices_grow__T__snap:
     add rsp, 8; 清理乘数
     pop RAX; 恢复RAX(左子结果)
 ; 设置变量newCap
-    jmp end_if_429
-    else_if_429:
+    jmp end_if_427
+    else_if_427:
     mov RAX, QWORD[rbp-104]
     mov RBX, 4
     mov QWORD[rbp-112], RAX
@@ -32020,19 +32055,19 @@ std_slices_grow__T__snap:
     mov QWORD[rbp-104], RAX
     add QWORD[rbp-104], RBX
 ; 设置变量newCap
-    end_if_429:
+    end_if_427:
     mov RAX, QWORD[rbp-104]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-96]
 ; right operand
     cmp R12, RCX
-    jge end_if_430
-    if_430:
+    jge end_if_428
+    if_428:
     mov RAX, QWORD[rbp-96]
     mov QWORD[rbp-104], RAX
 ; 设置变量newCap
-    end_if_430:
+    end_if_428:
     mov QWORD[rbp-120], 16
 ; 设置变量elemSize
     mov RBX, QWORD [RBP-72]
@@ -32206,15 +32241,15 @@ std_slices_grow__T__Expression:
     mov RCX, QWORD[rbp-80]
 ; right operand
     cmp R12, RCX
-    jg end_if_431
-    if_431:
+    jg end_if_429
+    if_429:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
     mov RAX, QWORD [RBX+16]
 ; return值存入RAX
     jmp func_end_std_slices_grow__T__Expression
-    end_if_431:
+    end_if_429:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
@@ -32235,8 +32270,8 @@ std_slices_grow__T__Expression:
     mov RAX, QWORD[rbp-104]
 ; left operand
     cmp RAX, 512
-    jge else_if_432
-    if_432:
+    jge else_if_430
+    if_430:
     mov RAX, QWORD[rbp-104]
     mov RBX, 2
     mov QWORD[rbp-104], RAX
@@ -32248,8 +32283,8 @@ std_slices_grow__T__Expression:
     add rsp, 8; 清理乘数
     pop RAX; 恢复RAX(左子结果)
 ; 设置变量newCap
-    jmp end_if_432
-    else_if_432:
+    jmp end_if_430
+    else_if_430:
     mov RAX, QWORD[rbp-104]
     mov RBX, 4
     mov QWORD[rbp-112], RAX
@@ -32267,19 +32302,19 @@ std_slices_grow__T__Expression:
     mov QWORD[rbp-104], RAX
     add QWORD[rbp-104], RBX
 ; 设置变量newCap
-    end_if_432:
+    end_if_430:
     mov RAX, QWORD[rbp-104]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-96]
 ; right operand
     cmp R12, RCX
-    jge end_if_433
-    if_433:
+    jge end_if_431
+    if_431:
     mov RAX, QWORD[rbp-96]
     mov QWORD[rbp-104], RAX
 ; 设置变量newCap
-    end_if_433:
+    end_if_431:
     mov QWORD[rbp-120], 8
 ; 设置变量elemSize
     mov RBX, QWORD [RBP-72]
@@ -32453,15 +32488,15 @@ std_slices_grow__T__TypeRef:
     mov RCX, QWORD[rbp-80]
 ; right operand
     cmp R12, RCX
-    jg end_if_434
-    if_434:
+    jg end_if_432
+    if_432:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
     mov RAX, QWORD [RBX+16]
 ; return值存入RAX
     jmp func_end_std_slices_grow__T__TypeRef
-    end_if_434:
+    end_if_432:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
@@ -32482,8 +32517,8 @@ std_slices_grow__T__TypeRef:
     mov RAX, QWORD[rbp-104]
 ; left operand
     cmp RAX, 512
-    jge else_if_435
-    if_435:
+    jge else_if_433
+    if_433:
     mov RAX, QWORD[rbp-104]
     mov RBX, 2
     mov QWORD[rbp-104], RAX
@@ -32495,8 +32530,8 @@ std_slices_grow__T__TypeRef:
     add rsp, 8; 清理乘数
     pop RAX; 恢复RAX(左子结果)
 ; 设置变量newCap
-    jmp end_if_435
-    else_if_435:
+    jmp end_if_433
+    else_if_433:
     mov RAX, QWORD[rbp-104]
     mov RBX, 4
     mov QWORD[rbp-112], RAX
@@ -32514,19 +32549,19 @@ std_slices_grow__T__TypeRef:
     mov QWORD[rbp-104], RAX
     add QWORD[rbp-104], RBX
 ; 设置变量newCap
-    end_if_435:
+    end_if_433:
     mov RAX, QWORD[rbp-104]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-96]
 ; right operand
     cmp R12, RCX
-    jge end_if_436
-    if_436:
+    jge end_if_434
+    if_434:
     mov RAX, QWORD[rbp-96]
     mov QWORD[rbp-104], RAX
 ; 设置变量newCap
-    end_if_436:
+    end_if_434:
     mov QWORD[rbp-120], 8
 ; 设置变量elemSize
     mov RBX, QWORD [RBP-72]
@@ -32700,15 +32735,15 @@ std_slices_grow__T__Field:
     mov RCX, QWORD[rbp-80]
 ; right operand
     cmp R12, RCX
-    jg end_if_437
-    if_437:
+    jg end_if_435
+    if_435:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
     mov RAX, QWORD [RBX+16]
 ; return值存入RAX
     jmp func_end_std_slices_grow__T__Field
-    end_if_437:
+    end_if_435:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
@@ -32729,8 +32764,8 @@ std_slices_grow__T__Field:
     mov RAX, QWORD[rbp-104]
 ; left operand
     cmp RAX, 512
-    jge else_if_438
-    if_438:
+    jge else_if_436
+    if_436:
     mov RAX, QWORD[rbp-104]
     mov RBX, 2
     mov QWORD[rbp-104], RAX
@@ -32742,8 +32777,8 @@ std_slices_grow__T__Field:
     add rsp, 8; 清理乘数
     pop RAX; 恢复RAX(左子结果)
 ; 设置变量newCap
-    jmp end_if_438
-    else_if_438:
+    jmp end_if_436
+    else_if_436:
     mov RAX, QWORD[rbp-104]
     mov RBX, 4
     mov QWORD[rbp-112], RAX
@@ -32761,19 +32796,19 @@ std_slices_grow__T__Field:
     mov QWORD[rbp-104], RAX
     add QWORD[rbp-104], RBX
 ; 设置变量newCap
-    end_if_438:
+    end_if_436:
     mov RAX, QWORD[rbp-104]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-96]
 ; right operand
     cmp R12, RCX
-    jge end_if_439
-    if_439:
+    jge end_if_437
+    if_437:
     mov RAX, QWORD[rbp-96]
     mov QWORD[rbp-104], RAX
 ; 设置变量newCap
-    end_if_439:
+    end_if_437:
     mov QWORD[rbp-120], 8
 ; 设置变量elemSize
     mov RBX, QWORD [RBP-72]
@@ -32947,15 +32982,15 @@ std_slices_grow__T__Name:
     mov RCX, QWORD[rbp-80]
 ; right operand
     cmp R12, RCX
-    jg end_if_440
-    if_440:
+    jg end_if_438
+    if_438:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
     mov RAX, QWORD [RBX+16]
 ; return值存入RAX
     jmp func_end_std_slices_grow__T__Name
-    end_if_440:
+    end_if_438:
     mov RBX, QWORD [RBP-72]
     test RBX, RBX
     je _panic_nil_deref
@@ -32976,8 +33011,8 @@ std_slices_grow__T__Name:
     mov RAX, QWORD[rbp-104]
 ; left operand
     cmp RAX, 512
-    jge else_if_441
-    if_441:
+    jge else_if_439
+    if_439:
     mov RAX, QWORD[rbp-104]
     mov RBX, 2
     mov QWORD[rbp-104], RAX
@@ -32989,8 +33024,8 @@ std_slices_grow__T__Name:
     add rsp, 8; 清理乘数
     pop RAX; 恢复RAX(左子结果)
 ; 设置变量newCap
-    jmp end_if_441
-    else_if_441:
+    jmp end_if_439
+    else_if_439:
     mov RAX, QWORD[rbp-104]
     mov RBX, 4
     mov QWORD[rbp-112], RAX
@@ -33008,19 +33043,19 @@ std_slices_grow__T__Name:
     mov QWORD[rbp-104], RAX
     add QWORD[rbp-104], RBX
 ; 设置变量newCap
-    end_if_441:
+    end_if_439:
     mov RAX, QWORD[rbp-104]
 ; left operand
     mov R12, RAX; 保存左操作数到callee-save
     mov RCX, QWORD[rbp-96]
 ; right operand
     cmp R12, RCX
-    jge end_if_442
-    if_442:
+    jge end_if_440
+    if_440:
     mov RAX, QWORD[rbp-96]
     mov QWORD[rbp-104], RAX
 ; 设置变量newCap
-    end_if_442:
+    end_if_440:
     mov QWORD[rbp-120], 24
 ; 设置变量elemSize
     mov RBX, QWORD [RBP-72]
@@ -33145,6 +33180,234 @@ std_slices_elemPtr__T__Name:
     jmp func_end_std_slices_elemPtr__T__Name
     func_end_std_slices_elemPtr__T__Name:
     add rsp, 120; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.std_maps_bytesEq progbits alloc exec nowrite align=16
+global std_maps_bytesEq
+; ==============================
+; Function: std_maps_bytesEq
+std_maps_bytesEq:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 136; 分配局部变量空间(136字节, 含对齐)
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov QWORD [rbp-56], RSI; 保存参数1到栈
+    mov QWORD [rbp-64], RDX; 保存参数2到栈
+    mov QWORD [rbp-72], RCX; 保存参数3到栈
+    mov RAX, QWORD[rbp-56]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-72]
+; right operand
+    cmp R12, RCX
+    je end_if_441
+    if_441:
+    mov RAX, 0
+; return值存入RAX
+    jmp func_end_std_maps_bytesEq
+    end_if_441:
+    mov QWORD[rbp-80], 0
+; 设置变量i
+
+
+
+
+    for_80: ; for循环开始
+    mov RAX, QWORD[rbp-80]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-56]
+; right operand
+    cmp R12, RCX
+    jnb for_80_end
+    for_80_body:
+
+
+    mov RAX, QWORD[rbp-48]
+    mov RBX, QWORD[rbp-80]
+    mov QWORD[rbp-88], RAX
+    add QWORD[rbp-88], RBX
+; 设置变量ap
+    mov RAX, QWORD[rbp-64]
+    mov RBX, QWORD[rbp-80]
+    mov QWORD[rbp-96], RAX
+    add QWORD[rbp-96], RBX
+; 设置变量bp
+    mov RAX, QWORD[rbp-88]
+    movzx RAX, BYTE [RAX]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RAX, QWORD[rbp-96]
+    movzx RCX, BYTE [RAX]
+; right operand
+    cmp R12, RCX
+    je end_if_442
+    if_442:
+    mov RAX, 0
+; return值存入RAX
+    jmp func_end_std_maps_bytesEq
+    end_if_442:
+    mov RAX, QWORD[rbp-80]
+    mov RBX, 1
+    mov QWORD[rbp-80], RAX
+    add QWORD[rbp-80], RBX
+; 设置变量i
+    for_80_continue:
+
+
+    jmp for_80; for循环
+    for_80_end: ; for循环结束
+    mov RAX, 1
+; return值存入RAX
+    jmp func_end_std_maps_bytesEq
+    func_end_std_maps_bytesEq:
+    add rsp, 136; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.std_maps_fnv1a progbits alloc exec nowrite align=16
+global std_maps_fnv1a
+; ==============================
+; Function: std_maps_fnv1a
+std_maps_fnv1a:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 120; 分配局部变量空间(120字节, 含对齐)
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov QWORD [rbp-56], RSI; 保存参数1到栈
+    mov DWORD[rbp-60], 2166136261
+; 设置变量h
+    mov QWORD[rbp-68], 0
+; 设置变量i
+
+
+
+
+    for_81: ; for循环开始
+    mov RAX, QWORD[rbp-68]
+; left operand
+    mov R12, RAX; 保存左操作数到callee-save
+    mov RCX, QWORD[rbp-56]
+; right operand
+    cmp R12, RCX
+    jnb for_81_end
+    for_81_body:
+
+
+    mov RAX, QWORD[rbp-48]
+    mov RBX, QWORD[rbp-68]
+    mov QWORD[rbp-76], RAX
+    add QWORD[rbp-76], RBX
+; 设置变量bp
+    mov RAX, QWORD[rbp-76]
+    movzx RAX, BYTE [RAX]
+    mov DWORD[rbp-80], EAX
+; 设置变量b
+    mov EAX, DWORD[rbp-60]
+    mov EBX, DWORD[rbp-80]
+    mov DWORD[rbp-60], EAX
+    xor DWORD[rbp-60], EBX
+; 设置变量h
+    mov EAX, DWORD[rbp-60]
+    mov RBX, 16777619
+    mov DWORD[rbp-60], EAX
+    push RAX; 保护RAX(左子结果)
+    push RBX; 暂存乘数
+    mov eax, DWORD[rbp-60]
+    imul RAX, qword [rsp]
+    mov DWORD[rbp-60], EAX
+    add rsp, 8; 清理乘数
+    pop RAX; 恢复RAX(左子结果)
+; 设置变量h
+    mov RAX, QWORD[rbp-68]
+    mov RBX, 1
+    mov QWORD[rbp-68], RAX
+    add QWORD[rbp-68], RBX
+; 设置变量i
+    for_81_continue:
+
+
+    jmp for_81; for循环
+    for_81_end: ; for循环结束
+    mov EAX, DWORD[rbp-60]
+; return值存入RAX
+    jmp func_end_std_maps_fnv1a
+    func_end_std_maps_fnv1a:
+    add rsp, 120; 清理局部变量 + 对齐
+    pop R15; 恢复R15
+    pop R14; 恢复R14
+    pop R13; 恢复R13
+    pop R12; 恢复R12
+    pop RBX; 恢复RBX
+    leave; 恢复栈帧
+    ret
+
+; ======函数完毕=======
+
+
+section .text.std_maps_roundUpU progbits alloc exec nowrite align=16
+global std_maps_roundUpU
+; ==============================
+; Function: std_maps_roundUpU
+std_maps_roundUpU:
+    push rbp
+    mov rbp, rsp
+    push RBX; 保存RBX
+    push R12; 保存R12
+    push R13; 保存R13
+    push R14; 保存R14
+    push R15; 保存R15
+    sub rsp, 104; 分配局部变量空间(104字节, 含对齐)
+    mov QWORD [rbp-48], RDI; 保存参数0到栈
+    mov QWORD [rbp-56], RSI; 保存参数1到栈
+    mov RAX, QWORD[rbp-48]
+    mov RBX, QWORD[rbp-56]
+    add RAX, RBX
+    mov RBX, 1
+    mov QWORD[rbp-64], RAX
+    sub QWORD[rbp-64], RBX
+; 设置变量q
+    mov RAX, QWORD[rbp-64]
+    mov RBX, QWORD[rbp-56]
+    push RBX; 保存除数
+    mov rax, RAX
+    cqo
+    idiv qword [rsp]
+    add rsp, 8; 清理除数
+    mov RAX, rax
+    mov RBX, QWORD[rbp-56]
+    imul RAX, RBX
+; return值存入RAX
+    jmp func_end_std_maps_roundUpU
+    func_end_std_maps_roundUpU:
+    add rsp, 104; 清理局部变量 + 对齐
     pop R15; 恢复R15
     pop R14; 恢复R14
     pop R13; 恢复R13
@@ -33399,320 +33662,329 @@ section .data._oob_msg progbits alloc nowrite align=1
     _dbg_plus_msg db "+"
     _dbg_plus_msg_len equ $ - _dbg_plus_msg
 section .data
-    str_38 db `switch`, 0
-    str_38_len equ $ - str_38
-    str_67 db `->`, 0
-    str_67_len equ $ - str_67
-    str_91 db `]`, 0
-    str_91_len equ $ - str_91
-    str_133 db `arg need type in `, 0
-    str_133_len equ $ - str_133
-    str_22 db `enum`, 0
-    str_22_len equ $ - str_22
-    str_68 db `.`, 0
-    str_68_len equ $ - str_68
-    str_95 db `{`, 0
-    str_95_len equ $ - str_95
-    str_115 db `need name`, 0
-    str_115_len equ $ - str_115
-    str_125 db `unexpected EOF in generic params`, 0
-    str_125_len equ $ - str_125
-    str_134 db `for parse error`, 0
-    str_134_len equ $ - str_134
-    str_5 db `len=`, 0
-    str_5_len equ $ - str_5
-    str_88 db `@`, 0
-    str_88_len equ $ - str_88
-    str_146 db `Expr`, 0
-    str_146_len equ $ - str_146
-    str_24 db `fallthrough`, 0
-    str_24_len equ $ - str_24
-    str_31 db `interface`, 0
-    str_31_len equ $ - str_31
-    str_106 db `\", but miss \"`, 0
-    str_106_len equ $ - str_106
-    str_12 db `unknown error`, 0
-    str_12_len equ $ - str_12
-    str_15 db `build`, 0
-    str_15_len equ $ - str_15
-    str_20 db `defer`, 0
-    str_20_len equ $ - str_20
+    str_107 db `NONE`, 0
+    str_107_len equ $ - str_107
+    str_120 db `u-`, 0
+    str_120_len equ $ - str_120
+    str_122 db `u~`, 0
+    str_122_len equ $ - str_122
     str_36 db `return`, 0
     str_36_len equ $ - str_36
-    str_44 db `\t`, 0
-    str_44_len equ $ - str_44
-    str_64 db `-`, 0
-    str_64_len equ $ - str_64
-    str_118 db `Call(`, 0
-    str_118_len equ $ - str_118
-    str_141 db `bad generic arg`, 0
-    str_141_len equ $ - str_141
-    str_3 db `open/read failed: `, 0
-    str_3_len equ $ - str_3
-    str_6 db `empty source`, 0
-    str_6_len equ $ - str_6
-    str_32 db `let`, 0
-    str_32_len equ $ - str_32
-    str_37 db `struct`, 0
-    str_37_len equ $ - str_37
-    str_47 db `!`, 0
-    str_47_len equ $ - str_47
-    str_75 db `:=`, 0
-    str_75_len equ $ - str_75
-    str_82 db `==`, 0
-    str_82_len equ $ - str_82
-    str_84 db `>=`, 0
-    str_84_len equ $ - str_84
-    str_108 db `STRING`, 0
-    str_108_len equ $ - str_108
-    str_138 db `import: unexpected EOF`, 0
-    str_138_len equ $ - str_138
-    str_2 db `../../../pkg/console/console.cute`, 0
-    str_2_len equ $ - str_2
-    str_14 db `break`, 0
-    str_14_len equ $ - str_14
-    str_43 db `while`, 0
-    str_43_len equ $ - str_43
-    str_85 db `>>`, 0
-    str_85_len equ $ - str_85
-    str_145 db `E1002`, 0
-    str_145_len equ $ - str_145
-    str_148 db `struct generic parse error`, 0
-    str_148_len equ $ - str_148
-    str_17 db `const`, 0
-    str_17_len equ $ - str_17
-    str_76 db `;`, 0
-    str_76_len equ $ - str_76
-    str_137 db `If`, 0
-    str_137_len equ $ - str_137
-    str_11 db `未知错误`, 0
-    str_11_len equ $ - str_11
-    str_29 db `if`, 0
-    str_29_len equ $ - str_29
-    str_57 db `)`, 0
-    str_57_len equ $ - str_57
-    str_71 db `/*`, 0
-    str_71_len equ $ - str_71
-    str_81 db `=`, 0
-    str_81_len equ $ - str_81
-    str_93 db `^=`, 0
-    str_93_len equ $ - str_93
-    str_109 db `KEYWORD`, 0
-    str_109_len equ $ - str_109
-    str_45 db `\r`, 0
-    str_45_len equ $ - str_45
-    str_18 db `continue`, 0
-    str_18_len equ $ - str_18
-    str_70 db `/`, 0
-    str_70_len equ $ - str_70
-    str_99 db `}`, 0
-    str_99_len equ $ - str_99
-    str_103 db `unclosed string`, 0
-    str_103_len equ $ - str_103
-    str_147 db `Return`, 0
-    str_147_len equ $ - str_147
+    str_49 db `\"`, 0
+    str_49_len equ $ - str_49
     str_53 db `&&`, 0
     str_53_len equ $ - str_53
-    str_30 db `import`, 0
-    str_30_len equ $ - str_30
-    str_34 db `range`, 0
-    str_34_len equ $ - str_34
-    str_80 db `<=`, 0
-    str_80_len equ $ - str_80
-    str_153 db ` type=`, 0
-    str_153_len equ $ - str_153
-    str_4 db `pkg/console/console.cute`, 0
-    str_4_len equ $ - str_4
-    str_27 db `fn`, 0
-    str_27_len equ $ - str_27
-    str_41 db `type`, 0
-    str_41_len equ $ - str_41
-    str_74 db `:`, 0
-    str_74_len equ $ - str_74
-    str_143 db `after '['`, 0
-    str_143_len equ $ - str_143
-    str_25 db `false`, 0
-    str_25_len equ $ - str_25
-    str_28 db `for`, 0
-    str_28_len equ $ - str_28
-    str_52 db `&`, 0
-    str_52_len equ $ - str_52
-    str_79 db `<<=`, 0
-    str_79_len equ $ - str_79
-    str_157 db `var parse error: unexpected terminator in names`, 0
-    str_157_len equ $ - str_157
-    str_51 db `%=`, 0
-    str_51_len equ $ - str_51
-    str_69 db `...`, 0
-    str_69_len equ $ - str_69
-    str_86 db `>>=`, 0
-    str_86_len equ $ - str_86
-    str_127 db `arg need name`, 0
-    str_127_len equ $ - str_127
-    str_128 db `unexpected end in fn args`, 0
-    str_128_len equ $ - str_128
-    str_132 db ` need type`, 0
-    str_132_len equ $ - str_132
-    str_150 db `type need name`, 0
-    str_150_len equ $ - str_150
-    str_83 db `>`, 0
-    str_83_len equ $ - str_83
+    str_94 db `\``, 0
+    str_94_len equ $ - str_94
     str_102 db `_`, 0
     str_102_len equ $ - str_102
+    str_125 db `unexpected EOF in generic params`, 0
+    str_125_len equ $ - str_125
+    str_140 db `import: expected string path`, 0
+    str_140_len equ $ - str_140
+    str_147 db `Return`, 0
+    str_147_len equ $ - str_147
+    str_75 db `:=`, 0
+    str_75_len equ $ - str_75
+    str_77 db `<`, 0
+    str_77_len equ $ - str_77
+    str_85 db `>>`, 0
+    str_85_len equ $ - str_85
+    str_143 db `after '['`, 0
+    str_143_len equ $ - str_143
+    str_5 db `len=`, 0
+    str_5_len equ $ - str_5
+    str_71 db `/*`, 0
+    str_71_len equ $ - str_71
+    str_131 db ` Arg:`, 0
+    str_131_len equ $ - str_131
+    str_148 db `struct generic parse error`, 0
+    str_148_len equ $ - str_148
+    str_159 db `var parse error: bad keyword got=`, 0
+    str_159_len equ $ - str_159
+    str_65 db `--`, 0
+    str_65_len equ $ - str_65
+    str_80 db `<=`, 0
+    str_80_len equ $ - str_80
+    str_103 db `unclosed string`, 0
+    str_103_len equ $ - str_103
+    str_146 db `Expr`, 0
+    str_146_len equ $ - str_146
+    str_32 db `let`, 0
+    str_32_len equ $ - str_32
+    str_47 db `!`, 0
+    str_47_len equ $ - str_47
+    str_96 db `|`, 0
+    str_96_len equ $ - str_96
+    str_123 db `need '('`, 0
+    str_123_len equ $ - str_123
+    str_126 db `Fn(`, 0
+    str_126_len equ $ - str_126
+    str_144 db `map`, 0
+    str_144_len equ $ - str_144
+    str_145 db `E1002`, 0
+    str_145_len equ $ - str_145
+    str_64 db `-`, 0
+    str_64_len equ $ - str_64
+    str_68 db `.`, 0
+    str_68_len equ $ - str_68
+    str_81 db `=`, 0
+    str_81_len equ $ - str_81
     str_129 db `arg need type`, 0
     str_129_len equ $ - str_129
+    str_137 db `If`, 0
+    str_137_len equ $ - str_137
+    str_149 db `Struct(`, 0
+    str_149_len equ $ - str_149
+    str_152 db `var parse error: type annotation without keyword`, 0
+    str_152_len equ $ - str_152
+    str_63 db `,`, 0
+    str_63_len equ $ - str_63
+    str_69 db `...`, 0
+    str_69_len equ $ - str_69
+    str_153 db `var parse error: expected delimiter after type got=`, 0
+    str_153_len equ $ - str_153
+    str_2 db `../../../pkg/console/console.cute`, 0
+    str_2_len equ $ - str_2
+    str_28 db `for`, 0
+    str_28_len equ $ - str_28
+    str_29 db `if`, 0
+    str_29_len equ $ - str_29
+    str_105 db `need token \"`, 0
+    str_105_len equ $ - str_105
+    str_35 db `ret`, 0
+    str_35_len equ $ - str_35
+    str_50 db `%`, 0
+    str_50_len equ $ - str_50
+    str_67 db `->`, 0
+    str_67_len equ $ - str_67
+    str_113 db `  `, 0
+    str_113_len equ $ - str_113
+    str_16 db `case`, 0
+    str_16_len equ $ - str_16
+    str_17 db `const`, 0
+    str_17_len equ $ - str_17
+    str_72 db `//`, 0
+    str_72_len equ $ - str_72
+    str_76 db `;`, 0
+    str_76_len equ $ - str_76
+    str_79 db `<<=`, 0
+    str_79_len equ $ - str_79
+    str_91 db `]`, 0
+    str_91_len equ $ - str_91
+    str_25 db `false`, 0
+    str_25_len equ $ - str_25
     str_13 db `: `, 0
     str_13_len equ $ - str_13
-    str_59 db `*=`, 0
-    str_59_len equ $ - str_59
+    str_45 db `\r`, 0
+    str_45_len equ $ - str_45
+    str_51 db `%=`, 0
+    str_51_len equ $ - str_51
+    str_57 db `)`, 0
+    str_57_len equ $ - str_57
+    str_104 db `unclosed comment`, 0
+    str_104_len equ $ - str_104
+    str_151 db `hi`, 0
+    str_151_len equ $ - str_151
+    str_158 db `var parse name=`, 0
+    str_158_len equ $ - str_158
+    str_38 db `switch`, 0
+    str_38_len equ $ - str_38
+    str_142 db `bad fn arg type`, 0
+    str_142_len equ $ - str_142
+    str_7 db `lines=`, 0
+    str_7_len equ $ - str_7
+    str_40 db `try`, 0
+    str_40_len equ $ - str_40
+    str_97 db `|=`, 0
+    str_97_len equ $ - str_97
+    str_114 db `Node`, 0
+    str_114_len equ $ - str_114
+    str_118 db `Call(`, 0
+    str_118_len equ $ - str_118
+    str_39 db `true`, 0
+    str_39_len equ $ - str_39
+    str_46 db ` `, 0
+    str_46_len equ $ - str_46
+    str_84 db `>=`, 0
+    str_84_len equ $ - str_84
+    str_110 db `DELIMITER`, 0
+    str_110_len equ $ - str_110
+    str_14 db `break`, 0
+    str_14_len equ $ - str_14
     str_60 db `+`, 0
     str_60_len equ $ - str_60
+    str_62 db `+=`, 0
+    str_62_len equ $ - str_62
+    str_130 db `Function:`, 0
+    str_130_len equ $ - str_130
+    str_157 db `var parse error: unexpected terminator in names`, 0
+    str_157_len equ $ - str_157
+    str_26 db `finally`, 0
+    str_26_len equ $ - str_26
+    str_127 db `arg need name`, 0
+    str_127_len equ $ - str_127
+    str_115 db `need name`, 0
+    str_115_len equ $ - str_115
+    str_133 db `arg need type in `, 0
+    str_133_len equ $ - str_133
+    str_136 db `if condition parse error`, 0
+    str_136_len equ $ - str_136
+    str_10 db `UNKNOWN`, 0
+    str_10_len equ $ - str_10
+    str_21 db `else`, 0
+    str_21_len equ $ - str_21
+    str_31 db `interface`, 0
+    str_31_len equ $ - str_31
+    str_54 db `&=`, 0
+    str_54_len equ $ - str_54
+    str_86 db `>>=`, 0
+    str_86_len equ $ - str_86
+    str_111 db `NUMBER`, 0
+    str_111_len equ $ - str_111
+    str_154 db ` type=`, 0
+    str_154_len equ $ - str_154
+    str_15 db `build`, 0
+    str_15_len equ $ - str_15
+    str_34 db `range`, 0
+    str_34_len equ $ - str_34
+    str_73 db `/=`, 0
+    str_73_len equ $ - str_73
+    str_83 db `>`, 0
+    str_83_len equ $ - str_83
     str_87 db `?`, 0
     str_87_len equ $ - str_87
     str_90 db `\\`, 0
     str_90_len equ $ - str_90
-    str_94 db `\``, 0
-    str_94_len equ $ - str_94
-    str_114 db `Node`, 0
-    str_114_len equ $ - str_114
-    str_62 db `+=`, 0
-    str_62_len equ $ - str_62
-    str_111 db `NUMBER`, 0
-    str_111_len equ $ - str_111
-    str_154 db `var parse error: bad operator got=`, 0
-    str_154_len equ $ - str_154
-    str_33 db `nil`, 0
-    str_33_len equ $ - str_33
-    str_42 db `var`, 0
-    str_42_len equ $ - str_42
-    str_152 db `var parse error: expected delimiter after type got=`, 0
-    str_152_len equ $ - str_152
-    str_40 db `try`, 0
-    str_40_len equ $ - str_40
-    str_72 db `//`, 0
-    str_72_len equ $ - str_72
-    str_92 db `^`, 0
-    str_92_len equ $ - str_92
-    str_96 db `|`, 0
-    str_96_len equ $ - str_96
-    str_97 db `|=`, 0
-    str_97_len equ $ - str_97
-    str_98 db `||`, 0
-    str_98_len equ $ - str_98
-    str_66 db `-=`, 0
-    str_66_len equ $ - str_66
-    str_73 db `/=`, 0
-    str_73_len equ $ - str_73
-    str_144 db `map`, 0
-    str_144_len equ $ - str_144
-    str_9 db `\n`, 0
-    str_9_len equ $ - str_9
-    str_77 db `<`, 0
-    str_77_len equ $ - str_77
-    str_107 db `NONE`, 0
-    str_107_len equ $ - str_107
-    str_130 db `Function:`, 0
-    str_130_len equ $ - str_130
-    str_16 db `case`, 0
-    str_16_len equ $ - str_16
-    str_139 db `Import`, 0
-    str_139_len equ $ - str_139
-    str_149 db `Struct(`, 0
-    str_149_len equ $ - str_149
-    str_21 db `else`, 0
-    str_21_len equ $ - str_21
-    str_50 db `%`, 0
-    str_50_len equ $ - str_50
-    str_78 db `<<`, 0
-    str_78_len equ $ - str_78
-    str_113 db `  `, 0
-    str_113_len equ $ - str_113
-    str_116 db `need name after '.'`, 0
-    str_116_len equ $ - str_116
-    str_124 db `function need name`, 0
-    str_124_len equ $ - str_124
-    str_131 db ` Arg:`, 0
-    str_131_len equ $ - str_131
-    str_136 db `if condition parse error`, 0
-    str_136_len equ $ - str_136
-    str_7 db `lines=`, 0
-    str_7_len equ $ - str_7
-    str_54 db `&=`, 0
-    str_54_len equ $ - str_54
-    str_55 db `'`, 0
-    str_55_len equ $ - str_55
-    str_63 db `,`, 0
-    str_63_len equ $ - str_63
-    str_121 db `u+`, 0
-    str_121_len equ $ - str_121
-    str_156 db `var parse error`, 0
+    str_41 db `type`, 0
+    str_41_len equ $ - str_41
+    str_156 db `Var`, 0
     str_156_len equ $ - str_156
-    str_10 db `UNKNOWN`, 0
-    str_10_len equ $ - str_10
-    str_48 db `!=`, 0
-    str_48_len equ $ - str_48
-    str_126 db `Fn(`, 0
-    str_126_len equ $ - str_126
-    str_46 db ` `, 0
-    str_46_len equ $ - str_46
-    str_56 db `(`, 0
-    str_56_len equ $ - str_56
-    str_58 db `*`, 0
-    str_58_len equ $ - str_58
-    str_65 db `--`, 0
-    str_65_len equ $ - str_65
-    str_101 db `size must > 0`, 0
-    str_101_len equ $ - str_101
-    str_112 db `NAME`, 0
-    str_112_len equ $ - str_112
-    str_119 db `u!`, 0
-    str_119_len equ $ - str_119
-    str_123 db `need '('`, 0
-    str_123_len equ $ - str_123
-    str_61 db `++`, 0
-    str_61_len equ $ - str_61
-    str_110 db `DELIMITER`, 0
-    str_110_len equ $ - str_110
-    str_120 db `u-`, 0
-    str_120_len equ $ - str_120
-    str_140 db `import: expected string path`, 0
-    str_140_len equ $ - str_140
-    str_151 db `var parse error: type annotation without keyword`, 0
-    str_151_len equ $ - str_151
-    str_155 db `Var`, 0
-    str_155_len equ $ - str_155
-    str_19 db `default`, 0
-    str_19_len equ $ - str_19
-    str_35 db `ret`, 0
-    str_35_len equ $ - str_35
-    str_49 db `\"`, 0
-    str_49_len equ $ - str_49
-    str_89 db `[`, 0
-    str_89_len equ $ - str_89
-    str_100 db `~`, 0
-    str_100_len equ $ - str_100
-    str_142 db `bad fn arg type`, 0
-    str_142_len equ $ - str_142
-    str_8 db `panic: `, 0
-    str_8_len equ $ - str_8
-    str_23 db `except`, 0
-    str_23_len equ $ - str_23
-    str_26 db `finally`, 0
-    str_26_len equ $ - str_26
-    str_39 db `true`, 0
-    str_39_len equ $ - str_39
-    str_135 db `For`, 0
-    str_135_len equ $ - str_135
+    str_160 db `/home/gx/Desktop/代码/tiny/pkg/console/console.cute`, 0
+    str_160_len equ $ - str_160
     str_1 db `alloc failed`, 0
     str_1_len equ $ - str_1
-    str_104 db `unclosed comment`, 0
-    str_104_len equ $ - str_104
-    str_105 db `need token \"`, 0
-    str_105_len equ $ - str_105
+    str_48 db `!=`, 0
+    str_48_len equ $ - str_48
+    str_95 db `{`, 0
+    str_95_len equ $ - str_95
+    str_119 db `u!`, 0
+    str_119_len equ $ - str_119
+    str_150 db `type need name`, 0
+    str_150_len equ $ - str_150
+    str_20 db `defer`, 0
+    str_20_len equ $ - str_20
+    str_30 db `import`, 0
+    str_30_len equ $ - str_30
+    str_52 db `&`, 0
+    str_52_len equ $ - str_52
+    str_61 db `++`, 0
+    str_61_len equ $ - str_61
+    str_74 db `:`, 0
+    str_74_len equ $ - str_74
+    str_101 db `size must > 0`, 0
+    str_101_len equ $ - str_101
+    str_132 db ` need type`, 0
+    str_132_len equ $ - str_132
+    str_155 db `var parse error: bad operator got=`, 0
+    str_155_len equ $ - str_155
+    str_56 db `(`, 0
+    str_56_len equ $ - str_56
+    str_24 db `fallthrough`, 0
+    str_24_len equ $ - str_24
+    str_22 db `enum`, 0
+    str_22_len equ $ - str_22
+    str_23 db `except`, 0
+    str_23_len equ $ - str_23
+    str_82 db `==`, 0
+    str_82_len equ $ - str_82
+    str_6 db `empty source`, 0
+    str_6_len equ $ - str_6
+    str_8 db `panic: `, 0
+    str_8_len equ $ - str_8
+    str_18 db `continue`, 0
+    str_18_len equ $ - str_18
+    str_33 db `nil`, 0
+    str_33_len equ $ - str_33
+    str_58 db `*`, 0
+    str_58_len equ $ - str_58
+    str_70 db `/`, 0
+    str_70_len equ $ - str_70
+    str_112 db `NAME`, 0
+    str_112_len equ $ - str_112
+    str_116 db `need name after '.'`, 0
+    str_116_len equ $ - str_116
+    str_19 db `default`, 0
+    str_19_len equ $ - str_19
+    str_37 db `struct`, 0
+    str_37_len equ $ - str_37
+    str_92 db `^`, 0
+    str_92_len equ $ - str_92
+    str_121 db `u+`, 0
+    str_121_len equ $ - str_121
+    str_124 db `function need name`, 0
+    str_124_len equ $ - str_124
+    str_139 db `Import`, 0
+    str_139_len equ $ - str_139
+    str_55 db `'`, 0
+    str_55_len equ $ - str_55
+    str_106 db `\", but miss \"`, 0
+    str_106_len equ $ - str_106
+    str_128 db `unexpected end in fn args`, 0
+    str_128_len equ $ - str_128
+    str_134 db `for parse error`, 0
+    str_134_len equ $ - str_134
+    str_43 db `while`, 0
+    str_43_len equ $ - str_43
+    str_66 db `-=`, 0
+    str_66_len equ $ - str_66
+    str_93 db `^=`, 0
+    str_93_len equ $ - str_93
+    str_100 db `~`, 0
+    str_100_len equ $ - str_100
+    str_108 db `STRING`, 0
+    str_108_len equ $ - str_108
+    str_109 db `KEYWORD`, 0
+    str_109_len equ $ - str_109
+    str_135 db `For`, 0
+    str_135_len equ $ - str_135
+    str_59 db `*=`, 0
+    str_59_len equ $ - str_59
     str_117 db `need ',' or ')'`, 0
     str_117_len equ $ - str_117
-    str_122 db `u~`, 0
-    str_122_len equ $ - str_122
+    str_138 db `import: unexpected EOF`, 0
+    str_138_len equ $ - str_138
+    str_141 db `bad generic arg`, 0
+    str_141_len equ $ - str_141
+    str_88 db `@`, 0
+    str_88_len equ $ - str_88
+    str_89 db `[`, 0
+    str_89_len equ $ - str_89
+    str_98 db `||`, 0
+    str_98_len equ $ - str_98
+    str_3 db `open/read failed: `, 0
+    str_3_len equ $ - str_3
+    str_11 db `未知错误`, 0
+    str_11_len equ $ - str_11
+    str_42 db `var`, 0
+    str_42_len equ $ - str_42
+    str_44 db `\t`, 0
+    str_44_len equ $ - str_44
+    str_78 db `<<`, 0
+    str_78_len equ $ - str_78
+    str_4 db `path=`, 0
+    str_4_len equ $ - str_4
+    str_9 db `\n`, 0
+    str_9_len equ $ - str_9
+    str_12 db `unknown error`, 0
+    str_12_len equ $ - str_12
+    str_27 db `fn`, 0
+    str_27_len equ $ - str_27
+    str_99 db `}`, 0
+    str_99_len equ $ - str_99
+    __global__home_gx_Desktop_tiny_selfhost_cmd_parsedump_FILE_PATH dq str_160
+    __global__home_gx_Desktop_tiny_selfhost_cmd_parsedump_FILE_PATH_len dq 53
+    __global__home_gx_Desktop_tiny_selfhost_cmd_parsedump_FILE_PATH_cap dq 53
 section .data._dbg_syms progbits alloc
 align 8
 _dbg_syms:
@@ -33742,382 +34014,384 @@ _dbg_syms:
     dq _dbg_sym_11
     dq std_debug_panic
     dq _dbg_sym_12
-    dq std_console_print
-    dq _dbg_sym_13
-    dq std_console_println
-    dq _dbg_sym_14
-    dq _home_gx_Desktop_tiny_selfhost_errors_isSpaceByte
-    dq _dbg_sym_15
-    dq _home_gx_Desktop_tiny_selfhost_errors_subStr
-    dq _dbg_sym_16
-    dq _home_gx_Desktop_tiny_selfhost_errors_trimAsciiSpaces
-    dq _dbg_sym_17
-    dq _home_gx_Desktop_tiny_selfhost_errors_lookupInText
-    dq _dbg_sym_18
-    dq _home_gx_Desktop_tiny_selfhost_errors_Catalog_message
-    dq _dbg_sym_19
-    dq _home_gx_Desktop_tiny_selfhost_errors_localeDefaultUnknown
-    dq _dbg_sym_20
-    dq _home_gx_Desktop_tiny_selfhost_errors_messageFromCatalog
-    dq _dbg_sym_21
-    dq _home_gx_Desktop_tiny_selfhost_errors_makeDiag
-    dq _dbg_sym_22
-    dq _home_gx_Desktop_tiny_selfhost_errors_byCode
-    dq _dbg_sym_23
-    dq _home_gx_Desktop_tiny_selfhost_errors_Reporter_add
-    dq _dbg_sym_24
-    dq _home_gx_Desktop_tiny_selfhost_lexer_kwTable
-    dq _dbg_sym_25
-    dq _home_gx_Desktop_tiny_selfhost_lexer_delimTable
-    dq _dbg_sym_26
-    dq _home_gx_Desktop_tiny_selfhost_lexer_isKeyword
-    dq _dbg_sym_27
-    dq _home_gx_Desktop_tiny_selfhost_lexer_isDelimiter
-    dq _dbg_sym_28
-    dq _home_gx_Desktop_tiny_selfhost_lexer_newRingBuffer
-    dq _dbg_sym_29
-    dq _home_gx_Desktop_tiny_selfhost_lexer_RingBuffer_isFull
-    dq _dbg_sym_30
-    dq _home_gx_Desktop_tiny_selfhost_lexer_RingBuffer_isEmpty
-    dq _dbg_sym_31
-    dq _home_gx_Desktop_tiny_selfhost_lexer_RingBuffer_write
-    dq _dbg_sym_32
-    dq _home_gx_Desktop_tiny_selfhost_lexer_RingBuffer_read
-    dq _dbg_sym_33
-    dq _home_gx_Desktop_tiny_selfhost_lexer_newLexer
-    dq _dbg_sym_34
-    dq _home_gx_Desktop_tiny_selfhost_lexer_numberBase
-    dq _dbg_sym_35
-    dq _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch
-    dq _dbg_sym_36
-    dq _home_gx_Desktop_tiny_selfhost_lexer_Lexer_handleNumber
-    dq _dbg_sym_37
-    dq _home_gx_Desktop_tiny_selfhost_lexer_Lexer_handleString
-    dq _dbg_sym_38
-    dq _home_gx_Desktop_tiny_selfhost_lexer_Lexer_handleDelimiter
-    dq _dbg_sym_39
-    dq _home_gx_Desktop_tiny_selfhost_lexer_Lexer_findDelimiter
-    dq _dbg_sym_40
-    dq _home_gx_Desktop_tiny_selfhost_lexer_Lexer_handleComment
-    dq _dbg_sym_41
-    dq _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
-    dq _dbg_sym_42
-    dq _home_gx_Desktop_tiny_selfhost_lexer_Lexer_skipToken
-    dq _dbg_sym_43
-    dq _home_gx_Desktop_tiny_selfhost_lexer_TokenType_string
-    dq _dbg_sym_44
-    dq _home_gx_Desktop_tiny_selfhost_lexer_Token_string
-    dq _dbg_sym_45
-    dq _home_gx_Desktop_tiny_selfhost_lexer_Token_isSemi
-    dq _dbg_sym_46
-    dq _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
-    dq _dbg_sym_47
-    dq _home_gx_Desktop_tiny_selfhost_lexer_renderVisible
-    dq _dbg_sym_48
-    dq _home_gx_Desktop_tiny_selfhost_parse_printIndent
-    dq _dbg_sym_49
-    dq _home_gx_Desktop_tiny_selfhost_parse_nodeLabel
-    dq _dbg_sym_50
-    dq _home_gx_Desktop_tiny_selfhost_parse_PrintAst
-    dq _dbg_sym_51
-    dq _home_gx_Desktop_tiny_selfhost_parse_Name_length
-    dq _dbg_sym_52
-    dq _home_gx_Desktop_tiny_selfhost_parse_Name_isEmpty
-    dq _dbg_sym_53
-    dq _home_gx_Desktop_tiny_selfhost_parse_Name_first
-    dq _dbg_sym_54
-    dq _home_gx_Desktop_tiny_selfhost_parse_Name_string
-    dq _dbg_sym_55
-    dq _home_gx_Desktop_tiny_selfhost_parse_Parser_parseName
-    dq _dbg_sym_56
-    dq _home_gx_Desktop_tiny_selfhost_parse_newNodeLabeled
-    dq _dbg_sym_57
-    dq _home_gx_Desktop_tiny_selfhost_parse_Node_addChild
-    dq _dbg_sym_58
-    dq _home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseArgs
-    dq _dbg_sym_59
-    dq _home_gx_Desktop_tiny_selfhost_parse_CallBlock_parseWithName
-    dq _dbg_sym_60
-    dq _home_gx_Desktop_tiny_selfhost_parse_isOp
-    dq _dbg_sym_61
-    dq _home_gx_Desktop_tiny_selfhost_parse_isUnaryDelim
-    dq _dbg_sym_62
-    dq _home_gx_Desktop_tiny_selfhost_parse_unaryName
-    dq _dbg_sym_63
-    dq _home_gx_Desktop_tiny_selfhost_parse_isBinaryDelim
-    dq _dbg_sym_64
-    dq _home_gx_Desktop_tiny_selfhost_parse_Expression_attach
-    dq _dbg_sym_65
-    dq _home_gx_Desktop_tiny_selfhost_parse_attachOrRootInline
-    dq _dbg_sym_66
-    dq _home_gx_Desktop_tiny_selfhost_parse_newLeafNum
-    dq _dbg_sym_67
-    dq _home_gx_Desktop_tiny_selfhost_parse_newLeafVar
-    dq _dbg_sym_68
-    dq _home_gx_Desktop_tiny_selfhost_parse_newCallExpr
-    dq _dbg_sym_69
-    dq _home_gx_Desktop_tiny_selfhost_parse_isExprStop
-    dq _dbg_sym_70
-    dq _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExp
-    dq _dbg_sym_71
-    dq _home_gx_Desktop_tiny_selfhost_parse_Parser_parseNameOperand
-    dq _dbg_sym_72
-    dq _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpFromName
-    dq _dbg_sym_73
-    dq _home_gx_Desktop_tiny_selfhost_parse_Parser_parseExpLoop
-    dq _dbg_sym_74
-    dq _home_gx_Desktop_tiny_selfhost_parse_Parser_parseCallArgs
-    dq _dbg_sym_75
-    dq _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parse
-    dq _dbg_sym_76
-    dq _home_gx_Desktop_tiny_selfhost_parse_FnBlock_parseArgs
-    dq _dbg_sym_77
-    dq _home_gx_Desktop_tiny_selfhost_parse_ForBlock_parse
-    dq _dbg_sym_78
-    dq _home_gx_Desktop_tiny_selfhost_parse_IfBlock_parse
-    dq _dbg_sym_79
-    dq _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parse
-    dq _dbg_sym_80
-    dq _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOne
-    dq _dbg_sym_81
-    dq _home_gx_Desktop_tiny_selfhost_parse_ImportBlock_parseOneFrom
-    dq _dbg_sym_82
-    dq _home_gx_Desktop_tiny_selfhost_parse_Parser_parseGenericTypeArgs
-    dq _dbg_sym_83
-    dq _home_gx_Desktop_tiny_selfhost_parse_Parser_parseFuncTypeRef
-    dq _dbg_sym_84
-    dq _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeRef
-    dq _dbg_sym_85
-    dq _home_gx_Desktop_tiny_selfhost_parse_newParser
-    dq _dbg_sym_86
-    dq _home_gx_Desktop_tiny_selfhost_parse_Parser_report
-    dq _dbg_sym_87
-    dq _home_gx_Desktop_tiny_selfhost_parse_errorDiag
-    dq _dbg_sym_88
-    dq _home_gx_Desktop_tiny_selfhost_parse_Parser_next
-    dq _dbg_sym_89
-    dq _home_gx_Desktop_tiny_selfhost_parse_RetBlock_parse
-    dq _dbg_sym_90
-    dq _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parse
-    dq _dbg_sym_91
-    dq _home_gx_Desktop_tiny_selfhost_parse_StructBlock_parseBody
-    dq _dbg_sym_92
-    dq _home_gx_Desktop_tiny_selfhost_parse_Parser_parseTypeDecl
-    dq _dbg_sym_93
-    dq _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseBody
-    dq _dbg_sym_94
-    dq _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseNames
-    dq _dbg_sym_95
-    dq _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parse
-    dq _dbg_sym_96
-    dq _home_gx_Desktop_tiny_selfhost_parse_VarBlock_parseWithFirstName
-    dq _dbg_sym_97
-    dq std_memory_initFreeHeads
-    dq _dbg_sym_98
-    dq std_memory_blkSizeOfTiny
-    dq _dbg_sym_99
-    dq std_memory_blkSizeOfSmall
-    dq _dbg_sym_100
-    dq std_memory_blkSizeOfMiddle
-    dq _dbg_sym_101
-    dq std_memory_blkSizeOf
-    dq _dbg_sym_102
-    dq std_memory_slotOfTiny
-    dq _dbg_sym_103
-    dq std_memory_slotOfSmall
-    dq _dbg_sym_104
-    dq std_memory_slotOfMiddle
-    dq _dbg_sym_105
-    dq std_memory_slotOf
-    dq _dbg_sym_106
-    dq std_memory_headOf
-    dq _dbg_sym_107
-    dq std_memory_setHead
-    dq _dbg_sym_108
-    dq std_memory_freeListClassOf
-    dq _dbg_sym_109
-    dq std_memory_insertFreeList
-    dq _dbg_sym_110
-    dq std_memory_removeFreeList
-    dq _dbg_sym_111
-    dq std_memory_commit
-    dq _dbg_sym_112
-    dq std_memory_coalesce
-    dq _dbg_sym_113
-    dq std_memory_malloc
-    dq _dbg_sym_114
-    dq std_memory_freeAt
-    dq _dbg_sym_115
-    dq std_memory_free
-    dq _dbg_sym_116
-    dq std_memory_memmove
-    dq _dbg_sym_117
-    dq std_memory_memset
-    dq _dbg_sym_118
-    dq std_memory_hdrSizeRaw
-    dq _dbg_sym_119
-    dq std_memory_hdrSetSizeRaw
-    dq _dbg_sym_120
-    dq std_memory_hdrSetFooter
-    dq _dbg_sym_121
-    dq std_memory_rcLoad
-    dq _dbg_sym_122
-    dq std_memory_rcStore
-    dq _dbg_sym_123
-    dq std_memory_flagLoad
-    dq _dbg_sym_124
-    dq std_memory_freeNext
-    dq _dbg_sym_125
-    dq std_memory_freeSetNext
-    dq _dbg_sym_126
-    dq std_memory_freePrev
-    dq _dbg_sym_127
-    dq std_memory_freeSetPrev
-    dq _dbg_sym_128
-    dq std_memory_freeRC
-    dq _dbg_sym_129
-    dq std_memory_rcDec
-    dq _dbg_sym_130
-    dq std_memory_initLeakTracker
-    dq _dbg_sym_131
-    dq std_memory_initAllLeakTracker
-    dq _dbg_sym_132
-    dq std_memory_leakLoad
-    dq _dbg_sym_133
-    dq std_memory_leakStore
-    dq _dbg_sym_134
-    dq std_memory_leakSizeLoad
-    dq _dbg_sym_135
-    dq std_memory_leakSizeStore
-    dq _dbg_sym_136
-    dq std_memory_trackFree
-    dq _dbg_sym_137
-    dq std_memory_trackAllocAll
-    dq _dbg_sym_138
-    dq std_memory_trackFreeAll
-    dq _dbg_sym_139
-    dq std_memory_isTrackedAll
-    dq _dbg_sym_140
-    dq std_strings_compare
-    dq _dbg_sym_141
-    dq std_strings_atoi
-    dq _dbg_sym_142
-    dq std_strings_itoa
-    dq _dbg_sym_143
-    dq std_strings_bufNew
-    dq _dbg_sym_144
-    dq std_strings_bufSetByte
-    dq _dbg_sym_145
-    dq std_strings_clone
-    dq _dbg_sym_146
-    dq std_strings_replaceAll
-    dq _dbg_sym_147
-    dq std_strings_parseUint
-    dq _dbg_sym_148
-    dq std_strings_digitToF64
-    dq _dbg_sym_149
-    dq std_strings_parseFloat
-    dq _dbg_sym_150
-    dq std_strings_isDigitByte
-    dq _dbg_sym_151
-    dq std_strings_isDigit
-    dq _dbg_sym_152
-    dq std_strings_isAlpha
-    dq _dbg_sym_153
-    dq std_strings_isIntDigit
-    dq _dbg_sym_154
-    dq std_strings_fromByte
-    dq _dbg_sym_155
-    dq std_strings_len
-    dq _dbg_sym_156
-    dq std_strings_cap
-    dq _dbg_sym_157
-    dq std_strings_eq
-    dq _dbg_sym_158
-    dq std_strings_ne
-    dq _dbg_sym_159
-    dq std_strings_toCstring
-    dq _dbg_sym_160
-    dq std_strings_toU64
-    dq _dbg_sym_161
-    dq std_strings_fromI64
-    dq _dbg_sym_162
-    dq std_strings_toString
-    dq _dbg_sym_163
-    dq std_strings_parse
-    dq _dbg_sym_164
-    dq std_strings_notFound
-    dq _dbg_sym_165
-    dq std_strings_view
-    dq _dbg_sym_166
-    dq std_strings_indexFrom
-    dq _dbg_sym_167
     dq std_builtin_panic
+    dq _dbg_sym_13
+    dq std_console_print1_string
+    dq _dbg_sym_14
+    dq std_console_println1_string
+    dq _dbg_sym_15
+    dq _home_gx_Desktop_tiny_selfhost_errors_isSpaceByte
+    dq _dbg_sym_16
+    dq _home_gx_Desktop_tiny_selfhost_errors_subStr
+    dq _dbg_sym_17
+    dq _home_gx_Desktop_tiny_selfhost_errors_trimAsciiSpaces
+    dq _dbg_sym_18
+    dq _home_gx_Desktop_tiny_selfhost_errors_lookupInText
+    dq _dbg_sym_19
+    dq _home_gx_Desktop_tiny_selfhost_errors_Catalog_message
+    dq _dbg_sym_20
+    dq _home_gx_Desktop_tiny_selfhost_errors_localeDefaultUnknown
+    dq _dbg_sym_21
+    dq _home_gx_Desktop_tiny_selfhost_errors_messageFromCatalog
+    dq _dbg_sym_22
+    dq _home_gx_Desktop_tiny_selfhost_errors_makeDiag
+    dq _dbg_sym_23
+    dq _home_gx_Desktop_tiny_selfhost_errors_byCode
+    dq _dbg_sym_24
+    dq _home_gx_Desktop_tiny_selfhost_errors_Reporter_add
+    dq _dbg_sym_25
+    dq _home_gx_Desktop_tiny_selfhost_lexer_kwTable
+    dq _dbg_sym_26
+    dq _home_gx_Desktop_tiny_selfhost_lexer_delimTable
+    dq _dbg_sym_27
+    dq _home_gx_Desktop_tiny_selfhost_lexer_isKeyword
+    dq _dbg_sym_28
+    dq _home_gx_Desktop_tiny_selfhost_lexer_isDelimiter
+    dq _dbg_sym_29
+    dq _home_gx_Desktop_tiny_selfhost_lexer_newRingBuffer
+    dq _dbg_sym_30
+    dq _home_gx_Desktop_tiny_selfhost_lexer_RingBuffer_isFull
+    dq _dbg_sym_31
+    dq _home_gx_Desktop_tiny_selfhost_lexer_RingBuffer_isEmpty
+    dq _dbg_sym_32
+    dq _home_gx_Desktop_tiny_selfhost_lexer_RingBuffer_write
+    dq _dbg_sym_33
+    dq _home_gx_Desktop_tiny_selfhost_lexer_RingBuffer_read
+    dq _dbg_sym_34
+    dq _home_gx_Desktop_tiny_selfhost_lexer_newLexer
+    dq _dbg_sym_35
+    dq _home_gx_Desktop_tiny_selfhost_lexer_numberBase
+    dq _dbg_sym_36
+    dq _home_gx_Desktop_tiny_selfhost_lexer_Lexer_prefetch
+    dq _dbg_sym_37
+    dq _home_gx_Desktop_tiny_selfhost_lexer_Lexer_handleNumber
+    dq _dbg_sym_38
+    dq _home_gx_Desktop_tiny_selfhost_lexer_Lexer_handleString
+    dq _dbg_sym_39
+    dq _home_gx_Desktop_tiny_selfhost_lexer_Lexer_handleDelimiter
+    dq _dbg_sym_40
+    dq _home_gx_Desktop_tiny_selfhost_lexer_Lexer_findDelimiter
+    dq _dbg_sym_41
+    dq _home_gx_Desktop_tiny_selfhost_lexer_Lexer_handleComment
+    dq _dbg_sym_42
+    dq _home_gx_Desktop_tiny_selfhost_lexer_Lexer_next
+    dq _dbg_sym_43
+    dq _home_gx_Desktop_tiny_selfhost_lexer_Lexer_skipToken
+    dq _dbg_sym_44
+    dq _home_gx_Desktop_tiny_selfhost_lexer_TokenType_string
+    dq _dbg_sym_45
+    dq _home_gx_Desktop_tiny_selfhost_lexer_Token_string
+    dq _dbg_sym_46
+    dq _home_gx_Desktop_tiny_selfhost_lexer_Token_isSemi
+    dq _dbg_sym_47
+    dq _home_gx_Desktop_tiny_selfhost_lexer_Token_eq
+    dq _dbg_sym_48
+    dq _home_gx_Desktop_tiny_selfhost_lexer_renderVisible
+    dq _dbg_sym_49
+    dq _home_gx_Desktop_tiny_selfhost_parser_printIndent
+    dq _dbg_sym_50
+    dq _home_gx_Desktop_tiny_selfhost_parser_nodeLabel
+    dq _dbg_sym_51
+    dq _home_gx_Desktop_tiny_selfhost_parser_PrintAst
+    dq _dbg_sym_52
+    dq _home_gx_Desktop_tiny_selfhost_parser_Name_length
+    dq _dbg_sym_53
+    dq _home_gx_Desktop_tiny_selfhost_parser_Name_isEmpty
+    dq _dbg_sym_54
+    dq _home_gx_Desktop_tiny_selfhost_parser_Name_first
+    dq _dbg_sym_55
+    dq _home_gx_Desktop_tiny_selfhost_parser_Name_string
+    dq _dbg_sym_56
+    dq _home_gx_Desktop_tiny_selfhost_parser_Parser_parseName
+    dq _dbg_sym_57
+    dq _home_gx_Desktop_tiny_selfhost_parser_newNodeLabeled
+    dq _dbg_sym_58
+    dq _home_gx_Desktop_tiny_selfhost_parser_Node_addChild
+    dq _dbg_sym_59
+    dq _home_gx_Desktop_tiny_selfhost_parser_CallBlock_parseArgs
+    dq _dbg_sym_60
+    dq _home_gx_Desktop_tiny_selfhost_parser_CallBlock_parseWithName
+    dq _dbg_sym_61
+    dq _home_gx_Desktop_tiny_selfhost_parser_isOp
+    dq _dbg_sym_62
+    dq _home_gx_Desktop_tiny_selfhost_parser_isUnaryDelim
+    dq _dbg_sym_63
+    dq _home_gx_Desktop_tiny_selfhost_parser_unaryName
+    dq _dbg_sym_64
+    dq _home_gx_Desktop_tiny_selfhost_parser_isBinaryDelim
+    dq _dbg_sym_65
+    dq _home_gx_Desktop_tiny_selfhost_parser_Expression_attach
+    dq _dbg_sym_66
+    dq _home_gx_Desktop_tiny_selfhost_parser_attachOrRootInline
+    dq _dbg_sym_67
+    dq _home_gx_Desktop_tiny_selfhost_parser_newLeafNum
+    dq _dbg_sym_68
+    dq _home_gx_Desktop_tiny_selfhost_parser_newLeafVar
+    dq _dbg_sym_69
+    dq _home_gx_Desktop_tiny_selfhost_parser_newCallExpr
+    dq _dbg_sym_70
+    dq _home_gx_Desktop_tiny_selfhost_parser_isExprStop
+    dq _dbg_sym_71
+    dq _home_gx_Desktop_tiny_selfhost_parser_Parser_parseExp
+    dq _dbg_sym_72
+    dq _home_gx_Desktop_tiny_selfhost_parser_Parser_parseNameOperand
+    dq _dbg_sym_73
+    dq _home_gx_Desktop_tiny_selfhost_parser_Parser_parseExpFromName
+    dq _dbg_sym_74
+    dq _home_gx_Desktop_tiny_selfhost_parser_Parser_parseExpLoop
+    dq _dbg_sym_75
+    dq _home_gx_Desktop_tiny_selfhost_parser_Parser_parseCallArgs
+    dq _dbg_sym_76
+    dq _home_gx_Desktop_tiny_selfhost_parser_FnBlock_parse
+    dq _dbg_sym_77
+    dq _home_gx_Desktop_tiny_selfhost_parser_FnBlock_parseArgs
+    dq _dbg_sym_78
+    dq _home_gx_Desktop_tiny_selfhost_parser_ForBlock_parse
+    dq _dbg_sym_79
+    dq _home_gx_Desktop_tiny_selfhost_parser_IfBlock_parse
+    dq _dbg_sym_80
+    dq _home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parse
+    dq _dbg_sym_81
+    dq _home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parseOne
+    dq _dbg_sym_82
+    dq _home_gx_Desktop_tiny_selfhost_parser_ImportBlock_parseOneFrom
+    dq _dbg_sym_83
+    dq _home_gx_Desktop_tiny_selfhost_parser_Parser_parseGenericTypeArgs
+    dq _dbg_sym_84
+    dq _home_gx_Desktop_tiny_selfhost_parser_Parser_parseFuncTypeRef
+    dq _dbg_sym_85
+    dq _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeRef
+    dq _dbg_sym_86
+    dq _home_gx_Desktop_tiny_selfhost_parser_newParser
+    dq _dbg_sym_87
+    dq _home_gx_Desktop_tiny_selfhost_parser_Parser_report
+    dq _dbg_sym_88
+    dq _home_gx_Desktop_tiny_selfhost_parser_errorDiag
+    dq _dbg_sym_89
+    dq _home_gx_Desktop_tiny_selfhost_parser_Parser_next
+    dq _dbg_sym_90
+    dq _home_gx_Desktop_tiny_selfhost_parser_RetBlock_parse
+    dq _dbg_sym_91
+    dq _home_gx_Desktop_tiny_selfhost_parser_StructBlock_parse
+    dq _dbg_sym_92
+    dq _home_gx_Desktop_tiny_selfhost_parser_StructBlock_parseBody
+    dq _dbg_sym_93
+    dq _home_gx_Desktop_tiny_selfhost_parser_Parser_parseTypeDecl
+    dq _dbg_sym_94
+    dq _home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseBody
+    dq _dbg_sym_95
+    dq _home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseNames
+    dq _dbg_sym_96
+    dq _home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseWithKeyword
+    dq _dbg_sym_97
+    dq _home_gx_Desktop_tiny_selfhost_parser_VarBlock_parseWithFirstName
+    dq _dbg_sym_98
+    dq std_memory_initFreeHeads
+    dq _dbg_sym_99
+    dq std_memory_blkSizeOfTiny
+    dq _dbg_sym_100
+    dq std_memory_blkSizeOfSmall
+    dq _dbg_sym_101
+    dq std_memory_blkSizeOfMiddle
+    dq _dbg_sym_102
+    dq std_memory_blkSizeOf
+    dq _dbg_sym_103
+    dq std_memory_slotOfTiny
+    dq _dbg_sym_104
+    dq std_memory_slotOfSmall
+    dq _dbg_sym_105
+    dq std_memory_slotOfMiddle
+    dq _dbg_sym_106
+    dq std_memory_slotOf
+    dq _dbg_sym_107
+    dq std_memory_headOf
+    dq _dbg_sym_108
+    dq std_memory_setHead
+    dq _dbg_sym_109
+    dq std_memory_freeListClassOf
+    dq _dbg_sym_110
+    dq std_memory_insertFreeList
+    dq _dbg_sym_111
+    dq std_memory_removeFreeList
+    dq _dbg_sym_112
+    dq std_memory_commit
+    dq _dbg_sym_113
+    dq std_memory_coalesce
+    dq _dbg_sym_114
+    dq std_memory_malloc
+    dq _dbg_sym_115
+    dq std_memory_freeAt
+    dq _dbg_sym_116
+    dq std_memory_free
+    dq _dbg_sym_117
+    dq std_memory_memmove
+    dq _dbg_sym_118
+    dq std_memory_memset
+    dq _dbg_sym_119
+    dq std_memory_hdrSizeRaw
+    dq _dbg_sym_120
+    dq std_memory_hdrSetSizeRaw
+    dq _dbg_sym_121
+    dq std_memory_hdrSetFooter
+    dq _dbg_sym_122
+    dq std_memory_rcLoad
+    dq _dbg_sym_123
+    dq std_memory_rcStore
+    dq _dbg_sym_124
+    dq std_memory_flagLoad
+    dq _dbg_sym_125
+    dq std_memory_freeNext
+    dq _dbg_sym_126
+    dq std_memory_freeSetNext
+    dq _dbg_sym_127
+    dq std_memory_freePrev
+    dq _dbg_sym_128
+    dq std_memory_freeSetPrev
+    dq _dbg_sym_129
+    dq std_memory_freeRC
+    dq _dbg_sym_130
+    dq std_memory_rcDec
+    dq _dbg_sym_131
+    dq std_memory_dropInc
+    dq _dbg_sym_132
+    dq std_memory_initLeakTracker
+    dq _dbg_sym_133
+    dq std_memory_initAllLeakTracker
+    dq _dbg_sym_134
+    dq std_memory_leakLoad
+    dq _dbg_sym_135
+    dq std_memory_leakStore
+    dq _dbg_sym_136
+    dq std_memory_leakSizeLoad
+    dq _dbg_sym_137
+    dq std_memory_leakSizeStore
+    dq _dbg_sym_138
+    dq std_memory_trackFree
+    dq _dbg_sym_139
+    dq std_memory_trackAllocAll
+    dq _dbg_sym_140
+    dq std_memory_trackFreeAll
+    dq _dbg_sym_141
+    dq std_memory_isTrackedAll
+    dq _dbg_sym_142
+    dq std_strings_compare
+    dq _dbg_sym_143
+    dq std_strings_atoi
+    dq _dbg_sym_144
+    dq std_strings_itoa
+    dq _dbg_sym_145
+    dq std_strings_bufNew
+    dq _dbg_sym_146
+    dq std_strings_bufSetByte
+    dq _dbg_sym_147
+    dq std_strings_clone
+    dq _dbg_sym_148
+    dq std_strings_replaceAll
+    dq _dbg_sym_149
+    dq std_strings_parseUint
+    dq _dbg_sym_150
+    dq std_strings_digitToF64
+    dq _dbg_sym_151
+    dq std_strings_parseFloat
+    dq _dbg_sym_152
+    dq std_strings_isDigitByte
+    dq _dbg_sym_153
+    dq std_strings_isDigit
+    dq _dbg_sym_154
+    dq std_strings_isAlpha
+    dq _dbg_sym_155
+    dq std_strings_isIntDigit
+    dq _dbg_sym_156
+    dq std_strings_fromByte
+    dq _dbg_sym_157
+    dq std_strings_len
+    dq _dbg_sym_158
+    dq std_strings_cap
+    dq _dbg_sym_159
+    dq std_strings_eq
+    dq _dbg_sym_160
+    dq std_strings_ne
+    dq _dbg_sym_161
+    dq std_strings_toCstring
+    dq _dbg_sym_162
+    dq std_strings_toU64
+    dq _dbg_sym_163
+    dq std_strings_fromI64
+    dq _dbg_sym_164
+    dq std_strings_toString
+    dq _dbg_sym_165
+    dq std_strings_parse
+    dq _dbg_sym_166
+    dq std_strings_notFound
+    dq _dbg_sym_167
+    dq std_strings_view
     dq _dbg_sym_168
-    dq std_maps_roundUpU
+    dq std_strings_indexFrom
     dq _dbg_sym_169
-    dq std_maps_fnv1a
-    dq _dbg_sym_170
-    dq std_maps_bytesEq
-    dq _dbg_sym_171
     dq std_slices_push__T__Diag
-    dq _dbg_sym_172
+    dq _dbg_sym_170
     dq std_slices_len__T__Node
-    dq _dbg_sym_173
+    dq _dbg_sym_171
     dq std_slices_push__T__Node
-    dq _dbg_sym_174
+    dq _dbg_sym_172
     dq std_slices_push__T__Arg
-    dq _dbg_sym_175
+    dq _dbg_sym_173
     dq std_slices_push__T__snap
-    dq _dbg_sym_176
+    dq _dbg_sym_174
     dq std_slices_len__T__snap
-    dq _dbg_sym_177
+    dq _dbg_sym_175
     dq std_slices_pop__T__snap
-    dq _dbg_sym_178
+    dq _dbg_sym_176
     dq std_maps_get__K__string
-    dq _dbg_sym_179
+    dq _dbg_sym_177
     dq std_slices_push__T__Expression
-    dq _dbg_sym_180
+    dq _dbg_sym_178
     dq std_slices_len__T__Arg
-    dq _dbg_sym_181
+    dq _dbg_sym_179
     dq std_slices_push__T__TypeRef
-    dq _dbg_sym_182
+    dq _dbg_sym_180
     dq std_slices_push__T__Field
-    dq _dbg_sym_183
+    dq _dbg_sym_181
     dq std_slices_push__T__Name
-    dq _dbg_sym_184
+    dq _dbg_sym_182
     dq std_slices_grow__T__Diag
-    dq _dbg_sym_185
+    dq _dbg_sym_183
     dq std_slices_elemPtr__T__Diag
-    dq _dbg_sym_186
+    dq _dbg_sym_184
     dq std_slices_grow__T__Node
-    dq _dbg_sym_187
+    dq _dbg_sym_185
     dq std_slices_elemPtr__T__Node
-    dq _dbg_sym_188
+    dq _dbg_sym_186
     dq std_slices_grow__T__Arg
-    dq _dbg_sym_189
+    dq _dbg_sym_187
     dq std_slices_elemPtr__T__Arg
-    dq _dbg_sym_190
+    dq _dbg_sym_188
     dq std_slices_grow__T__snap
-    dq _dbg_sym_191
+    dq _dbg_sym_189
     dq std_slices_elemPtr__T__snap
-    dq _dbg_sym_192
+    dq _dbg_sym_190
     dq std_slices_grow__T__Expression
-    dq _dbg_sym_193
+    dq _dbg_sym_191
     dq std_slices_elemPtr__T__Expression
-    dq _dbg_sym_194
+    dq _dbg_sym_192
     dq std_slices_grow__T__TypeRef
-    dq _dbg_sym_195
+    dq _dbg_sym_193
     dq std_slices_elemPtr__T__TypeRef
-    dq _dbg_sym_196
+    dq _dbg_sym_194
     dq std_slices_grow__T__Field
-    dq _dbg_sym_197
+    dq _dbg_sym_195
     dq std_slices_elemPtr__T__Field
-    dq _dbg_sym_198
+    dq _dbg_sym_196
     dq std_slices_grow__T__Name
-    dq _dbg_sym_199
+    dq _dbg_sym_197
     dq std_slices_elemPtr__T__Name
+    dq _dbg_sym_198
+    dq std_maps_bytesEq
+    dq _dbg_sym_199
+    dq std_maps_fnv1a
     dq _dbg_sym_200
+    dq std_maps_roundUpU
+    dq _dbg_sym_201
     dq 0
 _dbg_sym_0 db `/home/gx/Desktop/______/tiny/selfhost/cmd/parsedump.readFileText`, 0
 _dbg_sym_1 db `main`, 0
@@ -34132,194 +34406,195 @@ _dbg_sym_9 db `/home/gx/Desktop/______/tiny/pkg/syscall.close`, 0
 _dbg_sym_10 db `/home/gx/Desktop/______/tiny/pkg/debug.writeStderr`, 0
 _dbg_sym_11 db `/home/gx/Desktop/______/tiny/pkg/debug.printStack`, 0
 _dbg_sym_12 db `/home/gx/Desktop/______/tiny/pkg/debug.panic`, 0
-_dbg_sym_13 db `/home/gx/Desktop/______/tiny/pkg/console.print`, 0
-_dbg_sym_14 db `/home/gx/Desktop/______/tiny/pkg/console.println`, 0
-_dbg_sym_15 db `/home/gx/Desktop/______/tiny/selfhost/errors.isSpaceByte`, 0
-_dbg_sym_16 db `/home/gx/Desktop/______/tiny/selfhost/errors.subStr`, 0
-_dbg_sym_17 db `/home/gx/Desktop/______/tiny/selfhost/errors.trimAsciiSpaces`, 0
-_dbg_sym_18 db `/home/gx/Desktop/______/tiny/selfhost/errors.lookupInText`, 0
-_dbg_sym_19 db `/home/gx/Desktop/______/tiny/selfhost/errors.Catalog.message`, 0
-_dbg_sym_20 db `/home/gx/Desktop/______/tiny/selfhost/errors.localeDefaultUnknown`, 0
-_dbg_sym_21 db `/home/gx/Desktop/______/tiny/selfhost/errors.messageFromCatalog`, 0
-_dbg_sym_22 db `/home/gx/Desktop/______/tiny/selfhost/errors.makeDiag`, 0
-_dbg_sym_23 db `/home/gx/Desktop/______/tiny/selfhost/errors.byCode`, 0
-_dbg_sym_24 db `/home/gx/Desktop/______/tiny/selfhost/errors.Reporter.add`, 0
-_dbg_sym_25 db `/home/gx/Desktop/______/tiny/selfhost/lexer.kwTable`, 0
-_dbg_sym_26 db `/home/gx/Desktop/______/tiny/selfhost/lexer.delimTable`, 0
-_dbg_sym_27 db `/home/gx/Desktop/______/tiny/selfhost/lexer.isKeyword`, 0
-_dbg_sym_28 db `/home/gx/Desktop/______/tiny/selfhost/lexer.isDelimiter`, 0
-_dbg_sym_29 db `/home/gx/Desktop/______/tiny/selfhost/lexer.newRingBuffer`, 0
-_dbg_sym_30 db `/home/gx/Desktop/______/tiny/selfhost/lexer.RingBuffer.isFull`, 0
-_dbg_sym_31 db `/home/gx/Desktop/______/tiny/selfhost/lexer.RingBuffer.isEmpty`, 0
-_dbg_sym_32 db `/home/gx/Desktop/______/tiny/selfhost/lexer.RingBuffer.write`, 0
-_dbg_sym_33 db `/home/gx/Desktop/______/tiny/selfhost/lexer.RingBuffer.read`, 0
-_dbg_sym_34 db `/home/gx/Desktop/______/tiny/selfhost/lexer.newLexer`, 0
-_dbg_sym_35 db `/home/gx/Desktop/______/tiny/selfhost/lexer.numberBase`, 0
-_dbg_sym_36 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.prefetch`, 0
-_dbg_sym_37 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.handleNumber`, 0
-_dbg_sym_38 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.handleString`, 0
-_dbg_sym_39 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.handleDelimiter`, 0
-_dbg_sym_40 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.findDelimiter`, 0
-_dbg_sym_41 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.handleComment`, 0
-_dbg_sym_42 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next`, 0
-_dbg_sym_43 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.skipToken`, 0
-_dbg_sym_44 db `/home/gx/Desktop/______/tiny/selfhost/lexer.TokenType.string`, 0
-_dbg_sym_45 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Token.string`, 0
-_dbg_sym_46 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Token.isSemi`, 0
-_dbg_sym_47 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Token.eq`, 0
-_dbg_sym_48 db `/home/gx/Desktop/______/tiny/selfhost/lexer.renderVisible`, 0
-_dbg_sym_49 db `/home/gx/Desktop/______/tiny/selfhost/parse.printIndent`, 0
-_dbg_sym_50 db `/home/gx/Desktop/______/tiny/selfhost/parse.nodeLabel`, 0
-_dbg_sym_51 db `/home/gx/Desktop/______/tiny/selfhost/parse.PrintAst`, 0
-_dbg_sym_52 db `/home/gx/Desktop/______/tiny/selfhost/parse.Name.length`, 0
-_dbg_sym_53 db `/home/gx/Desktop/______/tiny/selfhost/parse.Name.isEmpty`, 0
-_dbg_sym_54 db `/home/gx/Desktop/______/tiny/selfhost/parse.Name.first`, 0
-_dbg_sym_55 db `/home/gx/Desktop/______/tiny/selfhost/parse.Name.string`, 0
-_dbg_sym_56 db `/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseName`, 0
-_dbg_sym_57 db `/home/gx/Desktop/______/tiny/selfhost/parse.newNodeLabeled`, 0
-_dbg_sym_58 db `/home/gx/Desktop/______/tiny/selfhost/parse.Node.addChild`, 0
-_dbg_sym_59 db `/home/gx/Desktop/______/tiny/selfhost/parse.CallBlock.parseArgs`, 0
-_dbg_sym_60 db `/home/gx/Desktop/______/tiny/selfhost/parse.CallBlock.parseWithName`, 0
-_dbg_sym_61 db `/home/gx/Desktop/______/tiny/selfhost/parse.isOp`, 0
-_dbg_sym_62 db `/home/gx/Desktop/______/tiny/selfhost/parse.isUnaryDelim`, 0
-_dbg_sym_63 db `/home/gx/Desktop/______/tiny/selfhost/parse.unaryName`, 0
-_dbg_sym_64 db `/home/gx/Desktop/______/tiny/selfhost/parse.isBinaryDelim`, 0
-_dbg_sym_65 db `/home/gx/Desktop/______/tiny/selfhost/parse.Expression.attach`, 0
-_dbg_sym_66 db `/home/gx/Desktop/______/tiny/selfhost/parse.attachOrRootInline`, 0
-_dbg_sym_67 db `/home/gx/Desktop/______/tiny/selfhost/parse.newLeafNum`, 0
-_dbg_sym_68 db `/home/gx/Desktop/______/tiny/selfhost/parse.newLeafVar`, 0
-_dbg_sym_69 db `/home/gx/Desktop/______/tiny/selfhost/parse.newCallExpr`, 0
-_dbg_sym_70 db `/home/gx/Desktop/______/tiny/selfhost/parse.isExprStop`, 0
-_dbg_sym_71 db `/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExp`, 0
-_dbg_sym_72 db `/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseNameOperand`, 0
-_dbg_sym_73 db `/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExpFromName`, 0
-_dbg_sym_74 db `/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseExpLoop`, 0
-_dbg_sym_75 db `/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseCallArgs`, 0
-_dbg_sym_76 db `/home/gx/Desktop/______/tiny/selfhost/parse.FnBlock.parse`, 0
-_dbg_sym_77 db `/home/gx/Desktop/______/tiny/selfhost/parse.FnBlock.parseArgs`, 0
-_dbg_sym_78 db `/home/gx/Desktop/______/tiny/selfhost/parse.ForBlock.parse`, 0
-_dbg_sym_79 db `/home/gx/Desktop/______/tiny/selfhost/parse.IfBlock.parse`, 0
-_dbg_sym_80 db `/home/gx/Desktop/______/tiny/selfhost/parse.ImportBlock.parse`, 0
-_dbg_sym_81 db `/home/gx/Desktop/______/tiny/selfhost/parse.ImportBlock.parseOne`, 0
-_dbg_sym_82 db `/home/gx/Desktop/______/tiny/selfhost/parse.ImportBlock.parseOneFrom`, 0
-_dbg_sym_83 db `/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseGenericTypeArgs`, 0
-_dbg_sym_84 db `/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseFuncTypeRef`, 0
-_dbg_sym_85 db `/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeRef`, 0
-_dbg_sym_86 db `/home/gx/Desktop/______/tiny/selfhost/parse.newParser`, 0
-_dbg_sym_87 db `/home/gx/Desktop/______/tiny/selfhost/parse.Parser.report`, 0
-_dbg_sym_88 db `/home/gx/Desktop/______/tiny/selfhost/parse.errorDiag`, 0
-_dbg_sym_89 db `/home/gx/Desktop/______/tiny/selfhost/parse.Parser.next`, 0
-_dbg_sym_90 db `/home/gx/Desktop/______/tiny/selfhost/parse.RetBlock.parse`, 0
-_dbg_sym_91 db `/home/gx/Desktop/______/tiny/selfhost/parse.StructBlock.parse`, 0
-_dbg_sym_92 db `/home/gx/Desktop/______/tiny/selfhost/parse.StructBlock.parseBody`, 0
-_dbg_sym_93 db `/home/gx/Desktop/______/tiny/selfhost/parse.Parser.parseTypeDecl`, 0
-_dbg_sym_94 db `/home/gx/Desktop/______/tiny/selfhost/parse.VarBlock.parseBody`, 0
-_dbg_sym_95 db `/home/gx/Desktop/______/tiny/selfhost/parse.VarBlock.parseNames`, 0
-_dbg_sym_96 db `/home/gx/Desktop/______/tiny/selfhost/parse.VarBlock.parse`, 0
-_dbg_sym_97 db `/home/gx/Desktop/______/tiny/selfhost/parse.VarBlock.parseWithFirstName`, 0
-_dbg_sym_98 db `/home/gx/Desktop/______/tiny/pkg/memory.initFreeHeads`, 0
-_dbg_sym_99 db `/home/gx/Desktop/______/tiny/pkg/memory.blkSizeOfTiny`, 0
-_dbg_sym_100 db `/home/gx/Desktop/______/tiny/pkg/memory.blkSizeOfSmall`, 0
-_dbg_sym_101 db `/home/gx/Desktop/______/tiny/pkg/memory.blkSizeOfMiddle`, 0
-_dbg_sym_102 db `/home/gx/Desktop/______/tiny/pkg/memory.blkSizeOf`, 0
-_dbg_sym_103 db `/home/gx/Desktop/______/tiny/pkg/memory.slotOfTiny`, 0
-_dbg_sym_104 db `/home/gx/Desktop/______/tiny/pkg/memory.slotOfSmall`, 0
-_dbg_sym_105 db `/home/gx/Desktop/______/tiny/pkg/memory.slotOfMiddle`, 0
-_dbg_sym_106 db `/home/gx/Desktop/______/tiny/pkg/memory.slotOf`, 0
-_dbg_sym_107 db `/home/gx/Desktop/______/tiny/pkg/memory.headOf`, 0
-_dbg_sym_108 db `/home/gx/Desktop/______/tiny/pkg/memory.setHead`, 0
-_dbg_sym_109 db `/home/gx/Desktop/______/tiny/pkg/memory.freeListClassOf`, 0
-_dbg_sym_110 db `/home/gx/Desktop/______/tiny/pkg/memory.insertFreeList`, 0
-_dbg_sym_111 db `/home/gx/Desktop/______/tiny/pkg/memory.removeFreeList`, 0
-_dbg_sym_112 db `/home/gx/Desktop/______/tiny/pkg/memory.commit`, 0
-_dbg_sym_113 db `/home/gx/Desktop/______/tiny/pkg/memory.coalesce`, 0
-_dbg_sym_114 db `/home/gx/Desktop/______/tiny/pkg/memory.malloc`, 0
-_dbg_sym_115 db `/home/gx/Desktop/______/tiny/pkg/memory.freeAt`, 0
-_dbg_sym_116 db `/home/gx/Desktop/______/tiny/pkg/memory.free`, 0
-_dbg_sym_117 db `/home/gx/Desktop/______/tiny/pkg/memory.memmove`, 0
-_dbg_sym_118 db `/home/gx/Desktop/______/tiny/pkg/memory.memset`, 0
-_dbg_sym_119 db `/home/gx/Desktop/______/tiny/pkg/memory.hdrSizeRaw`, 0
-_dbg_sym_120 db `/home/gx/Desktop/______/tiny/pkg/memory.hdrSetSizeRaw`, 0
-_dbg_sym_121 db `/home/gx/Desktop/______/tiny/pkg/memory.hdrSetFooter`, 0
-_dbg_sym_122 db `/home/gx/Desktop/______/tiny/pkg/memory.rcLoad`, 0
-_dbg_sym_123 db `/home/gx/Desktop/______/tiny/pkg/memory.rcStore`, 0
-_dbg_sym_124 db `/home/gx/Desktop/______/tiny/pkg/memory.flagLoad`, 0
-_dbg_sym_125 db `/home/gx/Desktop/______/tiny/pkg/memory.freeNext`, 0
-_dbg_sym_126 db `/home/gx/Desktop/______/tiny/pkg/memory.freeSetNext`, 0
-_dbg_sym_127 db `/home/gx/Desktop/______/tiny/pkg/memory.freePrev`, 0
-_dbg_sym_128 db `/home/gx/Desktop/______/tiny/pkg/memory.freeSetPrev`, 0
-_dbg_sym_129 db `/home/gx/Desktop/______/tiny/pkg/memory.freeRC`, 0
-_dbg_sym_130 db `/home/gx/Desktop/______/tiny/pkg/memory.rcDec`, 0
-_dbg_sym_131 db `/home/gx/Desktop/______/tiny/pkg/memory.initLeakTracker`, 0
-_dbg_sym_132 db `/home/gx/Desktop/______/tiny/pkg/memory.initAllLeakTracker`, 0
-_dbg_sym_133 db `/home/gx/Desktop/______/tiny/pkg/memory.leakLoad`, 0
-_dbg_sym_134 db `/home/gx/Desktop/______/tiny/pkg/memory.leakStore`, 0
-_dbg_sym_135 db `/home/gx/Desktop/______/tiny/pkg/memory.leakSizeLoad`, 0
-_dbg_sym_136 db `/home/gx/Desktop/______/tiny/pkg/memory.leakSizeStore`, 0
-_dbg_sym_137 db `/home/gx/Desktop/______/tiny/pkg/memory.trackFree`, 0
-_dbg_sym_138 db `/home/gx/Desktop/______/tiny/pkg/memory.trackAllocAll`, 0
-_dbg_sym_139 db `/home/gx/Desktop/______/tiny/pkg/memory.trackFreeAll`, 0
-_dbg_sym_140 db `/home/gx/Desktop/______/tiny/pkg/memory.isTrackedAll`, 0
-_dbg_sym_141 db `/home/gx/Desktop/______/tiny/pkg/strings.compare`, 0
-_dbg_sym_142 db `/home/gx/Desktop/______/tiny/pkg/strings.atoi`, 0
-_dbg_sym_143 db `/home/gx/Desktop/______/tiny/pkg/strings.itoa`, 0
-_dbg_sym_144 db `/home/gx/Desktop/______/tiny/pkg/strings.bufNew`, 0
-_dbg_sym_145 db `/home/gx/Desktop/______/tiny/pkg/strings.bufSetByte`, 0
-_dbg_sym_146 db `/home/gx/Desktop/______/tiny/pkg/strings.clone`, 0
-_dbg_sym_147 db `/home/gx/Desktop/______/tiny/pkg/strings.replaceAll`, 0
-_dbg_sym_148 db `/home/gx/Desktop/______/tiny/pkg/strings.parseUint`, 0
-_dbg_sym_149 db `/home/gx/Desktop/______/tiny/pkg/strings.digitToF64`, 0
-_dbg_sym_150 db `/home/gx/Desktop/______/tiny/pkg/strings.parseFloat`, 0
-_dbg_sym_151 db `/home/gx/Desktop/______/tiny/pkg/strings.isDigitByte`, 0
-_dbg_sym_152 db `/home/gx/Desktop/______/tiny/pkg/strings.isDigit`, 0
-_dbg_sym_153 db `/home/gx/Desktop/______/tiny/pkg/strings.isAlpha`, 0
-_dbg_sym_154 db `/home/gx/Desktop/______/tiny/pkg/strings.isIntDigit`, 0
-_dbg_sym_155 db `/home/gx/Desktop/______/tiny/pkg/strings.fromByte`, 0
-_dbg_sym_156 db `/home/gx/Desktop/______/tiny/pkg/strings.len`, 0
-_dbg_sym_157 db `/home/gx/Desktop/______/tiny/pkg/strings.cap`, 0
-_dbg_sym_158 db `/home/gx/Desktop/______/tiny/pkg/strings.eq`, 0
-_dbg_sym_159 db `/home/gx/Desktop/______/tiny/pkg/strings.ne`, 0
-_dbg_sym_160 db `/home/gx/Desktop/______/tiny/pkg/strings.toCstring`, 0
-_dbg_sym_161 db `/home/gx/Desktop/______/tiny/pkg/strings.toU64`, 0
-_dbg_sym_162 db `/home/gx/Desktop/______/tiny/pkg/strings.fromI64`, 0
-_dbg_sym_163 db `/home/gx/Desktop/______/tiny/pkg/strings.toString`, 0
-_dbg_sym_164 db `/home/gx/Desktop/______/tiny/pkg/strings.parse`, 0
-_dbg_sym_165 db `/home/gx/Desktop/______/tiny/pkg/strings.notFound`, 0
-_dbg_sym_166 db `/home/gx/Desktop/______/tiny/pkg/strings.view`, 0
-_dbg_sym_167 db `/home/gx/Desktop/______/tiny/pkg/strings.indexFrom`, 0
-_dbg_sym_168 db `/home/gx/Desktop/______/tiny/pkg/builtin.panic`, 0
-_dbg_sym_169 db `/home/gx/Desktop/______/tiny/pkg/maps._roundUpU`, 0
-_dbg_sym_170 db `/home/gx/Desktop/______/tiny/pkg/maps._fnv1a`, 0
-_dbg_sym_171 db `/home/gx/Desktop/______/tiny/pkg/maps._bytesEq`, 0
-_dbg_sym_172 db `std_slices_push__T__Diag`, 0
-_dbg_sym_173 db `std_slices_len__T__Node`, 0
-_dbg_sym_174 db `std_slices_push__T__Node`, 0
-_dbg_sym_175 db `std_slices_push__T__Arg`, 0
-_dbg_sym_176 db `std_slices_push__T__snap`, 0
-_dbg_sym_177 db `std_slices_len__T__snap`, 0
-_dbg_sym_178 db `std_slices_pop__T__snap`, 0
-_dbg_sym_179 db `std_maps_get__K__string`, 0
-_dbg_sym_180 db `std_slices_push__T__Expression`, 0
-_dbg_sym_181 db `std_slices_len__T__Arg`, 0
-_dbg_sym_182 db `std_slices_push__T__TypeRef`, 0
-_dbg_sym_183 db `std_slices_push__T__Field`, 0
-_dbg_sym_184 db `std_slices_push__T__Name`, 0
-_dbg_sym_185 db `std_slices_grow__T__Diag`, 0
-_dbg_sym_186 db `std_slices_elemPtr__T__Diag`, 0
-_dbg_sym_187 db `std_slices_grow__T__Node`, 0
-_dbg_sym_188 db `std_slices_elemPtr__T__Node`, 0
-_dbg_sym_189 db `std_slices_grow__T__Arg`, 0
-_dbg_sym_190 db `std_slices_elemPtr__T__Arg`, 0
-_dbg_sym_191 db `std_slices_grow__T__snap`, 0
-_dbg_sym_192 db `std_slices_elemPtr__T__snap`, 0
-_dbg_sym_193 db `std_slices_grow__T__Expression`, 0
-_dbg_sym_194 db `std_slices_elemPtr__T__Expression`, 0
-_dbg_sym_195 db `std_slices_grow__T__TypeRef`, 0
-_dbg_sym_196 db `std_slices_elemPtr__T__TypeRef`, 0
-_dbg_sym_197 db `std_slices_grow__T__Field`, 0
-_dbg_sym_198 db `std_slices_elemPtr__T__Field`, 0
-_dbg_sym_199 db `std_slices_grow__T__Name`, 0
-_dbg_sym_200 db `std_slices_elemPtr__T__Name`, 0
+_dbg_sym_13 db `/home/gx/Desktop/______/tiny/pkg/builtin.panic`, 0
+_dbg_sym_14 db `/home/gx/Desktop/______/tiny/pkg/console.print`, 0
+_dbg_sym_15 db `/home/gx/Desktop/______/tiny/pkg/console.println`, 0
+_dbg_sym_16 db `/home/gx/Desktop/______/tiny/selfhost/errors.isSpaceByte`, 0
+_dbg_sym_17 db `/home/gx/Desktop/______/tiny/selfhost/errors.subStr`, 0
+_dbg_sym_18 db `/home/gx/Desktop/______/tiny/selfhost/errors.trimAsciiSpaces`, 0
+_dbg_sym_19 db `/home/gx/Desktop/______/tiny/selfhost/errors.lookupInText`, 0
+_dbg_sym_20 db `/home/gx/Desktop/______/tiny/selfhost/errors.Catalog.message`, 0
+_dbg_sym_21 db `/home/gx/Desktop/______/tiny/selfhost/errors.localeDefaultUnknown`, 0
+_dbg_sym_22 db `/home/gx/Desktop/______/tiny/selfhost/errors.messageFromCatalog`, 0
+_dbg_sym_23 db `/home/gx/Desktop/______/tiny/selfhost/errors.makeDiag`, 0
+_dbg_sym_24 db `/home/gx/Desktop/______/tiny/selfhost/errors.byCode`, 0
+_dbg_sym_25 db `/home/gx/Desktop/______/tiny/selfhost/errors.Reporter.add`, 0
+_dbg_sym_26 db `/home/gx/Desktop/______/tiny/selfhost/lexer.kwTable`, 0
+_dbg_sym_27 db `/home/gx/Desktop/______/tiny/selfhost/lexer.delimTable`, 0
+_dbg_sym_28 db `/home/gx/Desktop/______/tiny/selfhost/lexer.isKeyword`, 0
+_dbg_sym_29 db `/home/gx/Desktop/______/tiny/selfhost/lexer.isDelimiter`, 0
+_dbg_sym_30 db `/home/gx/Desktop/______/tiny/selfhost/lexer.newRingBuffer`, 0
+_dbg_sym_31 db `/home/gx/Desktop/______/tiny/selfhost/lexer.RingBuffer.isFull`, 0
+_dbg_sym_32 db `/home/gx/Desktop/______/tiny/selfhost/lexer.RingBuffer.isEmpty`, 0
+_dbg_sym_33 db `/home/gx/Desktop/______/tiny/selfhost/lexer.RingBuffer.write`, 0
+_dbg_sym_34 db `/home/gx/Desktop/______/tiny/selfhost/lexer.RingBuffer.read`, 0
+_dbg_sym_35 db `/home/gx/Desktop/______/tiny/selfhost/lexer.newLexer`, 0
+_dbg_sym_36 db `/home/gx/Desktop/______/tiny/selfhost/lexer.numberBase`, 0
+_dbg_sym_37 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.prefetch`, 0
+_dbg_sym_38 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.handleNumber`, 0
+_dbg_sym_39 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.handleString`, 0
+_dbg_sym_40 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.handleDelimiter`, 0
+_dbg_sym_41 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.findDelimiter`, 0
+_dbg_sym_42 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.handleComment`, 0
+_dbg_sym_43 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.next`, 0
+_dbg_sym_44 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Lexer.skipToken`, 0
+_dbg_sym_45 db `/home/gx/Desktop/______/tiny/selfhost/lexer.TokenType.string`, 0
+_dbg_sym_46 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Token.string`, 0
+_dbg_sym_47 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Token.isSemi`, 0
+_dbg_sym_48 db `/home/gx/Desktop/______/tiny/selfhost/lexer.Token.eq`, 0
+_dbg_sym_49 db `/home/gx/Desktop/______/tiny/selfhost/lexer.renderVisible`, 0
+_dbg_sym_50 db `/home/gx/Desktop/______/tiny/selfhost/parser.printIndent`, 0
+_dbg_sym_51 db `/home/gx/Desktop/______/tiny/selfhost/parser.nodeLabel`, 0
+_dbg_sym_52 db `/home/gx/Desktop/______/tiny/selfhost/parser.PrintAst`, 0
+_dbg_sym_53 db `/home/gx/Desktop/______/tiny/selfhost/parser.Name.length`, 0
+_dbg_sym_54 db `/home/gx/Desktop/______/tiny/selfhost/parser.Name.isEmpty`, 0
+_dbg_sym_55 db `/home/gx/Desktop/______/tiny/selfhost/parser.Name.first`, 0
+_dbg_sym_56 db `/home/gx/Desktop/______/tiny/selfhost/parser.Name.string`, 0
+_dbg_sym_57 db `/home/gx/Desktop/______/tiny/selfhost/parser.Parser.parseName`, 0
+_dbg_sym_58 db `/home/gx/Desktop/______/tiny/selfhost/parser.newNodeLabeled`, 0
+_dbg_sym_59 db `/home/gx/Desktop/______/tiny/selfhost/parser.Node.addChild`, 0
+_dbg_sym_60 db `/home/gx/Desktop/______/tiny/selfhost/parser.CallBlock.parseArgs`, 0
+_dbg_sym_61 db `/home/gx/Desktop/______/tiny/selfhost/parser.CallBlock.parseWithName`, 0
+_dbg_sym_62 db `/home/gx/Desktop/______/tiny/selfhost/parser.isOp`, 0
+_dbg_sym_63 db `/home/gx/Desktop/______/tiny/selfhost/parser.isUnaryDelim`, 0
+_dbg_sym_64 db `/home/gx/Desktop/______/tiny/selfhost/parser.unaryName`, 0
+_dbg_sym_65 db `/home/gx/Desktop/______/tiny/selfhost/parser.isBinaryDelim`, 0
+_dbg_sym_66 db `/home/gx/Desktop/______/tiny/selfhost/parser.Expression.attach`, 0
+_dbg_sym_67 db `/home/gx/Desktop/______/tiny/selfhost/parser.attachOrRootInline`, 0
+_dbg_sym_68 db `/home/gx/Desktop/______/tiny/selfhost/parser.newLeafNum`, 0
+_dbg_sym_69 db `/home/gx/Desktop/______/tiny/selfhost/parser.newLeafVar`, 0
+_dbg_sym_70 db `/home/gx/Desktop/______/tiny/selfhost/parser.newCallExpr`, 0
+_dbg_sym_71 db `/home/gx/Desktop/______/tiny/selfhost/parser.isExprStop`, 0
+_dbg_sym_72 db `/home/gx/Desktop/______/tiny/selfhost/parser.Parser.parseExp`, 0
+_dbg_sym_73 db `/home/gx/Desktop/______/tiny/selfhost/parser.Parser.parseNameOperand`, 0
+_dbg_sym_74 db `/home/gx/Desktop/______/tiny/selfhost/parser.Parser.parseExpFromName`, 0
+_dbg_sym_75 db `/home/gx/Desktop/______/tiny/selfhost/parser.Parser.parseExpLoop`, 0
+_dbg_sym_76 db `/home/gx/Desktop/______/tiny/selfhost/parser.Parser.parseCallArgs`, 0
+_dbg_sym_77 db `/home/gx/Desktop/______/tiny/selfhost/parser.FnBlock.parse`, 0
+_dbg_sym_78 db `/home/gx/Desktop/______/tiny/selfhost/parser.FnBlock.parseArgs`, 0
+_dbg_sym_79 db `/home/gx/Desktop/______/tiny/selfhost/parser.ForBlock.parse`, 0
+_dbg_sym_80 db `/home/gx/Desktop/______/tiny/selfhost/parser.IfBlock.parse`, 0
+_dbg_sym_81 db `/home/gx/Desktop/______/tiny/selfhost/parser.ImportBlock.parse`, 0
+_dbg_sym_82 db `/home/gx/Desktop/______/tiny/selfhost/parser.ImportBlock.parseOne`, 0
+_dbg_sym_83 db `/home/gx/Desktop/______/tiny/selfhost/parser.ImportBlock.parseOneFrom`, 0
+_dbg_sym_84 db `/home/gx/Desktop/______/tiny/selfhost/parser.Parser.parseGenericTypeArgs`, 0
+_dbg_sym_85 db `/home/gx/Desktop/______/tiny/selfhost/parser.Parser.parseFuncTypeRef`, 0
+_dbg_sym_86 db `/home/gx/Desktop/______/tiny/selfhost/parser.Parser.parseTypeRef`, 0
+_dbg_sym_87 db `/home/gx/Desktop/______/tiny/selfhost/parser.newParser`, 0
+_dbg_sym_88 db `/home/gx/Desktop/______/tiny/selfhost/parser.Parser.report`, 0
+_dbg_sym_89 db `/home/gx/Desktop/______/tiny/selfhost/parser.errorDiag`, 0
+_dbg_sym_90 db `/home/gx/Desktop/______/tiny/selfhost/parser.Parser.next`, 0
+_dbg_sym_91 db `/home/gx/Desktop/______/tiny/selfhost/parser.RetBlock.parse`, 0
+_dbg_sym_92 db `/home/gx/Desktop/______/tiny/selfhost/parser.StructBlock.parse`, 0
+_dbg_sym_93 db `/home/gx/Desktop/______/tiny/selfhost/parser.StructBlock.parseBody`, 0
+_dbg_sym_94 db `/home/gx/Desktop/______/tiny/selfhost/parser.Parser.parseTypeDecl`, 0
+_dbg_sym_95 db `/home/gx/Desktop/______/tiny/selfhost/parser.VarBlock.parseBody`, 0
+_dbg_sym_96 db `/home/gx/Desktop/______/tiny/selfhost/parser.VarBlock.parseNames`, 0
+_dbg_sym_97 db `/home/gx/Desktop/______/tiny/selfhost/parser.VarBlock.parseWithKeyword`, 0
+_dbg_sym_98 db `/home/gx/Desktop/______/tiny/selfhost/parser.VarBlock.parseWithFirstName`, 0
+_dbg_sym_99 db `/home/gx/Desktop/______/tiny/pkg/memory.initFreeHeads`, 0
+_dbg_sym_100 db `/home/gx/Desktop/______/tiny/pkg/memory.blkSizeOfTiny`, 0
+_dbg_sym_101 db `/home/gx/Desktop/______/tiny/pkg/memory.blkSizeOfSmall`, 0
+_dbg_sym_102 db `/home/gx/Desktop/______/tiny/pkg/memory.blkSizeOfMiddle`, 0
+_dbg_sym_103 db `/home/gx/Desktop/______/tiny/pkg/memory.blkSizeOf`, 0
+_dbg_sym_104 db `/home/gx/Desktop/______/tiny/pkg/memory.slotOfTiny`, 0
+_dbg_sym_105 db `/home/gx/Desktop/______/tiny/pkg/memory.slotOfSmall`, 0
+_dbg_sym_106 db `/home/gx/Desktop/______/tiny/pkg/memory.slotOfMiddle`, 0
+_dbg_sym_107 db `/home/gx/Desktop/______/tiny/pkg/memory.slotOf`, 0
+_dbg_sym_108 db `/home/gx/Desktop/______/tiny/pkg/memory.headOf`, 0
+_dbg_sym_109 db `/home/gx/Desktop/______/tiny/pkg/memory.setHead`, 0
+_dbg_sym_110 db `/home/gx/Desktop/______/tiny/pkg/memory.freeListClassOf`, 0
+_dbg_sym_111 db `/home/gx/Desktop/______/tiny/pkg/memory.insertFreeList`, 0
+_dbg_sym_112 db `/home/gx/Desktop/______/tiny/pkg/memory.removeFreeList`, 0
+_dbg_sym_113 db `/home/gx/Desktop/______/tiny/pkg/memory.commit`, 0
+_dbg_sym_114 db `/home/gx/Desktop/______/tiny/pkg/memory.coalesce`, 0
+_dbg_sym_115 db `/home/gx/Desktop/______/tiny/pkg/memory.malloc`, 0
+_dbg_sym_116 db `/home/gx/Desktop/______/tiny/pkg/memory.freeAt`, 0
+_dbg_sym_117 db `/home/gx/Desktop/______/tiny/pkg/memory.free`, 0
+_dbg_sym_118 db `/home/gx/Desktop/______/tiny/pkg/memory.memmove`, 0
+_dbg_sym_119 db `/home/gx/Desktop/______/tiny/pkg/memory.memset`, 0
+_dbg_sym_120 db `/home/gx/Desktop/______/tiny/pkg/memory.hdrSizeRaw`, 0
+_dbg_sym_121 db `/home/gx/Desktop/______/tiny/pkg/memory.hdrSetSizeRaw`, 0
+_dbg_sym_122 db `/home/gx/Desktop/______/tiny/pkg/memory.hdrSetFooter`, 0
+_dbg_sym_123 db `/home/gx/Desktop/______/tiny/pkg/memory.rcLoad`, 0
+_dbg_sym_124 db `/home/gx/Desktop/______/tiny/pkg/memory.rcStore`, 0
+_dbg_sym_125 db `/home/gx/Desktop/______/tiny/pkg/memory.flagLoad`, 0
+_dbg_sym_126 db `/home/gx/Desktop/______/tiny/pkg/memory.freeNext`, 0
+_dbg_sym_127 db `/home/gx/Desktop/______/tiny/pkg/memory.freeSetNext`, 0
+_dbg_sym_128 db `/home/gx/Desktop/______/tiny/pkg/memory.freePrev`, 0
+_dbg_sym_129 db `/home/gx/Desktop/______/tiny/pkg/memory.freeSetPrev`, 0
+_dbg_sym_130 db `/home/gx/Desktop/______/tiny/pkg/memory.freeRC`, 0
+_dbg_sym_131 db `/home/gx/Desktop/______/tiny/pkg/memory.rcDec`, 0
+_dbg_sym_132 db `/home/gx/Desktop/______/tiny/pkg/memory.dropInc`, 0
+_dbg_sym_133 db `/home/gx/Desktop/______/tiny/pkg/memory.initLeakTracker`, 0
+_dbg_sym_134 db `/home/gx/Desktop/______/tiny/pkg/memory.initAllLeakTracker`, 0
+_dbg_sym_135 db `/home/gx/Desktop/______/tiny/pkg/memory.leakLoad`, 0
+_dbg_sym_136 db `/home/gx/Desktop/______/tiny/pkg/memory.leakStore`, 0
+_dbg_sym_137 db `/home/gx/Desktop/______/tiny/pkg/memory.leakSizeLoad`, 0
+_dbg_sym_138 db `/home/gx/Desktop/______/tiny/pkg/memory.leakSizeStore`, 0
+_dbg_sym_139 db `/home/gx/Desktop/______/tiny/pkg/memory.trackFree`, 0
+_dbg_sym_140 db `/home/gx/Desktop/______/tiny/pkg/memory.trackAllocAll`, 0
+_dbg_sym_141 db `/home/gx/Desktop/______/tiny/pkg/memory.trackFreeAll`, 0
+_dbg_sym_142 db `/home/gx/Desktop/______/tiny/pkg/memory.isTrackedAll`, 0
+_dbg_sym_143 db `/home/gx/Desktop/______/tiny/pkg/strings.compare`, 0
+_dbg_sym_144 db `/home/gx/Desktop/______/tiny/pkg/strings.atoi`, 0
+_dbg_sym_145 db `/home/gx/Desktop/______/tiny/pkg/strings.itoa`, 0
+_dbg_sym_146 db `/home/gx/Desktop/______/tiny/pkg/strings.bufNew`, 0
+_dbg_sym_147 db `/home/gx/Desktop/______/tiny/pkg/strings.bufSetByte`, 0
+_dbg_sym_148 db `/home/gx/Desktop/______/tiny/pkg/strings.clone`, 0
+_dbg_sym_149 db `/home/gx/Desktop/______/tiny/pkg/strings.replaceAll`, 0
+_dbg_sym_150 db `/home/gx/Desktop/______/tiny/pkg/strings.parseUint`, 0
+_dbg_sym_151 db `/home/gx/Desktop/______/tiny/pkg/strings.digitToF64`, 0
+_dbg_sym_152 db `/home/gx/Desktop/______/tiny/pkg/strings.parseFloat`, 0
+_dbg_sym_153 db `/home/gx/Desktop/______/tiny/pkg/strings.isDigitByte`, 0
+_dbg_sym_154 db `/home/gx/Desktop/______/tiny/pkg/strings.isDigit`, 0
+_dbg_sym_155 db `/home/gx/Desktop/______/tiny/pkg/strings.isAlpha`, 0
+_dbg_sym_156 db `/home/gx/Desktop/______/tiny/pkg/strings.isIntDigit`, 0
+_dbg_sym_157 db `/home/gx/Desktop/______/tiny/pkg/strings.fromByte`, 0
+_dbg_sym_158 db `/home/gx/Desktop/______/tiny/pkg/strings.len`, 0
+_dbg_sym_159 db `/home/gx/Desktop/______/tiny/pkg/strings.cap`, 0
+_dbg_sym_160 db `/home/gx/Desktop/______/tiny/pkg/strings.eq`, 0
+_dbg_sym_161 db `/home/gx/Desktop/______/tiny/pkg/strings.ne`, 0
+_dbg_sym_162 db `/home/gx/Desktop/______/tiny/pkg/strings.toCstring`, 0
+_dbg_sym_163 db `/home/gx/Desktop/______/tiny/pkg/strings.toU64`, 0
+_dbg_sym_164 db `/home/gx/Desktop/______/tiny/pkg/strings.fromI64`, 0
+_dbg_sym_165 db `/home/gx/Desktop/______/tiny/pkg/strings.toString`, 0
+_dbg_sym_166 db `/home/gx/Desktop/______/tiny/pkg/strings.parse`, 0
+_dbg_sym_167 db `/home/gx/Desktop/______/tiny/pkg/strings.notFound`, 0
+_dbg_sym_168 db `/home/gx/Desktop/______/tiny/pkg/strings.view`, 0
+_dbg_sym_169 db `/home/gx/Desktop/______/tiny/pkg/strings.indexFrom`, 0
+_dbg_sym_170 db `std_slices_push__T__Diag`, 0
+_dbg_sym_171 db `std_slices_len__T__Node`, 0
+_dbg_sym_172 db `std_slices_push__T__Node`, 0
+_dbg_sym_173 db `std_slices_push__T__Arg`, 0
+_dbg_sym_174 db `std_slices_push__T__snap`, 0
+_dbg_sym_175 db `std_slices_len__T__snap`, 0
+_dbg_sym_176 db `std_slices_pop__T__snap`, 0
+_dbg_sym_177 db `std_maps_get__K__string`, 0
+_dbg_sym_178 db `std_slices_push__T__Expression`, 0
+_dbg_sym_179 db `std_slices_len__T__Arg`, 0
+_dbg_sym_180 db `std_slices_push__T__TypeRef`, 0
+_dbg_sym_181 db `std_slices_push__T__Field`, 0
+_dbg_sym_182 db `std_slices_push__T__Name`, 0
+_dbg_sym_183 db `std_slices_grow__T__Diag`, 0
+_dbg_sym_184 db `std_slices_elemPtr__T__Diag`, 0
+_dbg_sym_185 db `std_slices_grow__T__Node`, 0
+_dbg_sym_186 db `std_slices_elemPtr__T__Node`, 0
+_dbg_sym_187 db `std_slices_grow__T__Arg`, 0
+_dbg_sym_188 db `std_slices_elemPtr__T__Arg`, 0
+_dbg_sym_189 db `std_slices_grow__T__snap`, 0
+_dbg_sym_190 db `std_slices_elemPtr__T__snap`, 0
+_dbg_sym_191 db `std_slices_grow__T__Expression`, 0
+_dbg_sym_192 db `std_slices_elemPtr__T__Expression`, 0
+_dbg_sym_193 db `std_slices_grow__T__TypeRef`, 0
+_dbg_sym_194 db `std_slices_elemPtr__T__TypeRef`, 0
+_dbg_sym_195 db `std_slices_grow__T__Field`, 0
+_dbg_sym_196 db `std_slices_elemPtr__T__Field`, 0
+_dbg_sym_197 db `std_slices_grow__T__Name`, 0
+_dbg_sym_198 db `std_slices_elemPtr__T__Name`, 0
+_dbg_sym_199 db `/home/gx/Desktop/______/tiny/pkg/maps._bytesEq`, 0
+_dbg_sym_200 db `/home/gx/Desktop/______/tiny/pkg/maps._fnv1a`, 0
+_dbg_sym_201 db `/home/gx/Desktop/______/tiny/pkg/maps._roundUpU`, 0
 
 ; ============= vtable section =============
 section .data

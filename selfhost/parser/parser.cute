@@ -56,7 +56,18 @@ fn Parser.next(&self) bool {
 	if unsafe.cast[uint](self.Reporter) != 0 {
 		if self.Reporter.HasPanic { ret true }
 	}
+
 	tok := self.Lexer.prefetch()
+	if tok.Type == lexer.DELIMITER {
+		switch tok.Value {
+			case ";", "\n", "\r":
+				self.Lexer.next()
+				ret false
+		}
+	}
+
+	console.println(tok.string())
+
 	if tok.Type == lexer.KEYWORD {
 		switch tok.Value {
 			case "fn":
@@ -69,7 +80,7 @@ fn Parser.next(&self) bool {
 				ret false
 			case "var", "const", "let":
 				v := &VarBlock{}
-				v.parse(self)
+				v.parseWithKeyword(self, tok.Value)
 				ret false
 			case "import":
 				ib := &ImportBlock{}

@@ -823,16 +823,41 @@ function readSiblingSources(document) {
   return out;
 }
 
+function interfaceBodyLines(maskedLines) {
+  const set = new Set();
+  let depth = 0;
+  let inIface = false;
+  for (let i = 0; i < maskedLines.length; i++) {
+    const line = maskedLines[i];
+    if (!inIface && /\b(?:type\s+[A-Za-z_][A-Za-z0-9_]*\s+interface|interface)\b/.test(line) && line.includes('{')) {
+      inIface = true;
+      depth = 0;
+    }
+    if (inIface) {
+      for (let j = 0; j < line.length; j++) {
+        const ch = line[j];
+        if (ch === '{') depth++;
+        else if (ch === '}') depth--;
+      }
+      if (depth > 0) set.add(i);
+      if (depth <= 0 && line.includes('}')) { inIface = false; depth = 0; }
+    }
+  }
+  return set;
+}
+
 function undefinedFunctionDiagnostics(source, extraSources) {
   const text = String(source || '');
   const masked = maskCommentsAndStrings(text);
   const lines = masked.split(/\r?\n/);
   const sourceLines = text.split(/\r?\n/);
   const known = collectKnownNames(text, extraSources);
+  const ifaceLines = interfaceBodyLines(lines);
   const result = [];
   const seen = new Set();
 
   for (let lineNumber = 0; lineNumber < lines.length; lineNumber++) {
+    if (ifaceLines.has(lineNumber)) continue;
     const line = lines[lineNumber];
     const re = /(^|[^A-Za-z0-9_\.])([A-Za-z_][A-Za-z0-9_]*)\s*\(/g;
     let m;
@@ -957,6 +982,34 @@ function findRoot(compiler) {
   return null;
 }
 
+function findPackageRoots(filePath) {
+  const roots = [];
+  const seen = new Set();
+  const add = (dir) => {
+    if (!dir) return;
+    const r = path.resolve(dir);
+    if (seen.has(r)) return;
+    if (fs.existsSync(path.join(r, 'package.json'))) { seen.add(r); roots.push(r); }
+  };
+
+  if (filePath && filePath !== 'Untitled') {
+    let dir = path.dirname(path.resolve(filePath));
+    for (let i = 0; i < 20 && dir; i++) {
+      if (fs.existsSync(path.join(dir, 'package.json'))) { add(dir); break; }
+      const parent = path.dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+  }
+
+  const folders = (vscode.workspace && vscode.workspace.workspaceFolders) || [];
+  for (const folder of folders) {
+    const root = folder && folder.uri && folder.uri.fsPath;
+    if (root) add(root);
+  }
+  return roots;
+}
+
 function prepareTempPackage(document, text) {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cuteify-check-'));
   const base = (document.fileName && path.basename(document.fileName)) || 'main.cute';
@@ -986,7 +1039,7 @@ function removeTempDir(dir) {
   }
 }
 
-function runCompiler(compiler, tempDir, root) {
+function runCompiler(compiler, target, cwd, root) {
   return new Promise(resolve => {
     const env = Object.assign({}, process.env, { CUTE_ARCH: 'x86_64' });
     if (root) env.CUTE_ROOT = root;
@@ -997,14 +1050,14 @@ function runCompiler(compiler, tempDir, root) {
     const run = (args, retried) => {
       try {
         childProcess.execFile(compiler, args, {
-          cwd: tempDir,
+          cwd,
           env,
           timeout: COMPILER_TIMEOUT_MS,
           maxBuffer: 1024 * 1024
         }, (error, stdout, stderr) => {
           const output = (stdout || '') + '\n' + (stderr || '');
           if (!retried && /flag provided but not defined: -check/.test(output)) {
-            run(['-S', tempDir], true);
+            run(['-S', target], true);
             return;
           }
           finish(output, !!error && error.code === 'ENOENT');
@@ -1013,7 +1066,7 @@ function runCompiler(compiler, tempDir, root) {
         finish('', true);
       }
     };
-    run(['-check', tempDir], false);
+    run(['-check', target], false);
   });
 }
 
@@ -1040,6 +1093,12 @@ function documentKey(document) {
   return document.fileName || '';
 }
 
+const lastPublishedByScope = new Map();
+
+function fileUri(filePath) {
+  try { return vscode.Uri.file(filePath); } catch (_) { return null; }
+}
+
 function checkDocument(document, collection) {
   if (!document || !collection) return Promise.resolve([]);
   const key = documentKey(document);
@@ -1058,28 +1117,106 @@ function checkDocument(document, collection) {
     return Promise.resolve(local.concat(fnHints));
   }
 
-  let prepared;
-  try {
-    prepared = prepareTempPackage(document, text);
-  } catch (_) {
-    return Promise.resolve(local.concat(fnHints));
-  }
-
   const compiler = findCompiler();
   const root = findRoot(compiler);
-  return runCompiler(compiler, prepared.tempDir, root).then(result => {
-    removeTempDir(prepared.tempDir);
-    if (result.unavailable) warnMissingCompiler();
+  const sourcePath = (document.fileName && document.fileName !== 'Untitled') ? document.fileName : null;
+  const sourceDir = sourcePath ? path.dirname(sourcePath) : null;
+
+  const targets = [];
+  const seenTargets = new Set();
+  const addTarget = (dir) => {
+    if (!dir) return;
+    const r = path.resolve(dir);
+    if (seenTargets.has(r)) return;
+    seenTargets.add(r);
+    targets.push(r);
+  };
+  if (sourceDir && fs.existsSync(sourceDir)) {
+    for (const pkgRoot of findPackageRoots(sourcePath)) addTarget(pkgRoot);
+    if (targets.length === 0) addTarget(sourceDir); // 无 package.json 时回退到当前目录
+  }
+
+  let prepared = null;
+  if (targets.length === 0) {
+    try {
+      prepared = prepareTempPackage(document, text);
+      addTarget(prepared.tempDir);
+    } catch (_) {
+      return Promise.resolve(local.concat(fnHints));
+    }
+  }
+
+  const runAll = targets.map(target => runCompiler(compiler, target, target, root).then(result => ({ target, result })));
+  return Promise.all(runAll).then(results => {
+    if (prepared) removeTempDir(prepared.tempDir);
+    if (results.some(r => r.result && r.result.unavailable)) warnMissingCompiler();
     if (checkGenerations.get(key) !== generation) return local.concat(fnHints);
-    const compilerDiags = parseCompilerDiagnostics(result.output, prepared.target, sourceLines);
-    // 编译器已报 undefined name 时，去掉重复的本地未定义函数提示
-    const compilerUndefined = new Set(compilerDiags
+
+    const linesByFile = { '__target__': sourceLines };
+    const uriByBase = {};
+    const addDir = (dir) => {
+      try {
+        for (const entry of fs.readdirSync(dir)) {
+          if (!/\.cute$/i.test(entry)) continue;
+          const full = path.join(dir, entry);
+          if (!fs.statSync(full).isFile()) continue;
+          uriByBase[entry] = fileUri(full);
+          if (!linesByFile[entry]) {
+            try { linesByFile[entry] = fs.readFileSync(full, 'utf8').split(/\r?\n/); } catch (_) {}
+          }
+        }
+      } catch (_) {}
+    };
+    for (const t of targets) addDir(t);
+    if (sourceDir) addDir(sourceDir);
+
+    const targetBase = sourcePath ? path.basename(sourcePath) : (prepared && prepared.target ? path.basename(prepared.target) : null);
+    if (targetBase) linesByFile[targetBase] = sourceLines;
+
+    const compilerDiags = [];
+    for (const item of results) {
+      const out = (item && item.result && item.result.output) || '';
+      const parsed = parseCompilerDiagnostics(out, targetBase, linesByFile);
+      for (const d of parsed) compilerDiags.push(d);
+    }
+
+    const grouped = new Map();
+    for (const item of compilerDiags) {
+      if (!item || !item.diagnostic) continue;
+      const base = item.file;
+      const uri = (targetBase && base === targetBase) ? document.uri : (uriByBase[base] || null);
+      if (!uri) continue;
+      const k = uri.toString();
+      if (!grouped.has(k)) grouped.set(k, { uri, diags: [] });
+      grouped.get(k).diags.push(item.diagnostic);
+    }
+
+    const currentKey = document.uri.toString();
+    const currentCompiler = (grouped.get(currentKey) && grouped.get(currentKey).diags) || [];
+    const compilerUndefined = new Set(currentCompiler
       .filter(item => item && item.data && item.data.name)
       .map(item => item.data.name));
     const filteredHints = fnHints.filter(item => !(item.data && compilerUndefined.has(item.data.name)));
-    const all = local.concat(compilerDiags, filteredHints);
-    collection.set(document.uri, all);
-    return all;
+
+    const scope = (targets[0] || sourceDir || key);
+    const prev = lastPublishedByScope.get(scope) || new Set();
+    const nextKeys = new Set();
+
+    for (const [k, entry] of grouped.entries()) {
+      collection.set(entry.uri, entry.diags);
+      nextKeys.add(k);
+    }
+    const mergedCurrent = local.concat(currentCompiler, filteredHints);
+    collection.set(document.uri, mergedCurrent);
+    nextKeys.add(currentKey);
+
+    for (const oldKey of prev) {
+      if (!nextKeys.has(oldKey)) {
+        try { collection.delete(vscode.Uri.parse(oldKey)); } catch (_) {}
+      }
+    }
+    lastPublishedByScope.set(scope, nextKeys);
+    return mergedCurrent;
   });
 }
 
@@ -1116,6 +1253,9 @@ function activate(context) {
       if (timer) { clearTimeout(timer); checkTimers.delete(key); }
       checkGenerations.set(key, (checkGenerations.get(key) || 0) + 1);
       collection.delete(document.uri);
+    }),
+    vscode.workspace.onDidSaveTextDocument(document => {
+      if (isCuteDocument(document)) scheduleCheck(document, collection);
     })
   );
 

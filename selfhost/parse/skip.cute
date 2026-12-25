@@ -1,0 +1,34 @@
+import "../lexer"
+
+fn Parser.skipBalancedBraces(&self) {
+    var tok: *lexer.Token = self.cur()
+    if !tok.eq(lexer.DELIMITER, "{") {
+        // skip to line end
+        for true {
+            var t: *lexer.Token = self.cur()
+            if t.Type == lexer.NONE || t.isSemi() { break }
+            if t.eq(lexer.DELIMITER, "{") { break }
+            self.read()
+        }
+        tok = self.cur()
+    }
+    if !tok.eq(lexer.DELIMITER, "{") { ret }
+    var depth: int = 0
+    for true {
+        var t: *lexer.Token = self.read()
+        if t.eq(lexer.DELIMITER, "{") { depth = depth + 1 }
+        if t.eq(lexer.DELIMITER, "}") { depth = depth - 1; if depth == 0 { break } }
+        if t.Type == lexer.NONE { break }
+    }
+}
+
+fn Parser.skipKeywordBlock(&self, kw: string) {
+    self.skip(kw)
+    // consume header until '{'
+    for true {
+        var t: *lexer.Token = self.cur()
+        if t.Type == lexer.NONE || t.eq(lexer.DELIMITER, "{") { break }
+        self.read()
+    }
+    self.skipBalancedBraces()
+}

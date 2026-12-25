@@ -14,15 +14,15 @@ type VarBlock struct {
 }
 
 fn VarBlock.parseBody(&self, p: *Parser, hasKeyword: bool) {
-    var tok: *lexer.Token = p.Lexer.prefetch()
+    var tok: *lexer.Token = p.cur()
     // 类型注解: var x: T
     if tok.eq(lexer.DELIMITER, ":") {
         if !hasKeyword {
             panic("var parse error: type annotation without keyword")
         }
-        p.Lexer.next() // consume ':'
+        p.read() // consume ':'
         self.typ = p.parseTypeRef()
-        tok = p.Lexer.prefetch()
+        tok = p.cur()
     }
 
     if tok.Type != lexer.DELIMITER {
@@ -37,17 +37,17 @@ fn VarBlock.parseBody(&self, p: *Parser, hasKeyword: bool) {
         default:
             panic("var parse error: bad operator got=" + tok.Value + " type=" + tok.Type.string())
     }
-    p.Lexer.next() // consume operator
+    p.read() // consume operator
 
     // 计算表达式结束位置
     var stopPos: int = p.Lexer.Pos
     for true {
-        var pt: *lexer.Token = p.Lexer.prefetch()
+        var pt: *lexer.Token = p.cur()
         if pt.Type == lexer.NONE || pt.isSemi() {
             stopPos = pt.Pos
             break
         }
-        p.Lexer.next()
+        p.read()
         stopPos = p.Lexer.Pos
     }
 
@@ -59,20 +59,20 @@ fn VarBlock.parseBody(&self, p: *Parser, hasKeyword: bool) {
 
 fn VarBlock.parseNames(&self, p: *Parser) bool {
     var hasKeyword: bool = false
-    var tok: *lexer.Token = p.Lexer.prefetch()
+    var tok: *lexer.Token = p.cur()
     if tok.Type == lexer.KEYWORD {
         switch tok.Value {
             case "var":
-                p.Lexer.next()
+                p.read()
                 hasKeyword = true
                 self.isDefine = true
             case "const":
-                p.Lexer.next()
+                p.read()
                 hasKeyword = true
                 self.isDefine = true
                 self.isConst = true
             case "let":
-                p.Lexer.next()
+                p.read()
                 hasKeyword = true
                 self.isDefine = true
             default:
@@ -81,15 +81,15 @@ fn VarBlock.parseNames(&self, p: *Parser) bool {
     }
 
     for true {
-        var nt: *lexer.Token = p.Lexer.prefetch()
+        var nt: *lexer.Token = p.cur()
         if nt.isSemi() || nt.Type == lexer.NONE {
             panic("var parse error: unexpected terminator in names")
         }
         var n: Name = p.parseName(false)
         slices.push(&self.names, n)
-        var sep: *lexer.Token = p.Lexer.prefetch()
+        var sep: *lexer.Token = p.cur()
         if sep.eq(lexer.DELIMITER, ",") {
-            p.Lexer.next()
+            p.read()
             continue
         }
         break
@@ -107,12 +107,12 @@ fn VarBlock.parseWithFirstName(&self, p: *Parser, first: Name) {
     self.names = []Name{}
     slices.push(&self.names, first)
     // 继续解析更多左值 a, b = ...
-    var sep: *lexer.Token = p.Lexer.prefetch()
+    var sep: *lexer.Token = p.cur()
     for sep.eq(lexer.DELIMITER, ",") {
-        p.Lexer.next()
+        p.read()
         var n: Name = p.parseName(false)
         slices.push(&self.names, n)
-        sep = p.Lexer.prefetch()
+        sep = p.cur()
     }
     self.parseBody(p, false)
 }

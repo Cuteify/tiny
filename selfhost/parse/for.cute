@@ -7,9 +7,9 @@ type ForBlock struct {
 }
 
 fn ForBlock.parse(&self, p: *Parser) {
-    p.Lexer.skipToken("for")
+    p.skip("for")
 
-    var tok: *lexer.Token = p.Lexer.prefetch()
+    var tok: *lexer.Token = p.cur()
     if !tok.eq(lexer.DELIMITER, "{") {
         // scan to '{' to get stop pos (handles `for cond {` and `for i:=0; i<n; i++ {` minimally)
         var paren: int = 0
@@ -20,16 +20,16 @@ fn ForBlock.parse(&self, p: *Parser) {
         var sawToken: bool = false
         // find '{'
         for true {
-            var t: *lexer.Token = p.Lexer.prefetch()
+            var t: *lexer.Token = p.cur()
             if t.Type == lexer.NONE { panic("for parse error") }
             if t.eq(lexer.DELIMITER, "(") || t.eq(lexer.DELIMITER, "[") {
                 paren = paren + 1
-                p.Lexer.next()
+                p.read()
                 continue
             }
             if t.eq(lexer.DELIMITER, ")") || t.eq(lexer.DELIMITER, "]") {
                 if paren > 0 { paren = paren - 1 }
-                p.Lexer.next()
+                p.read()
                 continue
             }
             if t.eq(lexer.DELIMITER, "{") && paren == 0 {
@@ -44,7 +44,7 @@ fn ForBlock.parse(&self, p: *Parser) {
                 sawToken = true
             }
             condEnd = t.EndPos
-            p.Lexer.next()
+            p.read()
         }
         // simplified: only parse condition when no semicolons (for cond { })
         if semi == 0 && sawToken {
@@ -59,5 +59,5 @@ fn ForBlock.parse(&self, p: *Parser) {
     p.ThisBlock.addChild(n)
     p.ThisBlock = n
 
-    p.Lexer.skipToken("{")
+    p.skip("{")
 }

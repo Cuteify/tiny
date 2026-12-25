@@ -189,7 +189,7 @@ fn Parser.parseNameOperand(&self) Name {
 
 fn Parser.parseExpFromName(&self, name: Name, stopPos: int) *Expression {
     var nodeName: *Expression = nil
-    var lp: *lexer.Token = self.Lexer.prefetch()
+    var lp: *lexer.Token = self.cur()
     if lp.eq(lexer.DELIMITER, "(") {
         var args: []*Expression = self.parseCallArgs()
         nodeName = newCallExpr(name, args)
@@ -207,7 +207,7 @@ fn Parser.parseExpLoop(&self, stopPos: int, root0: *Expression, top0: *Expressio
     var done: bool = false
 
     for !done {
-        var tok: *lexer.Token = self.Lexer.prefetch()
+        var tok: *lexer.Token = self.cur()
         if stopPos >= 0 && tok.Pos >= stopPos {
             done = true
         }
@@ -218,7 +218,7 @@ fn Parser.parseExpLoop(&self, stopPos: int, root0: *Expression, top0: *Expressio
 
         switch tok.Type {
         case lexer.NUMBER:
-            self.Lexer.next()
+            self.read()
             var n: *Expression = newLeafNum(tok)
             var __ar: snap = attachOrRootInline(root, top, n)
             root = __ar.r
@@ -231,7 +231,7 @@ fn Parser.parseExpLoop(&self, stopPos: int, root0: *Expression, top0: *Expressio
             } else {
                 var name: Name = self.parseNameOperand()
                 var nodeName: *Expression = nil
-                var lp: *lexer.Token = self.Lexer.prefetch()
+                var lp: *lexer.Token = self.cur()
                 if lp.eq(lexer.DELIMITER, "(") {
                     var args: []*Expression = self.parseCallArgs()
                     nodeName = newCallExpr(name, args)
@@ -248,7 +248,7 @@ fn Parser.parseExpLoop(&self, stopPos: int, root0: *Expression, top0: *Expressio
         case lexer.DELIMITER:
             var v: string = tok.Value
             if (v) == ("(") {
-                self.Lexer.next()
+                self.read()
                 var s: snap
                 s.r = root
                 s.t = top
@@ -260,7 +260,7 @@ fn Parser.parseExpLoop(&self, stopPos: int, root0: *Expression, top0: *Expressio
                 if slices.len(&stack) == 0 {
                     done = true
                 } else {
-                    self.Lexer.next()
+                    self.read()
                     var sub: *Expression = root
                     var p: snap = slices.pop(&stack)
                     root = p.r
@@ -272,7 +272,7 @@ fn Parser.parseExpLoop(&self, stopPos: int, root0: *Expression, top0: *Expressio
                 }
             } else if isUnaryDelim(v) && expectOperand {
                 var op: string = unaryName(v)
-                self.Lexer.next()
+                self.read()
                 var node: *Expression = new(Expression)
                 node.kind = ExprUnaryOp
                 node.op = op
@@ -290,7 +290,7 @@ fn Parser.parseExpLoop(&self, stopPos: int, root0: *Expression, top0: *Expressio
                     done = true
                 } else {
                     var info2: opInfo = ops[v]
-                    self.Lexer.next()
+                    self.read()
 
                     for top != nil && isOp(top) {
                         var ti: opInfo = ops[top.op]
@@ -340,13 +340,13 @@ fn infix(n: *Expression) string {
 // parseCallArgs 解析函数调用参数 (exp, exp, ...)，消费括号。
 fn Parser.parseCallArgs(&self) []*Expression {
     var args: []*Expression = []*Expression{}
-    var open: *lexer.Token = self.Lexer.next()
+    var open: *lexer.Token = self.read()
     if !open.eq(lexer.DELIMITER, "(") {
         panic("need '('")
     }
-    var t: *lexer.Token = self.Lexer.prefetch()
+    var t: *lexer.Token = self.cur()
     if t.eq(lexer.DELIMITER, ")") {
-        self.Lexer.next()
+        self.read()
         ret args
     }
     for true {
@@ -354,18 +354,18 @@ fn Parser.parseCallArgs(&self) []*Expression {
         if unsafe.cast[uint](e) != 0 {
             slices.push(&args, e)
         }
-        var sep: *lexer.Token = self.Lexer.prefetch()
+        var sep: *lexer.Token = self.cur()
         if sep.eq(lexer.DELIMITER, ",") {
-            self.Lexer.next()
-            var next: *lexer.Token = self.Lexer.prefetch()
+            self.read()
+            var next: *lexer.Token = self.cur()
             if next.eq(lexer.DELIMITER, ")") {
-                self.Lexer.next()
+                self.read()
                 break
             }
             continue
         }
         if sep.eq(lexer.DELIMITER, ")") {
-            self.Lexer.next()
+            self.read()
             break
         }
         panic("need ',' or ')'")

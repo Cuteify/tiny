@@ -1,0 +1,56 @@
+import (
+    "std:slices"
+    "../lexer"
+)
+
+type InterfaceMethod struct {
+    name: string
+}
+
+type InterfaceBlock struct {
+    name: string
+    methods: []*InterfaceMethod
+}
+
+fn InterfaceBlock.parseBody(&self, p: *Parser) {
+    var tok: *lexer.Token = p.cur()
+    if !tok.eq(lexer.DELIMITER, "{") {
+        p.ThisBlock.addChild(newNodeLabeled(self, "Interface(" + self.name + ")"))
+        ret
+    }
+    p.skip("{")
+    self.methods = []*InterfaceMethod{}
+    var n: *Node = newNodeLabeled(self, "Interface(" + self.name + ")")
+    p.ThisBlock.addChild(n)
+    p.ThisBlock = n
+    for true {
+        tok = p.cur()
+        if tok.eq(lexer.DELIMITER, "}") || tok.Type == lexer.NONE { break }
+        if tok.isSemi() { p.read(); continue }
+        if tok.Type == lexer.NAME {
+            var mname: string = tok.Value
+            p.read()
+            slices.push(&self.methods, &InterfaceMethod{name: mname})
+            // skip signature: (params) returnTypes
+            tok = p.cur()
+            if tok.eq(lexer.DELIMITER, "(") {
+                var depth: int = 0
+                for true {
+                    var t: *lexer.Token = p.read()
+                    if t.eq(lexer.DELIMITER, "(") { depth = depth + 1 }
+                    if t.eq(lexer.DELIMITER, ")") { depth = depth - 1; if depth == 0 { break } }
+                    if t.Type == lexer.NONE { break }
+                }
+            }
+            // skip return type(s) until newline/;/}
+            for true {
+                var rt: *lexer.Token = p.cur()
+                if rt.Type == lexer.NONE || rt.isSemi() || rt.eq(lexer.DELIMITER, "}") { break }
+                p.read()
+            }
+            continue
+        }
+        p.read()
+    }
+    // '}' 由主循环消费
+}

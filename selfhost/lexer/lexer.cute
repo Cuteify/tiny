@@ -401,7 +401,7 @@ fn Lexer.skipTerminators(&self) {
                 self.pfPos = t.Pos
                 self.pfLine = t.Line
                 self.pfCol = t.Col
-            }
+            } 
             ret
         }
     }

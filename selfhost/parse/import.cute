@@ -10,15 +10,15 @@ type ImportBlock struct {
 }
 
 fn ImportBlock.parse(&self, p: *Parser) {
-    p.Lexer.skipToken("import")
-    var tok: *lexer.Token = p.Lexer.prefetch()
+    p.skip("import")
+    var tok: *lexer.Token = p.cur()
     // grouped import: import ( ... )
     if tok.eq(lexer.DELIMITER, "(") {
-        p.Lexer.next()
+        p.read()
         for true {
-            var t: *lexer.Token = p.Lexer.prefetch()
+            var t: *lexer.Token = p.cur()
             if t.eq(lexer.DELIMITER, ")") {
-                p.Lexer.next()
+                p.read()
                 break
             }
             if t.Type == lexer.NONE {
@@ -26,7 +26,7 @@ fn ImportBlock.parse(&self, p: *Parser) {
             }
             // skip newlines/semis
             if t.isSemi() {
-                p.Lexer.next()
+                p.read()
                 continue
             }
             var ib: *ImportBlock = &ImportBlock{}
@@ -40,7 +40,7 @@ fn ImportBlock.parse(&self, p: *Parser) {
 }
 
 fn ImportBlock.parseOne(&self, p: *Parser) {
-    var tok: *lexer.Token = p.Lexer.prefetch()
+    var tok: *lexer.Token = p.cur()
     self.parseOneFrom(tok, p)
 }
 
@@ -48,18 +48,18 @@ fn ImportBlock.parseOneFrom(&self, tok: *lexer.Token, p: *Parser) {
     // alias or path
     if tok.Type == lexer.NAME || tok.Type == lexer.KEYWORD {
         // 看下一个：若是字符串则当前是别名（foo "pkg" / _ "pkg"）
-        var t1: *lexer.Token = p.Lexer.next()
-        var t2: *lexer.Token = p.Lexer.prefetch()
+        var t1: *lexer.Token = p.read()
+        var t2: *lexer.Token = p.cur()
         if t2.Type == lexer.STRING {
             self.Alias = t1.Value
-            var s: *lexer.Token = p.Lexer.next()
+            var s: *lexer.Token = p.read()
             self.Path = s.Value
             ret
         }
         panic("import: expected string path")
     }
     if tok.Type == lexer.STRING {
-        var s: *lexer.Token = p.Lexer.next()
+        var s: *lexer.Token = p.read()
         self.Path = s.Value
         ret
     }

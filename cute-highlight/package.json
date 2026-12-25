@@ -9,7 +9,7 @@
     "url": "https://github.com/Cuteify/tiny.git"
   },
   "main": "./extension.js",
-  "activationEvents": ["onLanguage:cute"],
+  "activationEvents": ["onLanguage:cute","onLanguage:Cuteify"],
   "engines": {
     "vscode": "^1.70.0"
   },

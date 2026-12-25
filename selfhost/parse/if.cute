@@ -9,7 +9,7 @@ type ElseBlock struct {
 
 fn IfBlock.parse(&self, p:*Parser) {
     // 消费if关键字
-    p.Lexer.skipToken("if")
+    p.skip("if")
 
     stopPos := 0
     bracketCount := 0
@@ -18,7 +18,7 @@ fn IfBlock.parse(&self, p:*Parser) {
 
     // 找到 {
     for bracketCount != 0 || stopPos == 0 {
-        tok = p.Lexer.prefetch()
+        tok = p.cur()
         if tok.isSemi() {
             panic("if condition parse error")
         }
@@ -37,7 +37,7 @@ fn IfBlock.parse(&self, p:*Parser) {
     self.cond = p.parseExp(stopPos)
 
     // 消费}
-    p.Lexer.skipToken("{")
+    p.skip("{")
 
     // 插入并切换到当前块
     n := newNodeLabeled(self, "If")
